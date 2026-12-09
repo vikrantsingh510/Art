@@ -1,9 +1,19 @@
 import { PageTransition } from '@/components/page-transition';
 import { ErrorState } from '@/components/states';
+import { SiteAnnouncement } from '@/components/site-announcement';
+import { SiteBottomNav } from '@/components/site-bottom-nav';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { SiteUtilityBar } from '@/components/site-utility-bar';
+import { ToastViewport } from '@/components/toast-viewport';
 import { WhatsappFloat } from '@/components/whatsapp-float';
-import { loadCart, loadWishlist, loadWhatsappEnquiry } from '@/lib/gallery-entity-loaders';
+import {
+  loadCart,
+  loadSiteSettings,
+  loadStorefrontNav,
+  loadWishlist,
+  loadWhatsappEnquiry,
+} from '@/lib/gallery-entity-loaders';
 import { getCurrentUser } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -48,12 +58,26 @@ export default async function GalleryLayout({ children }) {
     }
   }
 
-  const enquiry = await loadWhatsappEnquiry();
+  const [enquiry, nav, settings] = await Promise.all([
+    loadWhatsappEnquiry(),
+    loadStorefrontNav(),
+    loadSiteSettings(),
+  ]);
 
   return (
     <>
-      <SiteHeader user={user} cartCount={cartCount} wishlistCount={wishlistCount} />
-      <main className="min-h-screen pt-[7.5rem] bg-surface">
+      <SiteAnnouncement lines={settings.announcements} />
+      <SiteUtilityBar user={user} />
+      <SiteHeader
+        user={user}
+        cartCount={cartCount}
+        wishlistCount={wishlistCount}
+        categories={nav.categories}
+        collections={nav.collections}
+        artists={nav.artists}
+        featuredArtwork={settings.featuredArtwork}
+      />
+      <main className="site-main min-h-screen bg-surface">
         {rateLimitError ? (
           <div className="page-shell pt-6">
             <ErrorState title="Too many requests" error={rateLimitError} retryHref="/" />
@@ -61,8 +85,16 @@ export default async function GalleryLayout({ children }) {
         ) : null}
         <PageTransition>{children}</PageTransition>
       </main>
-      <SiteFooter />
+      <SiteFooter
+        categories={nav.categories}
+        collections={nav.collections}
+        artists={nav.artists}
+        enquiry={enquiry}
+        settings={settings}
+      />
+      <SiteBottomNav cartCount={cartCount} wishlistCount={wishlistCount} />
       <WhatsappFloat enquiry={enquiry} />
+      <ToastViewport />
     </>
   );
 }

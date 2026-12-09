@@ -43,9 +43,29 @@ export const homepageFaqSettingsBody = z.object({
   items: z.array(homepageFaqItemBody).max(HOMEPAGE_FAQ_MAX_ITEMS),
 });
 
+export const siteSocialBody = z.object({
+  instagram: z.string().trim().max(300).nullable().optional(),
+  pinterest: z.string().trim().max(300).nullable().optional(),
+  facebook: z.string().trim().max(300).nullable().optional(),
+  youtube: z.string().trim().max(300).nullable().optional(),
+  linkedin: z.string().trim().max(300).nullable().optional(),
+}).optional();
+
+export const siteSettingsBody = z.object({
+  announcements: z.array(z.string().trim().max(160)).max(5).optional(),
+  contactEmail: z.string().trim().max(254).nullable().optional(),
+  contactPhone: z.string().trim().max(32).nullable().optional(),
+  studioCity: z.string().trim().max(200).nullable().optional(),
+  studioAddress: z.string().trim().max(200).nullable().optional(),
+  hours: z.string().trim().max(240).nullable().optional(),
+  social: siteSocialBody,
+  featuredArtworkId: z.union([z.string().uuid(), z.null()]).optional(),
+});
+
 export default {
   whatsappSettingsBody,
   homepageHeroSettingsBody,
   homepageFeaturedArtistSettingsBody,
   homepageFaqSettingsBody,
+  siteSettingsBody,
 };

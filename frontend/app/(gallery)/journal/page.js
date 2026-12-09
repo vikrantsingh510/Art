@@ -1,4 +1,5 @@
 import { JournalCard } from '@/components/journal-card';
+import { SiteBreadcrumbs } from '@/components/site-breadcrumbs';
 import { Reveal } from '@/components/reveal';
 import { EmptyState, ErrorState } from '@/components/states';
 import { api, ApiClientError } from '@/lib/api';
@@ -33,6 +34,7 @@ export default async function JournalPage() {
   return (
     <div>
       <header className="page-shell pt-12 md:pt-20 pb-10">
+        <SiteBreadcrumbs items={[{ href: '/', label: 'Home' }, { label: 'Journal' }]} />
         <Reveal className="space-y-4">
         <p className="label-sm text-patina">Atelier notes</p>
         <h1 className="font-display text-4xl md:text-[40px] leading-tight text-ink">Journal</h1>

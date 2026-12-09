@@ -24,6 +24,7 @@ test('gallery entity loaders are request-scoped React.cache wrappers', () => {
   assert.match(loaders, /loadHomepageHero/);
   assert.match(loaders, /loadHomepageFeaturedArtist/);
   assert.match(loaders, /loadHomepageFaq/);
+  assert.match(loaders, /loadStorefrontNav/);
   assert.doesNotMatch(loaders, /unstable_cache|revalidate/);
 });
 
@@ -71,6 +72,7 @@ test('gallery layout and cart routes reuse request-scoped cart and wishlist load
   assert.match(loaders, /export const loadWishlist = cache\(/);
   assert.match(layout, /loadCart\(\)/);
   assert.match(layout, /loadWishlist\(\)/);
+  assert.match(layout, /loadStorefrontNav\(\)/);
   assert.match(layout, /cart\?\.count \?\? cart\?\.items\?\.length \?\? 0/);
   assert.match(layout, /wishlist\?\.count \?\? wishlist\?\.items\?\.length \?\? 0/);
   assert.doesNotMatch(layout, /api\.getCart|api\.getWishlist/);

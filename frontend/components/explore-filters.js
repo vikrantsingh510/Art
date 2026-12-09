@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { pendingButtonProps } from '@/lib/pending-action';
 import {
@@ -11,33 +11,90 @@ import {
   exploreHref,
   parseExploreQuery,
 } from '@/lib/explore-query';
+import { IconClose } from './icons';
 import { useExplorePending } from './explore-pending';
 import { ButtonLoader } from './loading';
 
-export function ExploreFilters({ categories }) {
+function publishedEntities(items) {
+  return (Array.isArray(items) ? items : []).filter((item) => item?.id && item?.name);
+}
+
+function readPriceBand(form) {
+  const band = form.get('priceBand');
+  if (!band || band === ':') {
+    return { minPricePaise: '', maxPricePaise: '' };
+  }
+  const [minPricePaise, maxPricePaise] = String(band).split(':');
+  return {
+    minPricePaise: minPricePaise || '',
+    maxPricePaise: maxPricePaise || '',
+  };
+}
+
+export function ExploreFilters({ categories = [], collections = [], children }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setPending } = useExplorePending();
   const current = parseExploreQuery(Object.fromEntries(searchParams.entries()));
   const currentHref = exploreHref(current, current.page);
   const [requestedHref, setRequestedHref] = useState(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const pending = Boolean(requestedHref && requestedHref !== currentHref);
-  const chips = exploreFilterChips(current, { categories });
+  const publishedCategories = publishedEntities(categories);
+  const publishedCollections = publishedEntities(collections);
+  const chips = exploreFilterChips(current, {
+    categories: publishedCategories,
+    collections: publishedCollections,
+  });
   const filtersActive = exploreHasActiveFilters(current);
+  const drawerId = useId();
+  const toggleRef = useRef(null);
+  const closeRef = useRef(null);
+  const panelRef = useRef(null);
+  const currentPriceBand = `${current.minPricePaise || ''}:${current.maxPricePaise || ''}`;
 
   useEffect(() => {
     setPending(pending);
     return () => setPending(false);
   }, [pending, setPending]);
 
+  useEffect(() => {
+    if (!drawerOpen) {
+      return undefined;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    const toggleButton = toggleRef.current;
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+
+    function onKey(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setDrawerOpen(false);
+      }
+    }
+
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKey);
+      toggleButton?.focus();
+    };
+  }, [drawerOpen]);
+
   function update(next) {
     const merged = { ...current, ...next, page: next.page || 1 };
+    if (merged.featured !== 'true') {
+      merged.featured = '';
+    }
     const href = exploreHref(merged, merged.page);
     if (href === currentHref) {
       return;
     }
     setRequestedHref(href);
     setPending(true);
+    setDrawerOpen(false);
     router.push(href);
   }
 
@@ -45,127 +102,222 @@ export function ExploreFilters({ categories }) {
     update(clearedExploreQuery(current));
   }
 
-  return (
+  function applyForm(event) {
+    event.preventDefault();
+    if (pending) {
+      return;
+    }
+    const form = new FormData(event.currentTarget);
+    const price = readPriceBand(form);
+    update({
+      q: form.get('q') || '',
+      categoryId: form.get('categoryId') || '',
+      collectionId: form.get('collectionId') || '',
+      minPricePaise: price.minPricePaise,
+      maxPricePaise: price.maxPricePaise,
+      featured: form.get('featured') === 'true' ? 'true' : '',
+      page: 1,
+    });
+  }
+
+  const filterForm = (
     <form
       key={currentHref}
-      className="explore-filters space-y-6 border border-fillet bg-stone p-6"
+      id={drawerId}
+      ref={panelRef}
+      className={`explore-filt${drawerOpen ? ' is-open' : ''}`}
       aria-label="Catalogue filters"
       aria-busy={pending}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (pending) {
-          return;
-        }
-        const form = new FormData(event.currentTarget);
-        update({
-          q: form.get('q') || '',
-          categoryId: form.get('categoryId') || '',
-          minPricePaise: form.get('minPricePaise') || '',
-          maxPricePaise: form.get('maxPricePaise') || '',
-          page: 1,
-        });
-      }}
+      {...(drawerOpen
+        ? { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `${drawerId}-title` }
+        : {})}
+      onSubmit={applyForm}
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-6 lg:items-end">
-        <label className="sm:col-span-2 lg:col-span-4">
-          <span className="label-md text-patina">Search</span>
-          <input
-            className="field-input"
-            name="q"
-            defaultValue={current.q || ''}
-            placeholder="Title, artist, monograph"
-            autoComplete="off"
-            disabled={pending}
-          />
-        </label>
-        <label className="lg:col-span-3">
-          <span className="label-md text-patina">Category</span>
-          <select className="field-input" name="categoryId" defaultValue={current.categoryId || ''} disabled={pending}>
+      <div className="explore-filt-head">
+        <h2 id={`${drawerId}-title`} className="explore-filt-title">Filters</h2>
+        <button
+          ref={closeRef}
+          className="explore-filt-close"
+          type="button"
+          aria-label="Close filters"
+          onClick={() => setDrawerOpen(false)}
+        >
+          <IconClose />
+        </button>
+      </div>
+
+      <label className="explore-filt-field">
+        <span className="home-kick">Search</span>
+        <input
+          className="field-input"
+          name="q"
+          defaultValue={current.q || ''}
+          placeholder="Title, artist, monograph"
+          autoComplete="off"
+          disabled={pending}
+        />
+      </label>
+
+      <fieldset className="explore-filt-group" disabled={pending}>
+        <legend>Category</legend>
+        {publishedCategories.length === 0 ? (
+          <>
+            <p className="explore-filt-empty">Categories appear here when published.</p>
+            {current.categoryId ? <input type="hidden" name="categoryId" value={current.categoryId} /> : null}
+          </>
+        ) : (
+          <select className="field-input" name="categoryId" defaultValue={current.categoryId || ''}>
             <option value="">All published series</option>
-            {categories.map((category) => (
+            {publishedCategories.map((category) => (
               <option key={category.id} value={category.id}>{category.name}</option>
             ))}
           </select>
-        </label>
-        <label className="lg:col-span-3">
-          <span className="label-md text-patina">Acquisition value</span>
-          <select
-            className="field-input"
-            defaultValue={`${current.minPricePaise || ''}:${current.maxPricePaise || ''}`}
-            disabled={pending}
-            onChange={(event) => {
-              const [minPricePaise, maxPricePaise] = event.target.value.split(':');
-              const form = event.currentTarget.form;
-              form.minPricePaise.value = minPricePaise || '';
-              form.maxPricePaise.value = maxPricePaise || '';
-            }}
-          >
-            <option value=":">All valuations</option>
-            {PRICE_BANDS.map((band) => (
-              <option key={band.label} value={`${band.minPricePaise || ''}:${band.maxPricePaise || ''}`}>
-                {band.label}
-              </option>
+        )}
+      </fieldset>
+
+      <fieldset className="explore-filt-group" disabled={pending}>
+        <legend>Collection</legend>
+        {publishedCollections.length === 0 ? (
+          <>
+            <p className="explore-filt-empty">Collections appear here when published.</p>
+            {current.collectionId ? <input type="hidden" name="collectionId" value={current.collectionId} /> : null}
+          </>
+        ) : (
+          <select className="field-input" name="collectionId" defaultValue={current.collectionId || ''}>
+            <option value="">All collections</option>
+            {publishedCollections.map((collection) => (
+              <option key={collection.id} value={collection.id}>{collection.name}</option>
             ))}
           </select>
-          <input type="hidden" name="minPricePaise" defaultValue={current.minPricePaise || ''} />
-          <input type="hidden" name="maxPricePaise" defaultValue={current.maxPricePaise || ''} />
-        </label>
-        <div className="sm:col-span-2 lg:col-span-2 flex items-end">
-          <button className="btn-primary w-full" type="submit" {...pendingButtonProps(pending)}>
-            {pending ? <ButtonLoader label="Applying…" /> : 'Apply filters'}
-          </button>
-        </div>
-      </div>
+        )}
+      </fieldset>
 
-      {filtersActive ? (
-        <div className="flex flex-wrap items-center gap-4">
-          {chips.length > 0 ? (
-            <ul className="flex flex-wrap gap-3" aria-label="Active filters">
-              {chips.map((chip) => (
-                <li key={chip.id}>
-                  <button
-                    type="button"
-                    className="explore-filter-chip"
-                    aria-label={`Remove ${chip.group} filter ${chip.label}`}
-                    disabled={pending}
-                    onClick={() => update({ ...chip.clear, page: 1 })}
-                  >
-                    <span className="label-md text-patina">{chip.group}</span>
-                    <span className="text-sm text-ink">{chip.label}</span>
-                    <span aria-hidden="true">×</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <button
-            className="text-link"
-            type="button"
-            onClick={clearAll}
-            disabled={pending}
-          >
-            Clear all
+      <fieldset className="explore-filt-group" disabled={pending}>
+        <legend>Budget</legend>
+        <label className="explore-filt-option">
+          <input
+            type="radio"
+            name="priceBand"
+            value=":"
+            defaultChecked={currentPriceBand === ':'}
+          />
+          All valuations
+        </label>
+        {PRICE_BANDS.map((band) => {
+          const value = `${band.minPricePaise || ''}:${band.maxPricePaise || ''}`;
+          return (
+            <label key={band.label} className="explore-filt-option">
+              <input
+                type="radio"
+                name="priceBand"
+                value={value}
+                defaultChecked={currentPriceBand === value}
+              />
+              {band.label}
+            </label>
+          );
+        })}
+      </fieldset>
+
+      <fieldset className="explore-filt-group" disabled={pending}>
+        <legend>Featured</legend>
+        <label className="explore-filt-option">
+          <input
+            type="checkbox"
+            name="featured"
+            value="true"
+            defaultChecked={current.featured === 'true'}
+          />
+          Featured lots only
+        </label>
+      </fieldset>
+
+      <div className="explore-filt-actions">
+        <button className="btn-primary w-full" type="submit" {...pendingButtonProps(pending)}>
+          {pending ? <ButtonLoader label="Applying…" /> : 'Apply filters'}
+        </button>
+        {filtersActive ? (
+          <button className="text-link" type="button" onClick={clearAll} disabled={pending}>
+            Clear all filters
           </button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </form>
+  );
+
+  return (
+    <div className="explore-shop">
+      <button
+        type="button"
+        className={`explore-filt-overlay${drawerOpen ? ' is-open' : ''}`}
+        tabIndex={-1}
+        aria-hidden={!drawerOpen}
+        aria-label="Close filters"
+        onClick={() => setDrawerOpen(false)}
+      />
+      {filterForm}
+      <div className="explore-catalogue">
+        <div className="explore-bar">
+          <button
+            ref={toggleRef}
+            className="explore-filter-toggle btn-secondary"
+            type="button"
+            aria-expanded={drawerOpen}
+            aria-controls={drawerId}
+            onClick={() => setDrawerOpen(true)}
+          >
+            Filters
+          </button>
+          {filtersActive ? (
+            <div className="explore-chip-row">
+              {chips.length > 0 ? (
+                <ul className="explore-chips" aria-label="Active filters">
+                  {chips.map((chip) => (
+                    <li key={chip.id}>
+                      <button
+                        type="button"
+                        className="explore-filter-chip"
+                        aria-label={`Remove ${chip.group} filter ${chip.label}`}
+                        disabled={pending}
+                        onClick={() => update({ ...chip.clear, page: 1 })}
+                      >
+                        <span className="label-md text-patina">{chip.group}</span>
+                        <span className="text-sm text-ink">{chip.label}</span>
+                        <span aria-hidden="true">×</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <button
+                className="text-link"
+                type="button"
+                onClick={clearAll}
+                disabled={pending}
+              >
+                Clear all
+              </button>
+            </div>
+          ) : null}
+        </div>
+        {children}
+      </div>
+    </div>
   );
 }
 
-export function ExploreFiltersFallback() {
+export function ExploreFiltersFallback({ children }) {
   return (
-    <div className="explore-filters grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-6 border border-fillet bg-stone p-6" aria-hidden="true">
-      <div className="sm:col-span-2 lg:col-span-4">
-        <p className="label-md text-patina">Search</p>
-      </div>
-      <div className="lg:col-span-3">
+    <div className="explore-shop">
+      <div className="explore-filt" aria-hidden="true">
+        <p className="home-kick">Search</p>
         <p className="label-md text-patina">Category</p>
-      </div>
-      <div className="lg:col-span-3">
-        <p className="label-md text-patina">Acquisition value</p>
-      </div>
-      <div className="sm:col-span-2 lg:col-span-2">
+        <p className="label-md text-patina">Collection</p>
+        <p className="label-md text-patina">Budget</p>
         <p className="label-md text-patina">Apply filters</p>
+      </div>
+      <div className="explore-catalogue">
+        {children}
       </div>
     </div>
   );

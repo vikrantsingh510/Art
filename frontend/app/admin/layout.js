@@ -1,5 +1,7 @@
 import { AdminShell } from '@/components/admin-shell';
+import { AdminThemeLock } from '@/components/admin-theme-lock';
 import { ErrorState } from '@/components/states';
+import { ToastViewport } from '@/components/toast-viewport';
 import { isRateLimitError, requireAdmin } from '@/lib/session';
 
 export const metadata = {
@@ -35,5 +37,11 @@ export default async function AdminLayout({ children }) {
     );
   }
 
-  return <AdminShell user={user}>{children}</AdminShell>;
+  return (
+    <div className="admin-app">
+      <AdminThemeLock />
+      <AdminShell user={user}>{children}</AdminShell>
+      <ToastViewport />
+    </div>
+  );
 }

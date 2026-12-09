@@ -15,3 +15,19 @@ export function selectHomepageArtworks(featuredItems, latestItems, { limit = 8 }
 
   return selected;
 }
+
+export function takeHomepageCuratorArtwork(artworks) {
+  const items = Array.isArray(artworks) ? artworks : [];
+  return items[0] || null;
+}
+
+export function takeHomepageArtworkGrid(artworks) {
+  const items = Array.isArray(artworks) ? artworks : [];
+  return items.slice(1);
+}
+
+export function selectSpotlightArtworks(items, { limit = 3 } = {}) {
+  return (Array.isArray(items) ? items : [])
+    .filter((artwork) => artwork && artwork.id)
+    .slice(0, limit);
+}

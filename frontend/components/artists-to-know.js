@@ -45,24 +45,25 @@ export function ArtistsToKnow({ artists }) {
   }
 
   return (
-    <section aria-labelledby="artists-to-know-heading" className="bg-surface">
-      <div className="page-shell py-16 md:py-24">
+    <section aria-labelledby="artists-to-know-heading" className="home-band home-band-soft">
+      <div className="page-shell">
         <Reveal stagger={2}>
-        <header className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-16 items-end mb-10 md:mb-14">
-          <div className="lg:col-span-7 space-y-3">
-            <p className="label-sm text-bronze">Artists to know</p>
+        <header className="home-hd">
+          <div>
+            <p className="home-kick">Artists to know</p>
             <h2
               id="artists-to-know-heading"
-              className="font-display text-3xl md:text-[40px] leading-tight tracking-[-0.015em] text-ink"
+              className="font-display"
             >
               Meet the hands behind the work.
             </h2>
+            <p className="home-hd-copy">
+              Published painters currently catalogued in the salon. Each profile lists only works that are on view.
+            </p>
           </div>
-          <p className="lg:col-span-5 lg:text-right text-[15px] leading-6 text-on-surface-variant max-w-md lg:ml-auto">
-            Published painters currently catalogued in the salon. Each profile lists only works that are on view.
-          </p>
+          <Link href="/artists" className="home-hd-link">All artists</Link>
         </header>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+        <div className="home-artist-row grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
           {items.map((artist) => (
             <ArtistsToKnowCard key={artist.id} artist={artist} />
           ))}

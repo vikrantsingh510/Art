@@ -3,14 +3,17 @@ import {
   getAdminHomepageFaqSettings,
   getAdminHomepageFeaturedArtistSettings,
   getAdminHomepageHeroSettings,
+  getAdminSiteSettings,
   getAdminWhatsappSettings,
   getPublicHomepageFaq,
   getPublicHomepageFeaturedArtist,
   getPublicHomepageHero,
+  getPublicSiteSettings,
   getPublicWhatsappEnquiry,
   updateAdminHomepageFaqSettings,
   updateAdminHomepageFeaturedArtistSettings,
   updateAdminHomepageHeroSettings,
+  updateAdminSiteSettings,
   updateAdminWhatsappSettings,
 } from '../services/settings.service.js';
 
@@ -82,6 +85,23 @@ export async function updateAdminHomepageFaqSettingsHandler(req, res) {
   return sendSuccess(res, { data });
 }
 
+export async function getPublicSiteSettingsHandler(_req, res) {
+  const data = await getPublicSiteSettings();
+  return sendSuccess(res, { data });
+}
+
+export async function getAdminSiteSettingsHandler(_req, res) {
+  const data = await getAdminSiteSettings();
+  return sendSuccess(res, { data });
+}
+
+export async function updateAdminSiteSettingsHandler(req, res) {
+  const data = await updateAdminSiteSettings(req.body, req.user.id, {
+    ipAddress: req.ip,
+  });
+  return sendSuccess(res, { data });
+}
+
 export default {
   getPublicWhatsappEnquiryHandler,
   getAdminWhatsappSettingsHandler,
@@ -95,4 +115,7 @@ export default {
   getPublicHomepageFaqHandler,
   getAdminHomepageFaqSettingsHandler,
   updateAdminHomepageFaqSettingsHandler,
+  getPublicSiteSettingsHandler,
+  getAdminSiteSettingsHandler,
+  updateAdminSiteSettingsHandler,
 };

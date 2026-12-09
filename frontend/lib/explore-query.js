@@ -4,7 +4,14 @@ export const PRICE_BANDS = [
   { label: '₹3,00,000+', minPricePaise: '30000000', maxPricePaise: '' },
 ];
 
-const FILTER_KEYS = ['q', 'categoryId', 'collectionId', 'minPricePaise', 'maxPricePaise', 'featured'];
+export const FILTER_KEYS = ['q', 'categoryId', 'collectionId', 'minPricePaise', 'maxPricePaise', 'featured'];
+
+function isActiveFilterValue(key, query) {
+  if (key === 'featured') {
+    return query?.featured === 'true';
+  }
+  return Boolean(query?.[key]);
+}
 
 export function parseExploreQuery(searchParams) {
   return {
@@ -22,6 +29,9 @@ export function parseExploreQuery(searchParams) {
 export function exploreHref(query, page) {
   const params = new URLSearchParams();
   Object.entries({ ...query, page }).forEach(([key, value]) => {
+    if (key === 'featured' && value !== 'true') {
+      return;
+    }
     if (value) {
       params.set(key, String(value));
     }
@@ -31,7 +41,7 @@ export function exploreHref(query, page) {
 }
 
 export function exploreHasActiveFilters(query) {
-  return FILTER_KEYS.some((key) => Boolean(query?.[key]));
+  return FILTER_KEYS.some((key) => isActiveFilterValue(key, query));
 }
 
 export function clearedExploreQuery(query = {}) {
@@ -56,7 +66,7 @@ export function priceBandLabel(minPricePaise, maxPricePaise) {
   return band?.label || null;
 }
 
-export function exploreFilterChips(query, { categories = [] } = {}) {
+export function exploreFilterChips(query, { categories = [], collections = [] } = {}) {
   const chips = [];
   if (query?.q) {
     chips.push({
@@ -75,13 +85,38 @@ export function exploreFilterChips(query, { categories = [] } = {}) {
       clear: { categoryId: '' },
     });
   }
+  if (query?.collectionId) {
+    const collection = collections.find((item) => item.id === query.collectionId);
+    chips.push({
+      id: 'collectionId',
+      group: 'Collection',
+      label: collection?.name || 'Selected collection',
+      clear: { collectionId: '' },
+    });
+  }
   if (query?.minPricePaise || query?.maxPricePaise) {
     chips.push({
       id: 'price',
-      group: 'Acquisition value',
+      group: 'Budget',
       label: priceBandLabel(query.minPricePaise, query.maxPricePaise) || 'Selected valuation',
       clear: { minPricePaise: '', maxPricePaise: '' },
     });
   }
+  if (query?.featured === 'true') {
+    chips.push({
+      id: 'featured',
+      group: 'Featured',
+      label: 'Featured lots',
+      clear: { featured: '' },
+    });
+  }
   return chips;
+}
+
+export function applyExploreChipClear(query, clear) {
+  return {
+    ...query,
+    ...clear,
+    page: 1,
+  };
 }

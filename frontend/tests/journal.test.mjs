@@ -13,10 +13,10 @@ function read(relativePath) {
 }
 
 test('customer navigation includes Journal at /journal', () => {
-  const header = read('components/site-header.js');
+  const nav = read('lib/storefront-nav.js');
   const mobile = read('components/mobile-nav.js');
   const footer = read('components/site-footer.js');
-  for (const source of [header, mobile, footer]) {
+  for (const source of [nav, mobile, footer]) {
     assert.match(source, /href: '\/journal'|href="\/journal"/);
     assert.match(source, /Journal/);
   }

@@ -132,7 +132,7 @@ test('floating widget href is null when WhatsApp is disabled or the number is in
   assert.equal(new URL(href).searchParams.get('text'), DEFAULT_WHATSAPP_CONTACT_MESSAGE);
 });
 
-test('floating WhatsApp widget renders a 48px Chat on WhatsApp control', () => {
+test('floating WhatsApp widget renders a Chat on WhatsApp control', () => {
   const widget = read('components/whatsapp-float.js');
   assert.match(widget, /resolveWhatsappFloatHref/);
   assert.match(widget, /return null/);
@@ -141,13 +141,16 @@ test('floating WhatsApp widget renders a 48px Chat on WhatsApp control', () => {
   assert.match(widget, /target="_blank"/);
   assert.match(widget, /rel="noopener noreferrer"/);
   assert.match(widget, /z-40/);
-  assert.match(widget, /h-12 w-12/);
   assert.match(widget, /whatsapp-float/);
   assert.doesNotMatch(widget, /useEffect|useState|'use client'/);
+  assert.doesNotMatch(widget, /919810000000|98100 00000/);
 
   const styles = read('app/globals.css');
   assert.match(styles, /\.whatsapp-float[\s\S]*safe-area-inset-right/);
   assert.match(styles, /\.whatsapp-float[\s\S]*safe-area-inset-bottom/);
+  assert.match(styles, /\.whatsapp-float[\s\S]*border-radius:\s*40px/);
+  assert.match(styles, /\.whatsapp-float[\s\S]*var\(--color-gold\)/);
+  assert.match(styles, /@media \(max-width: 1000px\)[\s\S]*\.whatsapp-float[\s\S]*74px/);
 });
 
 test('gallery layout mounts the floating WhatsApp widget from the cached loader', () => {

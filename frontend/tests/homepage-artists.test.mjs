@@ -309,8 +309,8 @@ test('editorial sections match the split-screen and three-column structure', () 
   const helpers = read('lib/homepage-artists.js');
   const links = read('components/artist-editorial-links.js');
   assert.match(focus, /lg:grid-cols-2/);
-  assert.match(focus, /bg-olive/);
-  assert.match(focus, /Artist in Focus/);
+  assert.match(focus, /bg-plum/);
+  assert.match(focus, /Artist spotlight/);
   assert.match(focus, /artist-in-focus-frame/);
   assert.match(focus, /object-cover/);
   assert.doesNotMatch(focus, /min-h-\[42rem\]|min-h-\[32rem\]/);

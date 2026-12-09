@@ -4,6 +4,7 @@ import {
   APP_SETTING_HOMEPAGE_FAQ,
   APP_SETTING_HOMEPAGE_FEATURED_ARTIST,
   APP_SETTING_HOMEPAGE_HERO,
+  APP_SETTING_SITE,
   APP_SETTING_WHATSAPP_ENQUIRY,
   appSettings,
   artists,
@@ -24,6 +25,14 @@ import {
   toHomepageHeroSnapshot,
 } from '../lib/homepage-hero.js';
 import {
+  normalizeSiteSettingsInput,
+  siteSettingsValidationError,
+  toAdminSiteSettings,
+  toFeaturedArtworkCard,
+  toPublicSiteSettings,
+  toStoredSiteSettings,
+} from '../lib/site-settings.js';
+import {
   maskWhatsappE164,
   normalizeWhatsappButtonLabel,
   normalizeWhatsappE164,
@@ -32,6 +41,7 @@ import {
 } from '../lib/whatsapp-enquiry.js';
 import { ApiError } from '../utils/ApiError.js';
 import { toPublicArtistProfile } from './artist.service.js';
+import { getArtworkById } from './artwork.service.js';
 import { writeAuditLog } from './audit.service.js';
 
 function emptyAdminWhatsappSettings() {
@@ -357,6 +367,110 @@ export async function updateAdminHomepageFaqSettings(payload, actorUserId, { ipA
   return toHomepageFaqSnapshot(row);
 }
 
+async function getSiteSettingsRow() {
+  const [row] = await db
+    .select()
+    .from(appSettings)
+    .where(eq(appSettings.key, APP_SETTING_SITE))
+    .limit(1);
+  return row || null;
+}
+
+async function loadPublishedFeaturedArtwork(artworkId) {
+  if (!artworkId) {
+    return null;
+  }
+  try {
+    return await getArtworkById(artworkId, { publicOnly: true });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+async function assertPublishedFeaturedArtwork(artworkId) {
+  const artwork = await loadPublishedFeaturedArtwork(artworkId);
+  if (!artwork) {
+    throw new ApiError(400, 'Only a published artwork can be featured in the mega menu.');
+  }
+  return artwork.id;
+}
+
+export async function getPublicSiteSettings() {
+  const row = await getSiteSettingsRow();
+  const stored = row ? toAdminSiteSettings(row) : toAdminSiteSettings(null);
+  const featuredArtwork = toFeaturedArtworkCard(
+    await loadPublishedFeaturedArtwork(stored.featuredArtworkId),
+  );
+  return toPublicSiteSettings(row?.value, featuredArtwork);
+}
+
+export async function getAdminSiteSettings() {
+  const row = await getSiteSettingsRow();
+  const stored = toAdminSiteSettings(row);
+  const featuredArtwork = toFeaturedArtworkCard(
+    await loadPublishedFeaturedArtwork(stored.featuredArtworkId),
+  );
+  return toAdminSiteSettings(row, featuredArtwork);
+}
+
+export async function updateAdminSiteSettings(payload, actorUserId, { ipAddress } = {}) {
+  const normalized = normalizeSiteSettingsInput(payload);
+  const validationError = siteSettingsValidationError(normalized);
+  if (validationError) {
+    throw new ApiError(400, validationError);
+  }
+
+  if (normalized.featuredArtworkId) {
+    normalized.featuredArtworkId = await assertPublishedFeaturedArtwork(normalized.featuredArtworkId);
+  }
+
+  const value = toStoredSiteSettings(normalized);
+
+  const [row] = await db
+    .insert(appSettings)
+    .values({
+      key: APP_SETTING_SITE,
+      value,
+      updatedBy: actorUserId || null,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: appSettings.key,
+      set: {
+        value,
+        updatedBy: actorUserId || null,
+        updatedAt: new Date(),
+      },
+    })
+    .returning();
+
+  await writeAuditLog({
+    actorUserId,
+    action: 'settings.site.update',
+    entityType: 'app_settings',
+    entityId: value.featuredArtworkId,
+    ipAddress: ipAddress || null,
+    metadata: {
+      key: APP_SETTING_SITE,
+      announcementCount: value.announcements.length,
+      hasContactEmail: Boolean(value.contactEmail),
+      hasContactPhone: Boolean(value.contactPhone),
+      socialNetworks: Object.entries(value.social)
+        .filter(([, href]) => href)
+        .map(([network]) => network),
+      featuredArtworkId: value.featuredArtworkId,
+    },
+  });
+
+  const featuredArtwork = toFeaturedArtworkCard(
+    await loadPublishedFeaturedArtwork(value.featuredArtworkId),
+  );
+  return toAdminSiteSettings(row, featuredArtwork);
+}
+
 export default {
   getPublicWhatsappEnquiry,
   getAdminWhatsappSettings,
@@ -370,4 +484,7 @@ export default {
   getPublicHomepageFaq,
   getAdminHomepageFaqSettings,
   updateAdminHomepageFaqSettings,
+  getPublicSiteSettings,
+  getAdminSiteSettings,
+  updateAdminSiteSettings,
 };

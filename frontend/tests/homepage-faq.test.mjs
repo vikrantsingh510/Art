@@ -314,28 +314,37 @@ test('homepage FAQ does not stack section bottom padding on top of footer margin
   assert.doesNotMatch(component, /py-16 md:py-20|pb-16|pb-20/);
   assert.match(component, /mb-8 md:mb-10/);
   assert.match(component, /py-4 text-left font-display/);
-  assert.match(footer, /footer className="w-full bg-surface-container-low mt-20"/);
-  assert.match(footer, /page-shell pt-20 pb-12/);
+  assert.match(footer, /className="site-footer w-full mt-20"/);
+  assert.match(footer, /page-shell pt-16 md:pt-20 pb-12/);
   assert.match(page, /<Reveal>\s*<HomepageFaq faq=\{faq\} \/>\s*<\/Reveal>/);
 });
 
 test('homepage FAQ sits after taxonomy and never uses admin FAQ endpoints', () => {
   const page = read('app/(gallery)/(salon)/page.js');
-  const taxonomyIndex = page.indexOf('Explore by medium');
+  const categoryIndex = page.indexOf('<HomepageCategoryTiles');
+  const budgetIndex = page.indexOf('<HomepageBudgetBands');
+  const collectionsIndex = page.indexOf('Curated collections');
+  const journalIndex = page.indexOf('<HomepageJournalTeaser');
+  const advisoryIndex = page.indexOf('<HomepageAdvisory');
   const faqIndex = page.indexOf('<HomepageFaq faq={faq} />');
   const artistIndex = page.indexOf('<ArtistInFocus');
   const knowIndex = page.indexOf('<ArtistsToKnow');
+  const categories = read('components/homepage-category-tiles.js');
 
   assert.match(page, /loadHomepageFaq\(\)/);
   assert.match(page, /<HomepageFaq faq=\{faq\} \/>/);
-  assert.match(page, /The Maison manifesto/);
+  assert.match(page, /The house/);
   assert.match(page, /Selected singular acquisitions/);
   assert.match(page, /ArtistInFocus/);
   assert.match(page, /ArtistsToKnow/);
-  assert.match(page, /Explore by medium/);
+  assert.match(categories, /Explore by artform/);
   assert.ok(artistIndex > 0 && artistIndex < knowIndex);
-  assert.ok(knowIndex < taxonomyIndex);
-  assert.ok(taxonomyIndex > 0 && faqIndex > taxonomyIndex);
+  assert.ok(knowIndex > 0 && knowIndex < categoryIndex);
+  assert.ok(categoryIndex > 0 && categoryIndex < budgetIndex);
+  assert.ok(budgetIndex > 0 && budgetIndex < collectionsIndex);
+  assert.ok(collectionsIndex > 0 && collectionsIndex < journalIndex);
+  assert.ok(journalIndex > 0 && journalIndex < advisoryIndex);
+  assert.ok(advisoryIndex > 0 && advisoryIndex < faqIndex);
   assert.doesNotMatch(page, /adminHomepageFaqSettings|admin\/settings\/homepage-faq/);
   assert.doesNotMatch(page, /getHomepageFaq/);
 });

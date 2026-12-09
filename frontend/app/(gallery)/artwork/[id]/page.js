@@ -5,6 +5,7 @@ import { ArtworkArPanel } from '@/components/artwork-ar-panel';
 import { ArtworkGallery } from '@/components/artwork-gallery';
 import { ArtworkSizeGuide } from '@/components/artwork-size-guide';
 import { AddToCartButton, AddToWishlistButton } from '@/components/collection-actions';
+import { SiteBreadcrumbs } from '@/components/site-breadcrumbs';
 import { Reveal } from '@/components/reveal';
 import { ErrorState } from '@/components/states';
 import { ApiClientError } from '@/lib/api';
@@ -75,6 +76,13 @@ export default async function ArtworkDetailPage({ params }) {
 
   return (
     <div className="page-shell py-6 md:py-8">
+      <SiteBreadcrumbs
+        items={[
+          { href: '/', label: 'Home' },
+          { href: '/explore', label: 'Shop' },
+          { label: artwork.title },
+        ]}
+      />
       <p className="label-sm text-patina mb-4 md:mb-5">
         <Link href="/explore" className="text-link">The permanent collection</Link>
       </p>

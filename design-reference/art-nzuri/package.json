@@ -1,0 +1,16 @@
+{
+  "name": "art-nzuri",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Art Nzuri — gallery website for original Indian art. A single-file, framework-free front end (HTML, CSS, JavaScript).",
+  "scripts": {
+    "start": "npx --yes serve@14.2.4 -l 3000 .",
+    "dev": "npx --yes serve@14.2.4 -l 3000 .",
+    "build": "node -e \"console.log('No build step: index.html is the production file. Deploy the folder as-is.')\"",
+    "logo": "python3 tools/generate-logo.py"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}

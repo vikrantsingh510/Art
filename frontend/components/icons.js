@@ -71,6 +71,24 @@ export function IconMinus({ className = 'h-5 w-5 shrink-0' }) {
   );
 }
 
+export function IconHome({ className = 'h-5 w-5 shrink-0' }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+      <path d="M4 11.5 12 5l8 6.5" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M7 10.5V19h10v-8.5" stroke="currentColor" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+export function IconUser({ className = 'h-5 w-5 shrink-0' }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+      <circle cx="12" cy="8" r="3.25" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M5.5 19c1.4-3.2 3.7-4.75 6.5-4.75S16.1 15.8 17.5 19" stroke="currentColor" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
 export function IconWhatsapp({ className = 'h-6 w-6 shrink-0' }) {
   return (
     <svg className={className} viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">

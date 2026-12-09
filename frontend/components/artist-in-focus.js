@@ -1,10 +1,11 @@
 import Image from 'next/image';
 import { ArtistEditorialLinks } from '@/components/artist-editorial-links';
+import { ArtworkCard } from '@/components/artwork-card';
 import { Reveal } from '@/components/reveal';
 import { artistFocusCopy } from '@/lib/homepage-artists';
 import { publicStorageUrl } from '@/lib/media';
 
-export function ArtistInFocus({ artist }) {
+export function ArtistInFocus({ artist, works = [] }) {
   if (!artist) {
     return null;
   }
@@ -30,9 +31,9 @@ export function ArtistInFocus({ artist }) {
             <div className="absolute inset-0 bg-charcoal" aria-hidden="true" />
           )}
         </div>
-        <div className="artist-in-focus-copy bg-olive text-ivory">
+        <div className="artist-in-focus-copy bg-plum text-ivory">
           <div className="artist-in-focus-copy-inner">
-            <p className="label-sm text-bronze">Artist in Focus · This month&apos;s discovery</p>
+            <p className="home-kick">Artist spotlight</p>
             {headline ? (
               <h2
                 id="artist-in-focus-heading"
@@ -65,6 +66,15 @@ export function ArtistInFocus({ artist }) {
           </div>
         </div>
       </Reveal>
+      {Array.isArray(works) && works.length > 0 ? (
+        <div className="page-shell home-spotlight-works">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-16">
+            {works.map((artwork) => (
+              <ArtworkCard key={artwork.id} artwork={artwork} />
+            ))}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

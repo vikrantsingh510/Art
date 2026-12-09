@@ -1,33 +1,48 @@
 import { Suspense } from 'react';
 import { ExploreFilters, ExploreFiltersFallback } from '@/components/explore-filters';
 import { ExplorePendingProvider, ExploreResults } from '@/components/explore-pending';
+import { SiteBreadcrumbs } from '@/components/site-breadcrumbs';
 import { PageIntro } from '@/components/ui';
 import { api } from '@/lib/api';
+import { asEntityList } from '@/lib/storefront-nav';
+
+async function loadExploreTaxonomy() {
+  const [categoryList, collectionList] = await Promise.all([
+    api.listCategories().catch(() => []),
+    api.listCollections().catch(() => []),
+  ]);
+  return {
+    categories: asEntityList(categoryList),
+    collections: asEntityList(collectionList),
+  };
+}
 
 export default async function ExploreLayout({ children }) {
-  let categories = [];
-  try {
-    const categoryList = await api.listCategories();
-    categories = Array.isArray(categoryList) ? categoryList : [];
-  } catch {
-    categories = [];
-  }
+  const { categories, collections } = await loadExploreTaxonomy();
 
   return (
     <div>
+      <div className="page-shell pt-6">
+        <SiteBreadcrumbs items={[{ href: '/', label: 'Home' }, { label: 'Shop' }]} />
+      </div>
       <PageIntro
-        eyebrow="Authentic canvas & pigment registry"
-        title="The permanent collection & recent acquisitions"
-        description="Browse singular, non-reproducible original paintings. Refine the hanging by search, category or acquisition value."
+        eyebrow="The collection"
+        title="Original works, on view."
+        description="Browse published one-of-one paintings. Refine by search, series, collection, budget or featured lots. Results are never invented."
       />
-      <div className="page-shell pb-20 space-y-10">
+      <div className="page-shell pb-20">
         <ExplorePendingProvider>
-          <Suspense fallback={<ExploreFiltersFallback />}>
-            <ExploreFilters categories={categories} />
+          <Suspense
+            fallback={(
+              <ExploreFiltersFallback>
+                <ExploreResults>{children}</ExploreResults>
+              </ExploreFiltersFallback>
+            )}
+          >
+            <ExploreFilters categories={categories} collections={collections}>
+              <ExploreResults>{children}</ExploreResults>
+            </ExploreFilters>
           </Suspense>
-          <ExploreResults>
-            {children}
-          </ExploreResults>
         </ExplorePendingProvider>
       </div>
     </div>

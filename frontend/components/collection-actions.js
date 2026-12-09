@@ -13,6 +13,7 @@ import {
   wishlistDetailCtaLabel,
   wishlistLoginPath,
 } from '@/lib/wishlist-favourite';
+import { showToast } from '@/lib/toast';
 import { IconHeart } from './icons';
 import { ActionStatus, ButtonLoader } from './loading';
 
@@ -39,14 +40,18 @@ export function AddToCartButton({ artworkId, purchasable, nextPath }) {
       }
       const client = await createBrowserArtApi();
       await client.addCartItem(artworkId);
-      setMessage('Added to your collector bag. Wishlist is separate and was not changed.');
+      const nextMessage = 'Added to your collector bag. Wishlist is separate and was not changed.';
+      setMessage(nextMessage);
+      showToast({ type: 'success', message: nextMessage });
       router.refresh();
     } catch (caught) {
       if (caught?.status === 401) {
         router.push(`/auth/login?next=${encodeURIComponent(nextPath || `/artwork/${artworkId}`)}`);
         return;
       }
-      setError(caught instanceof ApiClientError ? caught.message : caught.message);
+      const nextError = caught instanceof ApiClientError ? caught.message : caught.message;
+      setError(nextError);
+      showToast({ type: 'error', message: nextError });
     } finally {
       setPending(false);
     }
@@ -114,6 +119,10 @@ export function AddToWishlistButton({ artworkId, saved: savedProp = false, nextP
           }
         }
         rememberArtworkFavourite(artworkId, nextSaved);
+        showToast({
+          type: 'success',
+          message: nextSaved ? 'Saved to your wishlist' : 'Removed from wishlist',
+        });
         router.refresh();
       } catch (caught) {
         setOverride(previousSaved);
@@ -122,7 +131,9 @@ export function AddToWishlistButton({ artworkId, saved: savedProp = false, nextP
           router.push(wishlistLoginPath(loginNext));
           return;
         }
-        setError(caught instanceof ApiClientError ? caught.message : caught.message);
+        const nextError = caught instanceof ApiClientError ? caught.message : caught.message;
+        setError(nextError);
+        showToast({ type: 'error', message: nextError });
       } finally {
         setPending(false);
       }

@@ -3,10 +3,10 @@ import { Pagination } from '@/components/pagination';
 import { EmptyState, ErrorState } from '@/components/states';
 import { Button } from '@/components/ui';
 import { api, ApiClientError } from '@/lib/api';
-import { exploreHasActiveFilters, exploreHref, parseExploreQuery } from '@/lib/explore-query';
+import { clearedExploreQuery, exploreHasActiveFilters, exploreHref, parseExploreQuery } from '@/lib/explore-query';
 
 export const metadata = {
-  title: 'Explore Art',
+  title: 'Explore',
 };
 
 export default async function ExplorePage({ searchParams }) {
@@ -40,7 +40,7 @@ export default async function ExplorePage({ searchParams }) {
         title="No works match this hanging"
         description="Clear filters or inquire with the atelier. Results are never invented."
         action={exploreHasActiveFilters(params) ? (
-          <Button href="/explore" variant="secondary">Clear all filters</Button>
+          <Button href={exploreHref(clearedExploreQuery(params), 1)} variant="secondary">Clear all filters</Button>
         ) : null}
       />
     );
@@ -48,8 +48,8 @@ export default async function ExplorePage({ searchParams }) {
 
   return (
     <>
-      <p className="label-md text-patina">Showing {artworks.items.length} of {artworks.total} singular originals</p>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-16">
+      <p className="explore-count">{artworks.total} {artworks.total === 1 ? 'work' : 'works'}</p>
+      <div className="explore-grid">
         {artworks.items.map((artwork) => (
           <ArtworkCard key={artwork.id} artwork={artwork} />
         ))}

@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { ArtworkCard } from '@/components/artwork-card';
+import { SiteBreadcrumbs } from '@/components/site-breadcrumbs';
 import { MarkdownBody } from '@/components/markdown-body';
 import { Reveal } from '@/components/reveal';
 import { ErrorState } from '@/components/states';
@@ -66,6 +67,13 @@ export default async function JournalDetailPage({ params }) {
   return (
     <article>
       <header className="page-shell pt-12 md:pt-20 pb-10">
+        <SiteBreadcrumbs
+          items={[
+            { href: '/', label: 'Home' },
+            { href: '/journal', label: 'Journal' },
+            { label: blog.title },
+          ]}
+        />
         <Reveal className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16" stagger={2}>
           <div className="lg:col-span-5 space-y-4">
             <p className="label-sm text-patina">Journal</p>

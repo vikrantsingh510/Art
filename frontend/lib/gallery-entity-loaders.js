@@ -3,6 +3,8 @@ import { api } from './api';
 import { emptyPublicHomepageFaq, resolveHomepageFaq } from './homepage-faq';
 import { resolveHomepageHero } from './homepage-hero';
 import { getAccessToken } from './session';
+import { EMPTY_SITE_SETTINGS, resolveSiteSettings } from './site-settings';
+import { asEntityList } from './storefront-nav';
 import { isArtworkInWishlist } from './wishlist-favourite';
 
 /**
@@ -90,5 +92,31 @@ export const loadHomepageFaq = cache(async function loadHomepageFaq() {
     return resolveHomepageFaq(data);
   } catch {
     return emptyPublicHomepageFaq();
+  }
+});
+
+export const loadSiteSettings = cache(async function loadSiteSettings() {
+  try {
+    const settings = await api.getSiteSettings();
+    return resolveSiteSettings(settings);
+  } catch {
+    return resolveSiteSettings(EMPTY_SITE_SETTINGS);
+  }
+});
+
+export const loadStorefrontNav = cache(async function loadStorefrontNav() {
+  try {
+    const [categories, collections, artistList] = await Promise.all([
+      api.listCategories().catch(() => []),
+      api.listCollections().catch(() => []),
+      api.listArtists({ limit: 8 }).catch(() => ({ items: [] })),
+    ]);
+    return {
+      categories: asEntityList(categories),
+      collections: asEntityList(collections),
+      artists: asEntityList(artistList),
+    };
+  } catch {
+    return { categories: [], collections: [], artists: [] };
   }
 });

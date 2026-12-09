@@ -3,10 +3,13 @@ import {
   getAdminHomepageFaqSettingsHandler,
   getAdminHomepageFeaturedArtistSettingsHandler,
   getAdminHomepageHeroSettingsHandler,
+  getAdminSiteSettingsHandler,
   getAdminWhatsappSettingsHandler,
+  getPublicSiteSettingsHandler,
   updateAdminHomepageFaqSettingsHandler,
   updateAdminHomepageFeaturedArtistSettingsHandler,
   updateAdminHomepageHeroSettingsHandler,
+  updateAdminSiteSettingsHandler,
   updateAdminWhatsappSettingsHandler,
 } from '../controllers/settings.controller.js';
 import { validate } from '../middlewares/validate.middleware.js';
@@ -15,10 +18,14 @@ import {
   homepageFaqSettingsBody,
   homepageFeaturedArtistSettingsBody,
   homepageHeroSettingsBody,
+  siteSettingsBody,
   whatsappSettingsBody,
 } from '../validators/settings.validators.js';
 
+export const settingsPublicRouter = Router();
 export const settingsAdminRouter = Router();
+
+settingsPublicRouter.get('/site', asyncHandler(getPublicSiteSettingsHandler));
 
 settingsAdminRouter.get('/whatsapp', asyncHandler(getAdminWhatsappSettingsHandler));
 settingsAdminRouter.put(
@@ -46,4 +53,10 @@ settingsAdminRouter.put(
   '/homepage-faq',
   validate({ body: homepageFaqSettingsBody }),
   asyncHandler(updateAdminHomepageFaqSettingsHandler),
+);
+settingsAdminRouter.get('/site', asyncHandler(getAdminSiteSettingsHandler));
+settingsAdminRouter.put(
+  '/site',
+  validate({ body: siteSettingsBody }),
+  asyncHandler(updateAdminSiteSettingsHandler),
 );

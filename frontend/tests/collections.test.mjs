@@ -19,14 +19,16 @@ function read(relativePath) {
 
 test('customer navigation includes Collections at /collections', () => {
   const header = read('components/site-header.js');
+  const mega = read('components/desktop-mega-nav.js');
   const mobile = read('components/mobile-nav.js');
   const footer = read('components/site-footer.js');
-  for (const source of [header, mobile, footer]) {
+  const css = read('app/globals.css');
+  for (const source of [mega, mobile, footer]) {
     assert.match(source, /href: '\/collections'|href="\/collections"/);
     assert.match(source, /Collections/);
   }
   assert.match(header, /whitespace-nowrap/);
-  assert.match(header, /hidden xl:flex/);
+  assert.match(css, /@media \(max-width: 1000px\)[\s\S]*\.site-mega-nav/);
 });
 
 test('admin navigation lists Collections separately from Artwork collection', () => {
@@ -165,14 +167,16 @@ test('homepage taxonomy and Explore keep collectionId links working', () => {
   const homepage = read('app/(gallery)/(salon)/page.js');
   const showcase = read('components/homepage-collection-showcase.js');
   const explore = read('app/(gallery)/explore/page.js');
-  const taxonomyIndex = homepage.indexOf('Taxonomy of form');
-  const headingIndex = homepage.indexOf('Explore by medium');
+  const categoryIndex = homepage.indexOf('<HomepageCategoryTiles');
+  const budgetIndex = homepage.indexOf('<HomepageBudgetBands');
+  const collectionsIndex = homepage.indexOf('Curated collections');
   const showcaseIndex = homepage.indexOf('<HomepageCollectionShowcase collections={collections} />');
   const faqIndex = homepage.indexOf('<HomepageFaq faq={faq} />');
   assert.match(homepage, /listCollections/);
   assert.match(homepage, /<HomepageCollectionShowcase collections=\{collections\} \/>/);
-  assert.ok(taxonomyIndex > 0 && taxonomyIndex < headingIndex);
-  assert.ok(headingIndex > 0 && headingIndex < showcaseIndex);
+  assert.ok(categoryIndex > 0 && categoryIndex < budgetIndex);
+  assert.ok(budgetIndex > 0 && budgetIndex < collectionsIndex);
+  assert.ok(collectionsIndex > 0 && collectionsIndex < showcaseIndex);
   assert.ok(showcaseIndex > 0 && showcaseIndex < faqIndex);
   assert.doesNotMatch(homepage, /Curated hangings/);
   assert.doesNotMatch(homepage, /api\.listCollections\(\)[\s\S]*api\.listCollections/);
@@ -209,14 +213,13 @@ test('homepage collection showcase overlays copy, clips hover zoom and keeps CTA
   const listing = read('app/(gallery)/collections/page.js');
   const styles = read('app/globals.css');
 
-  const taxonomyIndex = homepage.indexOf('Taxonomy of form');
-  const headingIndex = homepage.indexOf('Explore by medium');
+  const collectionsIndex = homepage.indexOf('Curated collections');
   const showcaseIndex = homepage.indexOf('<HomepageCollectionShowcase collections={collections} />');
   assert.match(homepage, /listCollections/);
   assert.match(homepage, /<HomepageCollectionShowcase collections=\{collections\} \/>/);
-  assert.equal((homepage.match(/Taxonomy of form/g) || []).length, 1);
-  assert.equal((homepage.match(/Explore by medium/g) || []).length, 1);
-  assert.ok(taxonomyIndex > 0 && taxonomyIndex < headingIndex && headingIndex < showcaseIndex);
+  assert.equal((homepage.match(/Curated collections/g) || []).length, 1);
+  assert.match(read('components/homepage-category-tiles.js'), /Explore by artform/);
+  assert.ok(collectionsIndex > 0 && collectionsIndex < showcaseIndex);
   assert.doesNotMatch(homepage, /Curated hangings/);
   assert.doesNotMatch(homepage, /<HomepageCollectionShowcase[\s\S]*<section/);
   assert.doesNotMatch(homepage, /unstable_cache|revalidate/);
