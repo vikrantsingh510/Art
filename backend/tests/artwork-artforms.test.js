@@ -66,7 +66,8 @@ test('artform migration seeds traditions without rewriting medium or existing lo
   assert.doesNotMatch(sql, /Oil on Canvas/);
   assert.equal(journal.entries[14]?.tag, '0014_artwork_guided_look');
   assert.equal(journal.entries[15]?.tag, '0015_artwork_artforms');
-  assert.equal(journal.entries.at(-1).tag, '0015_artwork_artforms');
+  assert.equal(journal.entries[16]?.tag, '0016_artwork_colour_tags');
+  assert.equal(journal.entries.at(-1).tag, '0016_artwork_colour_tags');
 });
 
 test('artwork validators accept optional artform ids and reject an oversized medium', () => {
@@ -222,6 +223,7 @@ test('public artforms and artwork classification persist, update and stay privat
     assert.equal(preserved.json.data.technique, 'Impasto');
     assert.deepEqual(preserved.json.data.artforms, []);
     assert.deepEqual(preserved.json.data.artformIds, []);
+    assert.deepEqual(preserved.json.data.colourTags, []);
 
     const customerCreate = await api('/api/v1/admin/artworks', {
       method: 'POST',

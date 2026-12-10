@@ -5,11 +5,15 @@ import { createBrowserArtApi } from '@/lib/browser-api';
 import { ApiClientError } from '@/lib/api-client';
 import {
   ARTFORM_EXHIBITIONS,
+  ARTWORK_COLOUR_OPTIONS,
   ARTWORK_MEDIUM_OPTIONS,
   ARTWORK_MEDIUM_OTHER,
   addArtformId,
+  addColourTag,
+  colourOptionLabel,
   filterSelectOptions,
   removeArtformId,
+  removeColourTag,
   slugifyArtformName,
   validateNewArtform,
 } from '@/lib/artwork-classification';
@@ -281,6 +285,115 @@ export function ArtformMultiSelect({
           + Add New Artform
         </button>
       )}
+    </ClassificationField>
+  );
+}
+
+export function ColourMultiSelect({ value, onChange, error }) {
+  const id = useId();
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const dismissRef = useDismiss(open, () => setOpen(false));
+
+  const selected = useMemo(
+    () => ARTWORK_COLOUR_OPTIONS.filter((item) => value.includes(item.id)),
+    [value],
+  );
+  const available = useMemo(
+    () => filterSelectOptions(ARTWORK_COLOUR_OPTIONS, query, value),
+    [query, value],
+  );
+
+  function selectOption(option) {
+    onChange(addColourTag(value, option.id));
+    setQuery('');
+    setActiveIndex(0);
+  }
+
+  function onKeyDown(event) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setOpen(true);
+      setActiveIndex((current) => Math.min(available.length - 1, current + 1));
+      return;
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveIndex((current) => Math.max(0, current - 1));
+      return;
+    }
+    if (event.key === 'Enter' && open && available[activeIndex]) {
+      event.preventDefault();
+      selectOption(available[activeIndex]);
+    }
+  }
+
+  return (
+    <ClassificationField
+      id={id}
+      label="Artwork Colours"
+      hint="Palette for Match My Room. An artwork may have more than one colour."
+      error={error}
+    >
+      <div className="class-combo" ref={dismissRef}>
+        {selected.length > 0 ? (
+          <div className="class-chips" data-testid="colour-chips">
+            {selected.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="class-chip"
+                onClick={() => onChange(removeColourTag(value, item.id))}
+                aria-label={`Remove ${item.label}`}
+              >
+                {item.label}
+                <span aria-hidden="true">×</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-patina">No colours selected yet.</p>
+        )}
+        <input
+          id={id}
+          className="field-input"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={open}
+          aria-controls={`${id}-list`}
+          aria-labelledby={`${id}-label`}
+          placeholder="Search colours"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setOpen(true);
+            setActiveIndex(0);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={onKeyDown}
+        />
+        {open ? (
+          <ul id={`${id}-list`} role="listbox" className="class-menu" data-testid="colour-menu">
+            {available.length === 0 ? (
+              <li className="class-empty">No matching colours</li>
+            ) : available.map((option, index) => (
+              <li key={option.id} role="presentation">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={index === activeIndex}
+                  className={`class-option${index === activeIndex ? ' is-active' : ''}`}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => selectOption(option)}
+                >
+                  {colourOptionLabel(option.id)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
     </ClassificationField>
   );
 }

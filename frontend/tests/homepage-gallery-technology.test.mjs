@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   HOMEPAGE_GALLERY_TECHNOLOGY,
   HOMEPAGE_GALLERY_TECHNOLOGY_FEATURES,
+  MATCH_MY_ROOM_ROUTE,
 } from '../lib/homepage-gallery-technology.js';
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -86,6 +87,9 @@ test('gallery technology copy is the nine specified features', () => {
       assert.equal(feature.href, '/planner');
     } else if (feature.id === 'virtual-gallery') {
       assert.equal(feature.href, '/gallery');
+    } else if (feature.id === 'match-room') {
+      assert.equal(feature.href, MATCH_MY_ROOM_ROUTE);
+      assert.equal(feature.href, '/match-my-room');
     } else {
       assert.equal('href' in feature, false);
     }
@@ -119,6 +123,7 @@ test('gallery technology homepage section is presentational and uses local icons
   assert.match(component, /IconShieldCheck/);
   assert.match(component, /feature\.href/);
   assert.match(component, /href=\{feature\.href\}/);
+  assert.match(read('lib/homepage-gallery-technology.js'), /MATCH_MY_ROOM_ROUTE/);
   assert.doesNotMatch(component, /fetch\(|api\./);
   assert.doesNotMatch(page, /#planner|#gallery|#verify|#product-tanjore/);
   assert.match(page, /HomepageGalleryTechnology/);

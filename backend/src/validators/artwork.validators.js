@@ -1,5 +1,12 @@
 import { z } from 'zod';
+import { ARTWORK_COLOUR_IDS, uniqueColourTags } from '../lib/artwork-classification.js';
 import { paginationQuery } from './common.js';
+
+const artworkColourId = z.string().refine(
+  (value) => ARTWORK_COLOUR_IDS.includes(value),
+  { message: 'Colour tag must be one of vermilion, indigo, emerald, gold, earth, ivory, noir.' },
+);
+const colourTagsField = z.array(artworkColourId).transform((tags) => uniqueColourTags(tags));
 
 const artworkStatus = z.enum(['draft', 'published', 'reserved', 'sold', 'archived']);
 
@@ -54,11 +61,13 @@ export const artworkCreateBody = z.object({
   categoryIds: z.array(z.string().uuid()).default([]),
   collectionIds: z.array(z.string().uuid()).default([]),
   artformIds: z.array(z.string().uuid()).default([]).transform((ids) => [...new Set(ids)]),
+  colourTags: colourTagsField.default([]),
 });
 
 export const artworkUpdateBody = artworkCreateBody.partial().extend({
   collectionIds: z.array(z.string().uuid()).optional(),
   artformIds: z.array(z.string().uuid()).optional(),
+  colourTags: colourTagsField.optional(),
 });
 
 export const artworkListQuery = paginationQuery.extend({

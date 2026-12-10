@@ -52,8 +52,72 @@ export function validateNewArtform({ name, exhibition } = {}) {
   };
 }
 
+export const ARTWORK_COLOUR_IDS = [
+  'vermilion',
+  'indigo',
+  'emerald',
+  'gold',
+  'earth',
+  'ivory',
+  'noir',
+];
+
+export const ARTWORK_COLOUR_LABELS = {
+  vermilion: 'Vermilion',
+  indigo: 'Indigo',
+  emerald: 'Emerald',
+  gold: 'Gold',
+  earth: 'Earth',
+  ivory: 'Ivory',
+  noir: 'Noir',
+};
+
+export const ARTWORK_COLOUR_OPTIONS = ARTWORK_COLOUR_IDS.map((id) => ({
+  id,
+  label: ARTWORK_COLOUR_LABELS[id],
+  slug: id,
+  name: ARTWORK_COLOUR_LABELS[id],
+}));
+
 export function uniqueArtformIds(ids) {
   return [...new Set((Array.isArray(ids) ? ids : []).filter(Boolean))];
+}
+
+export function isArtworkColourId(value) {
+  return ARTWORK_COLOUR_IDS.includes(value);
+}
+
+export function uniqueColourTags(tags) {
+  const seen = new Set();
+  for (const tag of Array.isArray(tags) ? tags : []) {
+    if (isArtworkColourId(tag)) {
+      seen.add(tag);
+    }
+  }
+  return ARTWORK_COLOUR_IDS.filter((id) => seen.has(id));
+}
+
+export function canSelectColour(selectedIds, id) {
+  return isArtworkColourId(id) && !uniqueColourTags(selectedIds).includes(id);
+}
+
+export function addColourTag(selectedIds, id) {
+  if (!canSelectColour(selectedIds, id)) {
+    return uniqueColourTags(selectedIds);
+  }
+  return uniqueColourTags([...selectedIds, id]);
+}
+
+export function removeColourTag(selectedIds, id) {
+  return uniqueColourTags(selectedIds).filter((item) => item !== id);
+}
+
+export function initialColourTags(artwork) {
+  return uniqueColourTags(artwork?.colourTags);
+}
+
+export function colourOptionLabel(id) {
+  return ARTWORK_COLOUR_LABELS[id] || id;
 }
 
 export function initialArtformIds(artwork) {

@@ -19,15 +19,17 @@ import { ArtworkArReadiness } from './artwork-ar-readiness';
 import { GuidedLookEditor } from './guided-look-editor';
 import { ActionStatus, ButtonLoader } from './loading';
 import { Field } from './ui';
-import { ArtformMultiSelect, MediumSelect } from './artwork-classification-fields';
+import { ArtformMultiSelect, ColourMultiSelect, MediumSelect } from './artwork-classification-fields';
 import {
   ARTWORK_MEDIUM_OTHER,
   addArtformId,
   initialArtformIds,
+  initialColourTags,
   mergeArtformOptions,
   resolveMediumSelection,
   serializeMedium,
   uniqueArtformIds,
+  uniqueColourTags,
   validateArtworkClassification,
 } from '@/lib/artwork-classification';
 
@@ -71,6 +73,7 @@ export function ArtworkForm({ artwork, categories, collections, artists = [], ar
   const [progress, setProgress] = useState(null);
   const [guidedLook, setGuidedLook] = useState(() => artwork?.guidedLook ?? null);
   const [selectedArtformIds, setSelectedArtformIds] = useState(() => initialArtformIds(artwork));
+  const [selectedColourTags, setSelectedColourTags] = useState(() => initialColourTags(artwork));
   const [createdArtforms, setCreatedArtforms] = useState([]);
   const [mediumSelection, setMediumSelection] = useState(() => resolveMediumSelection(artwork?.medium));
   const [classificationErrors, setClassificationErrors] = useState({});
@@ -226,6 +229,7 @@ export function ArtworkForm({ artwork, categories, collections, artists = [], ar
       isFeatured: formData.get('isFeatured') === 'on',
       categoryIds,
       artformIds: uniqueArtformIds(selectedArtformIds),
+      colourTags: uniqueColourTags(selectedColourTags),
       guidedLook,
     };
     const shouldWriteCollections = !savedArtworkId
@@ -367,6 +371,10 @@ export function ArtworkForm({ artwork, categories, collections, artists = [], ar
           }))}
           onCustomChange={(custom) => setMediumSelection((current) => ({ ...current, custom }))}
           error={classificationErrors.medium}
+        />
+        <ColourMultiSelect
+          value={selectedColourTags}
+          onChange={setSelectedColourTags}
         />
         <Field label="Technique">
           <input className="field-input" name="technique" defaultValue={artwork?.technique || ''} />

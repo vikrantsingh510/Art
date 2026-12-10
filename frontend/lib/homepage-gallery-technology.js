@@ -1,3 +1,5 @@
+export const MATCH_MY_ROOM_ROUTE = '/match-my-room';
+
 export const HOMEPAGE_GALLERY_TECHNOLOGY = {
   kick: 'Gallery technology',
   title: 'See it, place it, live with it',
@@ -43,6 +45,7 @@ export const HOMEPAGE_GALLERY_TECHNOLOGY_FEATURES = [
     id: 'match-room',
     icon: 'palette',
     title: 'Match my room',
+    href: MATCH_MY_ROOM_ROUTE,
     description:
       'Upload a photo of your room. We read its palette and suggest works that harmonise or contrast.',
   },

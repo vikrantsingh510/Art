@@ -4,18 +4,26 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  ARTWORK_COLOUR_IDS,
+  ARTWORK_COLOUR_LABELS,
+  ARTWORK_COLOUR_OPTIONS,
   ARTWORK_MEDIUM_OPTIONS,
   ARTWORK_MEDIUM_OTHER,
   addArtformId,
+  addColourTag,
   canSelectArtform,
+  canSelectColour,
   filterSelectOptions,
   initialArtformIds,
+  initialColourTags,
   mergeArtformOptions,
   removeArtformId,
+  removeColourTag,
   resolveMediumSelection,
   serializeMedium,
   slugifyArtformName,
   uniqueArtformIds,
+  uniqueColourTags,
   validateArtworkClassification,
   validateNewArtform,
 } from '../lib/artwork-classification.js';
@@ -87,6 +95,32 @@ test('new artform helper generates slugs and validates name and exhibition', () 
   assert.equal(badRoom.errors.exhibition, 'Choose a valid exhibition, or No Exhibition.');
 });
 
+test('artwork colour helpers add, reject duplicates, remove and hydrate selections', () => {
+  assert.deepEqual(ARTWORK_COLOUR_IDS, [
+    'vermilion',
+    'indigo',
+    'emerald',
+    'gold',
+    'earth',
+    'ivory',
+    'noir',
+  ]);
+  assert.equal(ARTWORK_COLOUR_OPTIONS.length, 7);
+  assert.deepEqual(
+    ARTWORK_COLOUR_OPTIONS.map((item) => item.label),
+    ['Vermilion', 'Indigo', 'Emerald', 'Gold', 'Earth', 'Ivory', 'Noir'],
+  );
+  assert.equal(ARTWORK_COLOUR_LABELS.noir, 'Noir');
+  assert.deepEqual(uniqueColourTags(['gold', 'gold', 'vermilion', 'blue']), ['vermilion', 'gold']);
+  assert.equal(canSelectColour(['vermilion'], 'vermilion'), false);
+  assert.equal(canSelectColour(['vermilion'], 'indigo'), true);
+  assert.deepEqual(addColourTag(['vermilion'], 'vermilion'), ['vermilion']);
+  assert.deepEqual(addColourTag(['vermilion'], 'indigo'), ['vermilion', 'indigo']);
+  assert.deepEqual(removeColourTag(['vermilion', 'indigo'], 'vermilion'), ['indigo']);
+  assert.deepEqual(initialColourTags({ colourTags: ['noir', 'ivory'] }), ['ivory', 'noir']);
+  assert.deepEqual(initialColourTags({}), []);
+});
+
 test('admin create/edit form saves classification from searchable dropdowns', () => {
   const form = read('components/artwork-form.js');
   const fields = read('components/artwork-classification-fields.js');
@@ -97,11 +131,14 @@ test('admin create/edit form saves classification from searchable dropdowns', ()
   assert.match(form, /Artwork Classification/);
   assert.match(form, /ArtformMultiSelect/);
   assert.match(form, /MediumSelect/);
+  assert.match(form, /ColourMultiSelect/);
   assert.match(form, /label="Technique"/);
   assert.match(form, /label="Category"/);
   assert.match(form, /artformIds: uniqueArtformIds\(selectedArtformIds\)/);
+  assert.match(form, /colourTags: uniqueColourTags\(selectedColourTags\)/);
   assert.match(form, /serializeMedium\(mediumSelection.option, mediumSelection.custom\)/);
   assert.match(form, /initialArtformIds\(artwork\)/);
+  assert.match(form, /initialColourTags\(artwork\)/);
   assert.match(form, /resolveMediumSelection\(artwork\?\.medium\)/);
   assert.doesNotMatch(form, /name="medium"/);
 
@@ -113,6 +150,19 @@ test('admin create/edit form saves classification from searchable dropdowns', ()
   assert.match(fields, /No Exhibition/);
   assert.match(fields, /data-testid="medium-custom"/);
   assert.match(fields, /role="combobox"/);
+  assert.match(fields, /Artwork Colours/);
+  assert.match(fields, /Search colours/);
+  assert.match(fields, /ARTWORK_COLOUR_OPTIONS/);
+  assert.match(fields, /data-testid="colour-chips"/);
+  assert.match(fields, /data-testid="colour-menu"/);
+  assert.match(fields, /No colours selected yet/);
+  assert.match(fields, /addColourTag/);
+  assert.match(fields, /removeColourTag/);
+  assert.doesNotMatch(fields, /Add New Colour/);
+  assert.match(read('lib/artwork-classification.js'), /Vermilion/);
+  assert.match(read('lib/artwork-classification.js'), /Indigo/);
+  assert.match(read('lib/artwork-classification.js'), /Emerald/);
+  assert.match(read('lib/artwork-classification.js'), /'Noir'/);
   assert.match(form, /onArtformCreated/);
   assert.match(form, /createdArtforms/);
 

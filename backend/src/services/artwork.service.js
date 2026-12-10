@@ -5,6 +5,7 @@ import {
   artforms,
   artworkArtforms,
   artworkCategories,
+  artworkColourTags,
   artworkImages,
   artworkMedia,
   artworkPreviews,
@@ -14,7 +15,7 @@ import {
   orderItems,
   orders,
 } from '../db/schema/index.js';
-import { mapPublicArtform, uniqueArtformIds } from '../lib/artwork-classification.js';
+import { mapPublicArtform, uniqueArtformIds, uniqueColourTags } from '../lib/artwork-classification.js';
 import { mapArtistSummary, resolveArtworkArtistAssociation } from '../lib/artist-association.js';
 import {
   assertCanPublish,
@@ -73,7 +74,7 @@ async function attachRelations(artworkRows, { includePrivateMedia = false } = {}
   }
 
   const artworkIds = artworkRows.map((row) => row.id);
-  const [reservedMap, images, media, categoryRows, collectionRows, artformRows] = await Promise.all([
+  const [reservedMap, images, media, categoryRows, collectionRows, artformRows, colourRows] = await Promise.all([
     getActiveReservedQuantities(artworkIds),
     db.select().from(artworkImages).where(inArray(artworkImages.artworkId, artworkIds)),
     db.select().from(artworkMedia).where(inArray(artworkMedia.artworkId, artworkIds)),
@@ -90,6 +91,7 @@ async function attachRelations(artworkRows, { includePrivateMedia = false } = {}
       .innerJoin(artforms, eq(artworkArtforms.artformId, artforms.id))
       .where(inArray(artworkArtforms.artworkId, artworkIds))
       .orderBy(asc(artforms.sortOrder), asc(artforms.name)),
+    db.select().from(artworkColourTags).where(inArray(artworkColourTags.artworkId, artworkIds)),
   ]);
 
   const artistIds = [...new Set(artworkRows.map((row) => row.artistId).filter(Boolean))];
@@ -125,6 +127,11 @@ async function attachRelations(artworkRows, { includePrivateMedia = false } = {}
       .filter(Boolean);
     artwork.artforms = linkedArtforms;
     artwork.artformIds = linkedArtforms.map((item) => item.id);
+    artwork.colourTags = uniqueColourTags(
+      colourRows
+        .filter((item) => item.artworkId === row.id)
+        .map((item) => item.colour),
+    );
     return artwork;
   });
 }
@@ -139,7 +146,7 @@ async function assertArtformsExist(artformIds) {
   }
 }
 
-async function replaceArtworkLinks(artworkId, { categoryIds, collectionIds, artformIds } = {}) {
+async function replaceArtworkLinks(artworkId, { categoryIds, collectionIds, artformIds, colourTags } = {}) {
   if (artformIds) {
     const unique = uniqueArtformIds(artformIds);
     await assertArtformsExist(unique);
@@ -148,6 +155,18 @@ async function replaceArtworkLinks(artworkId, { categoryIds, collectionIds, artf
       if (unique.length > 0) {
         await tx.insert(artworkArtforms).values(
           unique.map((artformId) => ({ artworkId, artformId })),
+        );
+      }
+    });
+  }
+
+  if (colourTags) {
+    const unique = uniqueColourTags(colourTags);
+    await db.transaction(async (tx) => {
+      await tx.delete(artworkColourTags).where(eq(artworkColourTags.artworkId, artworkId));
+      if (unique.length > 0) {
+        await tx.insert(artworkColourTags).values(
+          unique.map((colour) => ({ artworkId, colour })),
         );
       }
     });
@@ -385,6 +404,7 @@ async function assertArtworkCanBePublished(artworkId, status) {
 export async function createArtwork(payload, actorUserId) {
   assertCanPublish(payload.status || 'draft', 0);
   const artformIds = uniqueArtformIds(payload.artformIds || []);
+  const colourTags = uniqueColourTags(payload.colourTags || []);
   await assertArtformsExist(artformIds);
   const association = await resolveArtworkArtistAssociation(payload);
   const artistName = association.artistName || payload.artistName;
@@ -419,6 +439,7 @@ export async function createArtwork(payload, actorUserId) {
     categoryIds: payload.categoryIds || [],
     collectionIds: payload.collectionIds || [],
     artformIds,
+    colourTags,
   });
   await writeAuditLog({
     actorUserId,
@@ -440,6 +461,7 @@ export async function updateArtwork(artworkId, payload, actorUserId) {
   delete updates.categoryIds;
   delete updates.collectionIds;
   delete updates.artformIds;
+  delete updates.colourTags;
   if (Object.prototype.hasOwnProperty.call(payload, 'artistId')) {
     const association = await resolveArtworkArtistAssociation(payload, {
       existingArtistId: existing.artistId,
@@ -456,11 +478,12 @@ export async function updateArtwork(artworkId, payload, actorUserId) {
     await db.update(artworks).set(updates).where(eq(artworks.id, artworkId));
   }
 
-  if (payload.categoryIds || payload.collectionIds || payload.artformIds) {
+  if (payload.categoryIds || payload.collectionIds || payload.artformIds || payload.colourTags) {
     await replaceArtworkLinks(artworkId, {
       categoryIds: payload.categoryIds ?? undefined,
       collectionIds: payload.collectionIds ?? undefined,
       artformIds: payload.artformIds ?? undefined,
+      colourTags: payload.colourTags ?? undefined,
     });
   }
 
