@@ -26,8 +26,23 @@ export function takeHomepageArtworkGrid(artworks) {
   return items.slice(1);
 }
 
-export function selectSpotlightArtworks(items, { limit = 3 } = {}) {
+export function artworkBelongsToSpotlightArtist(artwork, artist) {
+  if (!artwork?.id) {
+    return false;
+  }
+  const artistId = artist?.id ? String(artist.id) : '';
+  if (!artistId) {
+    return true;
+  }
+  const ownerId = artwork.artist?.id || artwork.artistId;
+  if (!ownerId) {
+    return true;
+  }
+  return String(ownerId) === artistId;
+}
+
+export function selectSpotlightArtworks(items, { limit = 3, artist = null } = {}) {
   return (Array.isArray(items) ? items : [])
-    .filter((artwork) => artwork && artwork.id)
+    .filter((artwork) => artworkBelongsToSpotlightArtist(artwork, artist))
     .slice(0, limit);
 }

@@ -98,7 +98,7 @@ async function loadSpotlightArtworks(artist) {
   }
   try {
     const data = await api.listArtworks({ artistId: artist.id, limit: 3 });
-    return selectSpotlightArtworks(data?.items);
+    return selectSpotlightArtworks(data?.items, { artist });
   } catch {
     return [];
   }

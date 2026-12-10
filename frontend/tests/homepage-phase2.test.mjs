@@ -102,7 +102,10 @@ test('featured artist pinning, spotlight works query and FAQ remain production-b
   assert.match(home, /listArtworks\(\{ featured: 'true', limit: 8 \}\)/);
   assert.doesNotMatch(home, /artistId/);
   assert.match(page, /listArtworks\(\{ artistId: artist\.id, limit: 3 \}\)/);
+  assert.match(page, /selectSpotlightArtworks\(data\?\.items, \{ artist \}\)/);
   assert.match(focus, /Artist spotlight/);
+  assert.match(focus, /home-spotlight/);
+  assert.doesNotMatch(focus, /bg-plum/);
   assert.match(advisory, /href="\/contact"/);
   assert.doesNotMatch(advisory, /Book a consultation|toast|data-form/);
   assert.doesNotMatch(trust, /worldwide|customs|guaranteed certification|signed by every artist|curators on call/i);
@@ -121,4 +124,12 @@ test('curator highlight uses the first real selected artwork and leaves the rest
     '2',
     '3',
   ]);
+  assert.deepEqual(selectSpotlightArtworks([], { artist: { id: 'a1' } }), []);
+  assert.deepEqual(
+    selectSpotlightArtworks(
+      [{ id: 'other', artist: { id: 'a2' } }, { id: 'mine', artist: { id: 'a1' } }],
+      { artist: { id: 'a1' } },
+    ).map((item) => item.id),
+    ['mine'],
+  );
 });

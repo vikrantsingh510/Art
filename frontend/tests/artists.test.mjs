@@ -115,7 +115,7 @@ test('admin artist screens exist for list, create and edit', () => {
   assert.match(form, /Unpublish/);
   assert.match(form, /Delete this artist permanently/);
   assert.match(form, /Associated artworks/);
-  assert.match(form, /Homepage Visibility/);
+  assert.match(form, /Homepage Spotlight/);
   assert.match(form, /Feature on Homepage/);
   assert.match(form, /updateAdminHomepageFeaturedArtistSettings/);
   assert.match(form, /homepageFeaturedArtistPutBody/);

@@ -320,13 +320,13 @@ export function ArtistForm({ artist = null, mode = 'create', featuredArtistId = 
         </div>
       </div>
       <section className="space-y-4 max-w-xl">
-        <h2 className="font-display text-2xl">Homepage Visibility</h2>
+        <h2 className="font-display text-2xl">Homepage Spotlight</h2>
         <p className="text-sm text-on-surface-variant">
           {!canFeature
             ? 'Publish this artist before featuring them on the homepage. Unpublishing a featured artist returns the homepage to automatic selection.'
             : featuredOnHomepage
-              ? 'This artist is currently featured. Enabling another artist replaces this selection. Unpublishing returns the homepage to automatic selection.'
-              : 'Enabling this control replaces any artist currently featured on the homepage. Unpublishing a featured artist returns the homepage to automatic selection.'}
+              ? 'This artist is currently featured in Artist Spotlight. Enabling another artist replaces this selection. Unpublishing returns the homepage to automatic selection.'
+              : 'Enabling this control replaces any artist currently featured in Artist Spotlight. Unpublishing a featured artist returns the homepage to automatic selection.'}
         </p>
         <label className="flex items-start gap-3">
           <input
@@ -339,7 +339,7 @@ export function ArtistForm({ artist = null, mode = 'create', featuredArtistId = 
           <span>
             <span className="label-md text-patina block">Feature on Homepage</span>
             <span className="block text-sm text-on-surface-variant mt-1">
-              Shows this artist in Artist in Focus. Only one artist can be featured at a time.
+              Shows this artist in Artist Spotlight. Only one artist can be featured at a time.
             </span>
           </span>
         </label>

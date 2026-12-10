@@ -14,9 +14,15 @@ export default async function AdminArtistsPage({ searchParams }) {
   const status = params.status || '';
   const q = params.q || '';
   let data = { items: [], total: 0, page: 1, limit: 20 };
+  let featuredArtistId = null;
   let loadError = null;
   try {
-    data = await api.adminArtists({ page, limit: 20, status, q }, { token });
+    const [artists, featured] = await Promise.all([
+      api.adminArtists({ page, limit: 20, status, q }, { token }),
+      api.adminHomepageFeaturedArtistSettings({ token }).catch(() => ({ artistId: null })),
+    ]);
+    data = artists;
+    featuredArtistId = featured?.artistId || null;
   } catch (error) {
     loadError = error;
   }
@@ -58,6 +64,7 @@ export default async function AdminArtistsPage({ searchParams }) {
                 <th className="py-3">Name</th>
                 <th>Slug</th>
                 <th>Status</th>
+                <th>Homepage</th>
                 <th>Published</th>
                 <th></th>
               </tr>
@@ -70,6 +77,13 @@ export default async function AdminArtistsPage({ searchParams }) {
                   </td>
                   <td>{artist.slug}</td>
                   <td>{artist.status}</td>
+                  <td>
+                    {featuredArtistId && String(artist.id) === String(featuredArtistId) ? (
+                      <span className="label-sm text-patina">Spotlight</span>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
                   <td>{artist.publishedAt ? new Date(artist.publishedAt).toLocaleDateString('en-IN') : '—'}</td>
                   <td>
                     {artist.status === 'published' ? (

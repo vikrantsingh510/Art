@@ -10,7 +10,12 @@ import {
 import {
   HOMEPAGE_MASTER_ARTISTS_LIMIT,
   artistExcerpt,
+  artistFirstName,
   artistFocusCopy,
+  artistSpotlightBio,
+  artistSpotlightCtaLabel,
+  artistSpotlightHref,
+  artistSpotlightMeta,
   artistStoryHref,
   artistTraditionRegionLabel,
   artistWorksHref,
@@ -20,7 +25,7 @@ import {
   selectMasterArtists,
   shouldHydrateHomepageFeaturedArtist,
 } from '../lib/homepage-artists.js';
-import { selectHomepageArtworks } from '../lib/homepage-artworks.js';
+import { selectHomepageArtworks, selectSpotlightArtworks } from '../lib/homepage-artworks.js';
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -302,7 +307,8 @@ test('homepage fetches published artists once and renders both editorial section
   assert.doesNotMatch(page, /listArtists\(\{ limit: 100 \}\)/);
   assert.doesNotMatch(page, /api\.getArtist/);
   assert.doesNotMatch(page, /Elena|Lila|quotation|Lorem|sample artist/i);
-  assert.match(focus, /artistFocusCopy\(artist\)/);
+  assert.match(focus, /artistSpotlightBio\(artist\)/);
+  assert.match(focus, /artistSpotlightCtaLabel\(artist\)/);
   assert.match(loaders, /export const loadHomepageFeaturedArtist = cache\(/);
   assert.match(loaders, /export const loadArtistBySlug = cache\(/);
   assert.match(loaders, /getHomepageFeaturedArtist/);
@@ -310,20 +316,29 @@ test('homepage fetches published artists once and renders both editorial section
   assert.doesNotMatch(loaders, /unstable_cache|revalidate/);
 });
 
-test('editorial sections match the split-screen and three-column structure', () => {
+test('editorial sections match the compact curator spotlight and master artists carousel', () => {
   const focus = read('components/artist-in-focus.js');
   const know = read('components/artists-to-know.js');
   const helpers = read('lib/homepage-artists.js');
   const links = read('components/artist-editorial-links.js');
-  assert.match(focus, /lg:grid-cols-2/);
-  assert.match(focus, /bg-plum/);
-  assert.match(focus, /Artist spotlight/);
-  assert.match(focus, /artist-in-focus-frame/);
-  assert.match(focus, /object-cover/);
-  assert.doesNotMatch(focus, /min-h-\[42rem\]|min-h-\[32rem\]/);
   const css = read('app/globals.css');
-  assert.match(css, /\.artist-in-focus-frame[\s\S]*height:\s*40rem/);
-  assert.match(css, /\.artist-in-focus-portrait[\s\S]*height:\s*22rem/);
+  const form = read('components/artist-form.js');
+  const adminList = read('app/admin/artists/page.js');
+
+  assert.match(focus, /data-testid="homepage-artist-spotlight"/);
+  assert.match(focus, /home-spotlight/);
+  assert.match(focus, /Artist spotlight/);
+  assert.match(focus, /home-spotlight-pic/);
+  assert.match(focus, /ArtworkCard/);
+  assert.match(focus, /artistSpotlightHref/);
+  assert.match(focus, /No published works from this artist are currently on view/);
+  assert.doesNotMatch(focus, /bg-plum|artist-in-focus-frame|artist-in-focus-portrait/);
+  assert.doesNotMatch(focus, /min-h-\[42rem\]|min-h-\[32rem\]/);
+  assert.doesNotMatch(css, /\.artist-in-focus-frame[\s\S]*height:\s*40rem/);
+  assert.match(css, /\.home-spotlight \{[\s\S]*minmax\(0, 1fr\) minmax\(0, 1\.05fr\)/);
+  assert.match(css, /\.home-spotlight-pic \{[\s\S]*border-radius:\s*50%/);
+  assert.match(css, /\.home-spotlight-works \{[\s\S]*repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce[\s\S]*\.home-spotlight-pic img/);
   assert.match(links, /Explore artist's works/);
   assert.match(know, /MasterArtistsCarousel/);
   assert.match(know, /selectMasterArtists/);
@@ -331,7 +346,60 @@ test('editorial sections match the split-screen and three-column structure', () 
   assert.doesNotMatch(know, /Meera Joshi|Venkatesh Iyer|synthetic/);
   assert.match(helpers, /#works/);
   assert.match(helpers, /#story/);
-  assert.doesNotMatch(focus, /rounded-|shadow-|border /);
+  assert.match(form, /Homepage Spotlight/);
+  assert.match(form, /Feature on Homepage/);
+  assert.match(adminList, /Homepage/);
+  assert.match(adminList, /Spotlight/);
+  assert.match(adminList, /adminHomepageFeaturedArtistSettings/);
+});
+
+test('spotlight CTA, bio excerpt and artform metadata use catalogue fields', () => {
+  const artist = {
+    name: 'Vishal Singh',
+    slug: 'vishal-singh',
+    artisticStyle: 'Contemporary Impressionism',
+    location: 'Gurgaon',
+    biography: 'There was once a meadow. Light fell across the grass and more archive notes follow for truncation.',
+    shortBio: 'A painter of quiet afternoons.',
+  };
+  assert.equal(artistFirstName(artist.name), 'Vishal');
+  assert.equal(artistSpotlightCtaLabel(artist), 'Explore Vishal\u2019s work');
+  assert.equal(artistSpotlightHref(artist), '/artists/vishal-singh');
+  assert.match(artistSpotlightBio(artist), /There was once a meadow/);
+  assert.doesNotMatch(artistSpotlightBio(artist), /\*\*/);
+  assert.equal(artistSpotlightMeta(artist), 'Contemporary Impressionism · Gurgaon');
+  assert.equal(
+    artistSpotlightMeta(artist, [{ artforms: [{ name: 'Pichwai' }] }]),
+    'Pichwai · Gurgaon',
+  );
+  assert.equal(artistSpotlightMeta({ location: 'Jaipur' }), 'Jaipur');
+  assert.equal(artistSpotlightBio({ shortBio: 'Quiet afternoons.' }), 'Quiet afternoons.');
+});
+
+test('spotlight artwork selection keeps only the featured artist and up to three published works', () => {
+  const artist = { id: 'a1' };
+  assert.deepEqual(selectSpotlightArtworks([]).map((item) => item.id), []);
+  assert.deepEqual(selectSpotlightArtworks([{ id: '1' }]).map((item) => item.id), ['1']);
+  assert.deepEqual(
+    selectSpotlightArtworks([{ id: '1' }, { id: '2' }]).map((item) => item.id),
+    ['1', '2'],
+  );
+  assert.deepEqual(
+    selectSpotlightArtworks([{ id: '1' }, { id: '2' }, { id: '3' }, { id: '4' }]).map((item) => item.id),
+    ['1', '2', '3'],
+  );
+  assert.deepEqual(
+    selectSpotlightArtworks(
+      [
+        { id: 'mine', artist: { id: 'a1' } },
+        { id: 'other', artist: { id: 'a2' } },
+        { id: 'also-mine', artistId: 'a1' },
+        { id: 'unscoped' },
+      ],
+      { artist },
+    ).map((item) => item.id),
+    ['mine', 'also-mine', 'unscoped'],
+  );
 });
 
 test('master artists carousel uses published records and does not invent verification', () => {

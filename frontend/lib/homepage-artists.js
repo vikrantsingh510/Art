@@ -126,6 +126,45 @@ export function artistFocusCopy(artist) {
   };
 }
 
+export function artistFirstName(name) {
+  return String(name || '').trim().split(/\s+/).filter(Boolean)[0] || '';
+}
+
+export function artistSpotlightCtaLabel(artist) {
+  const first = artistFirstName(artist?.name);
+  return first ? `Explore ${first}\u2019s work` : 'Explore artist\u2019s work';
+}
+
+export function artistSpotlightHref(artist) {
+  return artist?.slug ? `/artists/${artist.slug}` : '/artists';
+}
+
+export function artistSpotlightBio(artist) {
+  return artistExcerpt(artist?.biography, 320) || artistExcerpt(artist?.shortBio, 220);
+}
+
+export function firstArtworkArtformName(works) {
+  for (const artwork of Array.isArray(works) ? works : []) {
+    const artforms = Array.isArray(artwork?.artforms) ? artwork.artforms : [];
+    const named = artforms.find((item) => item?.name);
+    if (named?.name) {
+      return String(named.name).trim();
+    }
+  }
+  return '';
+}
+
+export function artistSpotlightMeta(artist, works = []) {
+  const artform = firstArtworkArtformName(works)
+    || firstCataloguePhrase(artist?.artisticStyle)
+    || firstCataloguePhrase(artist?.medium);
+  const region = firstCataloguePhrase(artist?.location);
+  if (artform && region) {
+    return `${artform} · ${region}`;
+  }
+  return artform || region || '';
+}
+
 export function artistCategoryLabel(artist) {
   return artist?.location || artist?.artisticStyle || artist?.medium || '';
 }
