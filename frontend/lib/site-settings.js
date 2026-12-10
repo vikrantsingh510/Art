@@ -9,6 +9,12 @@ export const EMPTY_SITE_SETTINGS = {
   featuredArtwork: null,
 };
 
+export const DEFAULT_ANNOUNCEMENT_LINES = [
+  'Complimentary insured shipping on every original, in India and worldwide',
+  'Private viewings by appointment at our Gurugram studio',
+  'New this season: The Gilded Edit — Tanjore and miniature masterworks',
+];
+
 export const SITE_SOCIAL_LABELS = {
   instagram: 'Instagram',
   pinterest: 'Pinterest',

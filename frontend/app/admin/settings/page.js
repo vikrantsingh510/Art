@@ -65,7 +65,7 @@ export default async function AdminSettingsPage() {
         <div>
           <h2 className="font-display text-3xl">Site settings</h2>
           <p className="mt-3 max-w-xl text-sm text-on-surface-variant">
-            Announcement, contact, hours and social URLs appear on the storefront only when filled. Empty values are omitted. Prototype placeholders are rejected.
+            Contact, hours and social URLs appear on the storefront only when filled. Empty values are omitted. Announcement lines replace the rotating house messages when filled. Prototype placeholders are rejected.
           </p>
         </div>
         {siteLoadError ? (

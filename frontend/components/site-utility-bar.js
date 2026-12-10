@@ -6,11 +6,11 @@ export function SiteUtilityBar({ user }) {
       <div className="site-wrap page-shell">
         <label className="site-util-currency">
           <span className="mute">Prices in</span>
-          <select aria-label="Currency" disabled defaultValue="INR">
-            <option value="INR">INR (₹)</option>
+          <select className="site-currency-select" aria-label="Currency" disabled defaultValue="INR">
+            <option value="INR">₹ INR</option>
           </select>
         </label>
-        <span className="site-util-note mute">Original handmade artworks · atelier-direct</span>
+        <span className="site-util-note mute">Original Indian art · insured worldwide delivery</span>
         <nav aria-label="Utility">
           <Link href="/contact">Speak to an art advisor</Link>
           <Link href={user ? '/account' : '/auth/login'}>{user ? 'Account' : 'Sign in'}</Link>

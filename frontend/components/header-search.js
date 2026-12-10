@@ -14,6 +14,7 @@ function isTypingTarget(target) {
 export function HeaderSearch({ variant = 'icon' }) {
   const [open, setOpen] = useState(false);
   const inputRef = useRef(null);
+  const inlineRef = useRef(null);
   const rootRef = useRef(null);
   const panelId = useId();
 
@@ -60,29 +61,38 @@ export function HeaderSearch({ variant = 'icon' }) {
     return () => document.removeEventListener('keydown', onKey);
   }, []);
 
+  if (variant === 'mast') {
+    return (
+      <form action="/explore" method="get" role="search" className="site-search site-search-mast">
+        <label className="site-search-inline">
+          <IconSearch />
+          <span className="sr-only">Search artworks, artists, artforms</span>
+          <input
+            ref={inlineRef}
+            className="site-search-inline-input"
+            type="search"
+            name="q"
+            placeholder="Search artworks, artists, artforms"
+            autoComplete="off"
+            aria-label="Search artworks, artists, artforms"
+          />
+        </label>
+      </form>
+    );
+  }
+
   return (
-    <div className={`site-search ${variant === 'mast' ? 'site-search-mast' : ''}`} ref={rootRef}>
+    <div className="site-search" ref={rootRef}>
       <button
         type="button"
         className="site-icon-btn site-search-toggle"
-        aria-label={open ? 'Close search' : 'Search the collection'}
+        aria-label={open ? 'Close search' : 'Search'}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
         {open ? <IconClose /> : <IconSearch />}
       </button>
-      {variant === 'mast' ? (
-        <button
-          type="button"
-          className="site-search-field"
-          onClick={() => setOpen(true)}
-          aria-label="Search the collection"
-        >
-          <IconSearch />
-          <span>Search</span>
-        </button>
-      ) : null}
       {open ? (
         <div
           id={panelId}
@@ -106,7 +116,7 @@ export function HeaderSearch({ variant = 'icon' }) {
               className="field-input"
               type="search"
               name="q"
-              placeholder="Search titles and artists"
+              placeholder="Search artworks, artists, artforms"
               autoComplete="off"
             />
             <button type="submit" className="btn-secondary">

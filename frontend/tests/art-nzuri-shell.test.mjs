@@ -187,13 +187,26 @@ test('toast primitive announces real results only and respects reduced motion', 
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.site-toast/);
 });
 
-test('site settings empty state omits contact, social and announcements', () => {
+test('site settings empty state omits contact and social, and keeps rotating announcements', () => {
   const announcement = read('components/site-announcement.js');
   const footer = read('components/site-footer.js');
   const settings = read('lib/site-settings.js');
   const loaders = read('lib/gallery-entity-loaders.js');
-  assert.match(announcement, /items\.length === 0/);
-  assert.match(announcement, /return null/);
+  const css = read('app/globals.css');
+  const search = read('components/header-search.js');
+  const header = read('components/site-header.js');
+  assert.match(announcement, /DEFAULT_ANNOUNCEMENT_LINES/);
+  assert.match(announcement, /setInterval/);
+  assert.doesNotMatch(announcement, /return null/);
+  assert.match(settings, /Private viewings by appointment at our Gurugram studio/);
+  assert.match(css, /\.site-announcement \{[\s\S]*background:\s*#2b1530/);
+  assert.match(css, /html\.nz-dark \.site-announcement \{[\s\S]*background:\s*#2b1530/);
+  assert.match(css, /html\.nz-dark \.site-announcement \{[\s\S]*color:\s*#efe2c9/);
+  assert.match(search, /Search artworks, artists, artforms/);
+  assert.match(search, /site-search-inline/);
+  assert.match(header, /site-currency-select/);
+  assert.match(header, /HeaderSearch variant="mast"/);
+  assert.match(header, /HeaderSearch variant="icon"/);
   assert.match(footer, /settings\?\.contactEmail/);
   assert.match(footer, /SITE_SOCIAL_LABELS/);
   assert.doesNotMatch(footer, /concierge@artnzuri\.com/);

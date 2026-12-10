@@ -88,7 +88,7 @@ export function SiteSettingsForm({ settings = null, artworks = [] }) {
     <form className="space-y-8 max-w-2xl" onSubmit={handleSubmit}>
       <Field
         label="Announcement lines"
-        hint="One line per row. At most five lines. Empty hides the announcement bar."
+        hint="One line per row. At most five lines. Empty keeps the rotating house messages."
       >
         <textarea
           className="field-input min-h-28"

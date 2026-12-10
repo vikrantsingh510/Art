@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { DEFAULT_ANNOUNCEMENT_LINES } from '@/lib/site-settings';
 
 export function SiteAnnouncement({ lines = [] }) {
-  const items = Array.isArray(lines) ? lines.filter(Boolean) : [];
+  const configured = Array.isArray(lines) ? lines.map((line) => String(line || '').trim()).filter(Boolean) : [];
+  const items = configured.length > 0 ? configured : DEFAULT_ANNOUNCEMENT_LINES;
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
@@ -16,10 +18,6 @@ export function SiteAnnouncement({ lines = [] }) {
     }, 5000);
     return () => window.clearInterval(timer);
   }, [items.length]);
-
-  if (items.length === 0) {
-    return null;
-  }
 
   return (
     <div className="site-announcement" aria-live="polite">

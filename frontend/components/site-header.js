@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { BrandLogo } from './brand-logo';
 import { DesktopMegaNav } from './desktop-mega-nav';
 import { HeaderSearch } from './header-search';
-import { IconBag, IconHeart, IconUser } from './icons';
+import { IconBag, IconHeart } from './icons';
 import { MobileNav } from './mobile-nav';
 import { ThemeToggle } from './theme-toggle';
 import { STOREFRONT_PRIMARY_LINKS } from '@/lib/storefront-nav';
@@ -37,7 +37,14 @@ export function SiteHeader({
           </span>
         </Link>
         <div className="site-mast-icons">
+          <label className="site-currency-mast">
+            <span className="sr-only">Currency</span>
+            <select className="site-currency-select" aria-label="Currency" disabled defaultValue="INR">
+              <option value="INR">₹ INR</option>
+            </select>
+          </label>
           <ThemeToggle />
+          <HeaderSearch variant="icon" />
           <Link href="/account/wishlist" aria-label="Wishlist" className="site-icon-btn">
             <IconHeart />
             {wishlistCount > 0 ? <span className="site-count">{wishlistCount}</span> : null}
@@ -45,13 +52,6 @@ export function SiteHeader({
           <Link href="/cart" aria-label="Shopping bag" className="site-icon-btn">
             <IconBag />
             {cartCount > 0 ? <span className="site-count">{cartCount}</span> : null}
-          </Link>
-          <Link
-            href={user ? '/account' : '/auth/login'}
-            className="site-icon-btn site-icon-account"
-            aria-label={user ? 'Account' : 'Sign in'}
-          >
-            <IconUser />
           </Link>
         </div>
       </div>
