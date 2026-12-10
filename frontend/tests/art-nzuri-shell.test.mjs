@@ -62,8 +62,9 @@ test('storefront chrome uses Art Nzuri wordmark and live routes only', () => {
   const mobile = read('components/mobile-nav.js');
   const mega = read('components/desktop-mega-nav.js');
   const search = read('components/header-search.js');
+  const searchModal = read('components/storefront-search-modal.js');
   const bottom = read('components/site-bottom-nav.js');
-  const chrome = [header, footer, mobile, mega, search, bottom].join('\n');
+  const chrome = [header, footer, mobile, mega, search, searchModal, bottom].join('\n');
 
   assert.match(header, /BrandLogo/);
   assert.match(footer, /BrandLogo/);
@@ -74,8 +75,10 @@ test('storefront chrome uses Art Nzuri wordmark and live routes only', () => {
   assert.match(footer, /href="\/journal"/);
   assert.match(search, /action="\/explore"/);
   assert.match(search, /name="q"/);
-  assert.match(search, /event\.key === 'Escape'/);
   assert.match(search, /event\.key !== '\/'/);
+  assert.match(searchModal, /event\.key === 'Escape'/);
+  assert.match(searchModal, /createLiveSearch/);
+  assert.match(searchModal, /signal/);
   assert.match(mobile, /event\.key === 'Escape'/);
   assert.match(mobile, /setOpen\(false\)/);
   assert.match(mobile, /mobile-nav-overlay/);

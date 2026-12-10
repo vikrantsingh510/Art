@@ -60,7 +60,7 @@ export function createApiClient({
   onUnauthorized,
   timeoutMs = 20_000,
 } = {}) {
-  async function request(path, { method = 'GET', body, token, query, headers } = {}) {
+  async function request(path, { method = 'GET', body, token, query, headers, signal } = {}) {
     const url = new URL(joinUrl(joinUrl(baseUrl, '/api/v1'), path));
 
     if (query) {
@@ -74,6 +74,14 @@ export function createApiClient({
     const accessToken = token ?? (typeof getAccessToken === 'function' ? await getAccessToken() : null);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const abortFromCaller = () => controller.abort();
+    if (signal) {
+      if (signal.aborted) {
+        controller.abort();
+      } else {
+        signal.addEventListener('abort', abortFromCaller, { once: true });
+      }
+    }
 
     try {
       const response = await fetchImpl(url, {
@@ -121,11 +129,17 @@ export function createApiClient({
         throw error;
       }
       if (error?.name === 'AbortError') {
+        if (signal?.aborted) {
+          const cancelled = new ApiClientError('The request was cancelled.', { status: 0 });
+          cancelled.aborted = true;
+          throw cancelled;
+        }
         throw new ApiClientError('The request timed out. Please retry.', { status: 0 });
       }
       throw new ApiClientError(error?.message || 'Network request failed.', { status: 0 });
     } finally {
       clearTimeout(timer);
+      signal?.removeEventListener?.('abort', abortFromCaller);
     }
   }
 
@@ -146,6 +160,7 @@ export function createArtApi(options = {}) {
     client,
     health: () => client.get('/health'),
     listArtworks: (query, options) => client.get('/artworks', { query, ...options }),
+    search: (query, options) => client.get('/search', { query, ...options }),
     getArtwork: (id, options) => client.get(`/artworks/${id}`, options),
     listCategories: (options) => client.get('/categories', options),
     listCollections: (options) => client.get('/collections', options),

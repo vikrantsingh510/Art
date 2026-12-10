@@ -1,7 +1,13 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
-import { IconClose, IconSearch } from './icons';
+import { useEffect, useRef } from 'react';
+import {
+  SEARCH_MIN_QUERY_LENGTH,
+  getSearchOverlay,
+  openSearchOverlay,
+} from '@/lib/storefront-search';
+import { IconSearch } from './icons';
+import { StorefrontSearchModal } from './storefront-search-modal';
 
 function isTypingTarget(target) {
   if (!(target instanceof HTMLElement)) {
@@ -11,39 +17,12 @@ function isTypingTarget(target) {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
 
+function openFromControl(event, value) {
+  openSearchOverlay(value || '', event.currentTarget);
+}
+
 export function HeaderSearch({ variant = 'icon' }) {
-  const [open, setOpen] = useState(false);
-  const inputRef = useRef(null);
   const inlineRef = useRef(null);
-  const rootRef = useRef(null);
-  const panelId = useId();
-
-  useEffect(() => {
-    if (!open) {
-      return undefined;
-    }
-    inputRef.current?.focus();
-
-    function onKey(event) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setOpen(false);
-      }
-    }
-
-    function onPointer(event) {
-      if (rootRef.current && !rootRef.current.contains(event.target)) {
-        setOpen(false);
-      }
-    }
-
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onPointer);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('pointerdown', onPointer);
-    };
-  }, [open]);
 
   useEffect(() => {
     function onKey(event) {
@@ -53,8 +32,11 @@ export function HeaderSearch({ variant = 'icon' }) {
       if (isTypingTarget(event.target)) {
         return;
       }
+      if (getSearchOverlay().open) {
+        return;
+      }
       event.preventDefault();
-      setOpen(true);
+      openSearchOverlay('', event.target instanceof HTMLElement ? event.target : null);
     }
 
     document.addEventListener('keydown', onKey);
@@ -63,7 +45,19 @@ export function HeaderSearch({ variant = 'icon' }) {
 
   if (variant === 'mast') {
     return (
-      <form action="/explore" method="get" role="search" className="site-search site-search-mast">
+      <form
+        action="/explore"
+        method="get"
+        role="search"
+        className="site-search site-search-mast"
+        onSubmit={(event) => {
+          const value = inlineRef.current?.value || '';
+          if (value.trim().length >= SEARCH_MIN_QUERY_LENGTH) {
+            event.preventDefault();
+            openFromControl(event, value);
+          }
+        }}
+      >
         <label className="site-search-inline">
           <IconSearch />
           <span className="sr-only">Search artworks, artists, artforms</span>
@@ -75,6 +69,12 @@ export function HeaderSearch({ variant = 'icon' }) {
             placeholder="Search artworks, artists, artforms"
             autoComplete="off"
             aria-label="Search artworks, artists, artforms"
+            onFocus={(event) => openFromControl(event, event.target.value)}
+            onInput={(event) => {
+              if (event.target.value.trim().length >= SEARCH_MIN_QUERY_LENGTH) {
+                openFromControl(event, event.target.value);
+              }
+            }}
           />
         </label>
       </form>
@@ -82,52 +82,17 @@ export function HeaderSearch({ variant = 'icon' }) {
   }
 
   return (
-    <div className="site-search" ref={rootRef}>
+    <div className="site-search">
       <button
         type="button"
         className="site-icon-btn site-search-toggle"
-        aria-label={open ? 'Close search' : 'Search'}
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((value) => !value)}
+        aria-label="Search"
+        aria-haspopup="dialog"
+        onClick={(event) => openFromControl(event, '')}
       >
-        {open ? <IconClose /> : <IconSearch />}
+        <IconSearch />
       </button>
-      {open ? (
-        <div
-          id={panelId}
-          className="site-search-panel"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Search the collection"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              setOpen(false);
-            }
-          }}
-        >
-          <form action="/explore" method="get" role="search" className="site-wrap site-search-form">
-            <label className="sr-only" htmlFor="storefront-search-q">
-              Search the collection
-            </label>
-            <input
-              ref={inputRef}
-              id="storefront-search-q"
-              className="field-input"
-              type="search"
-              name="q"
-              placeholder="Search artworks, artists, artforms"
-              autoComplete="off"
-            />
-            <button type="submit" className="btn-secondary">
-              Search
-            </button>
-            <button type="button" className="site-icon-btn" aria-label="Close search" onClick={() => setOpen(false)}>
-              <IconClose />
-            </button>
-          </form>
-        </div>
-      ) : null}
+      <StorefrontSearchModal />
     </div>
   );
 }
