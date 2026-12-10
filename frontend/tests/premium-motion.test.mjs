@@ -200,7 +200,7 @@ test('editorial image hover is clipped and does not change artwork card dimensio
   assert.match(styles, /prefers-reduced-motion:\s*reduce[\s\S]*\.editorial-image-hover:hover img[\s\S]*transform:\s*none/);
   assert.match(styles, /\.homepage-collection-panel[\s\S]*overflow:\s*hidden/);
   assert.match(styles, /@media \(hover: hover\) and \(prefers-reduced-motion: no-preference\)[\s\S]*scale\(1\.03\)/);
-  assert.match(card, /fit="physical"/);
+  assert.match(card, /fit = 'physical'/);
   assert.match(card, /hover=\{false\}/);
 });
 

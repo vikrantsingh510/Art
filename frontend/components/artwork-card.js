@@ -5,14 +5,21 @@ import { formatInrFromPaise } from '@/lib/money';
 import { ArtworkFavouriteButton } from './artwork-favourite-button';
 import { ArtworkImage } from './artwork-image';
 
-export async function ArtworkCard({ artwork, showFavourite = true }) {
+export async function ArtworkCard({
+  artwork,
+  showFavourite = true,
+  fit = 'physical',
+  className = '',
+  sizes,
+}) {
   const saved = showFavourite ? await loadArtworkFavouriteSaved(artwork.id) : false;
+  const articleClass = ['space-y-4', className].filter(Boolean).join(' ');
 
   return (
-    <article className="space-y-4">
+    <article className={articleClass}>
       <div className="artwork-card-media relative">
         <Link href={`/artwork/${artwork.id}`} className="block">
-          <ArtworkImage artwork={artwork} fit="physical" hover={false} />
+          <ArtworkImage artwork={artwork} fit={fit} hover={false} sizes={sizes} />
         </Link>
         {showFavourite ? (
           <ArtworkFavouriteButton artworkId={artwork.id} saved={saved} />

@@ -199,8 +199,8 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      <HomepageJournalTeaser blogs={journal} />
       <HomepageAdvisory />
+      <HomepageJournalTeaser blogs={journal} />
 
       {shouldRenderHomepageFaq(faq) ? (
         <Reveal>

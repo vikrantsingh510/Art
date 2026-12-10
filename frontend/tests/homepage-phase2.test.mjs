@@ -62,6 +62,22 @@ test('journal teaser loads independently so a blog failure cannot hide the catal
   assert.deepEqual(selectHomepageJournal([{ slug: 'note', title: 'Studio note' }, { title: 'Missing slug' }]), [
     { slug: 'note', title: 'Studio note' },
   ]);
+  assert.deepEqual(
+    selectHomepageJournal([
+      { slug: 'draft', title: 'Hidden', status: 'draft' },
+      { slug: 'live', title: 'Published note', status: 'published' },
+    ]),
+    [{ slug: 'live', title: 'Published note', status: 'published' }],
+  );
+  assert.equal(
+    selectHomepageJournal([
+      { slug: 'a', title: 'A' },
+      { slug: 'b', title: 'B' },
+      { slug: 'c', title: 'C' },
+      { slug: 'd', title: 'D' },
+    ]).length,
+    3,
+  );
 });
 
 test('empty categories and collections omit fake tiles and keep UUID/slug destinations', () => {
@@ -79,7 +95,11 @@ test('empty categories and collections omit fake tiles and keep UUID/slug destin
   assert.match(showcase, /href=\{`\/collections\/\$\{collection\.id\}`\}/);
   assert.match(curator, /href=\{`\/artwork\/\$\{artwork\.id\}`\}/);
   assert.match(journal, /href="\/journal"/);
+  assert.match(journal, /Read the journal/);
+  assert.match(journal, /Stories, guides and care/);
   assert.match(journal, /<JournalCard/);
+  assert.match(journal, /variant="homepage"/);
+  assert.match(journal, /items\.length === 0/);
   assert.doesNotMatch(categories, /pichwai|madhubani|#shop-af/);
   assert.doesNotMatch(page, /#home|#advisory|#journal/);
 });

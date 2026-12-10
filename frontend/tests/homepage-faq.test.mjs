@@ -345,9 +345,9 @@ test('homepage FAQ sits after taxonomy and never uses admin FAQ endpoints', () =
   assert.ok(artformIndex > 0 && artformIndex < categoryIndex);
   assert.ok(categoryIndex > 0 && categoryIndex < budgetIndex);
   assert.ok(budgetIndex > 0 && budgetIndex < collectionsIndex);
-  assert.ok(collectionsIndex > 0 && collectionsIndex < journalIndex);
-  assert.ok(journalIndex > 0 && journalIndex < advisoryIndex);
-  assert.ok(advisoryIndex > 0 && advisoryIndex < faqIndex);
+  assert.ok(collectionsIndex > 0 && collectionsIndex < advisoryIndex);
+  assert.ok(advisoryIndex > 0 && advisoryIndex < journalIndex);
+  assert.ok(journalIndex > 0 && journalIndex < faqIndex);
   assert.doesNotMatch(page, /adminHomepageFaqSettings|admin\/settings\/homepage-faq/);
   assert.doesNotMatch(page, /getHomepageFaq/);
 });

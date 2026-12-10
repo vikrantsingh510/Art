@@ -27,7 +27,7 @@ export function ArtistInFocus({ artist, works = [] }) {
       aria-labelledby="artist-in-focus-heading"
       data-testid="homepage-artist-spotlight"
     >
-      <div className="page-shell">
+      <div className="page-shell home-spotlight-shell">
         <Reveal className="home-spotlight" stagger={2}>
           <div className="home-spotlight-artist">
             <p className="home-kick">Artist spotlight</p>
@@ -39,7 +39,7 @@ export function ArtistInFocus({ artist, works = [] }) {
                     alt={artist.profileImageAlt || `Portrait of ${artist.name}`}
                     fill
                     unoptimized
-                    sizes="140px"
+                    sizes="160px"
                     className="object-cover object-[center_18%]"
                   />
                 ) : (
@@ -54,12 +54,20 @@ export function ArtistInFocus({ artist, works = [] }) {
               </div>
             </div>
             {bio ? <p className="home-spotlight-bio">{bio}</p> : null}
-            <Button href={artistSpotlightHref(artist)}>{ctaLabel}</Button>
+            <div className="home-spotlight-cta">
+              <Button href={artistSpotlightHref(artist)}>{ctaLabel}</Button>
+            </div>
           </div>
-          <div className="home-spotlight-works">
+          <div className="home-spotlight-works" data-count={String(eligibleWorks.length)}>
             {eligibleWorks.length > 0 ? (
               eligibleWorks.map((artwork) => (
-                <ArtworkCard key={artwork.id} artwork={artwork} />
+                <ArtworkCard
+                  key={artwork.id}
+                  artwork={artwork}
+                  fit="salon"
+                  className="home-spotlight-card"
+                  sizes="(min-width: 1024px) 18vw, (min-width: 640px) 40vw, 46vw"
+                />
               ))
             ) : (
               <p className="home-spotlight-empty">

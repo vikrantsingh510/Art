@@ -160,7 +160,7 @@ export function HomeSalonSkeleton() {
         <ArtworkGridSkeleton count={3} />
       </section>
       <section className="home-band" aria-hidden="true">
-        <div className="page-shell">
+        <div className="page-shell home-spotlight-shell">
           <div className="home-spotlight">
             <div className="space-y-4">
               <Skeleton className="h-3 w-32" />

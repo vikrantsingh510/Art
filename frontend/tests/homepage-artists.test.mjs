@@ -326,18 +326,26 @@ test('editorial sections match the compact curator spotlight and master artists 
   const adminList = read('app/admin/artists/page.js');
 
   assert.match(focus, /data-testid="homepage-artist-spotlight"/);
+  assert.match(focus, /home-spotlight-shell/);
   assert.match(focus, /home-spotlight/);
   assert.match(focus, /Artist spotlight/);
   assert.match(focus, /home-spotlight-pic/);
   assert.match(focus, /ArtworkCard/);
+  assert.match(focus, /fit="salon"/);
+  assert.match(focus, /home-spotlight-card/);
+  assert.match(focus, /data-count/);
   assert.match(focus, /artistSpotlightHref/);
   assert.match(focus, /No published works from this artist are currently on view/);
   assert.doesNotMatch(focus, /bg-plum|artist-in-focus-frame|artist-in-focus-portrait/);
   assert.doesNotMatch(focus, /min-h-\[42rem\]|min-h-\[32rem\]/);
   assert.doesNotMatch(css, /\.artist-in-focus-frame[\s\S]*height:\s*40rem/);
-  assert.match(css, /\.home-spotlight \{[\s\S]*minmax\(0, 1fr\) minmax\(0, 1\.05fr\)/);
+  assert.match(css, /\.home-spotlight-shell \{[\s\S]*max-width:\s*92\.5rem/);
+  assert.match(css, /\.home-spotlight-shell \{[\s\S]*margin-inline:\s*auto/);
+  assert.match(css, /minmax\(0, 0\.42fr\) minmax\(0, 0\.58fr\)/);
   assert.match(css, /\.home-spotlight-pic \{[\s\S]*border-radius:\s*50%/);
-  assert.match(css, /\.home-spotlight-works \{[\s\S]*repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(css, /home-spotlight-works\[data-count="3"\] \{[\s\S]*repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.home-spotlight-card \.artwork-image-frame \{[\s\S]*aspect-ratio:\s*4 \/ 5/);
+  assert.match(css, /\.home-spotlight-card \.artwork-image-frame img \{[\s\S]*object-fit:\s*contain/);
   assert.match(css, /prefers-reduced-motion:\s*reduce[\s\S]*\.home-spotlight-pic img/);
   assert.match(links, /Explore artist's works/);
   assert.match(know, /MasterArtistsCarousel/);

@@ -45,6 +45,33 @@ test('journal listing and detail pages set metadata, canonical URLs and cover Op
   assert.equal(fs.existsSync(path.join(frontendRoot, 'app/(gallery)/journal/[slug]/not-found.js')), true);
 });
 
+test('homepage journal teaser uses compact 16:10 cards without changing the listing card', () => {
+  const teaser = read('components/homepage-journal-teaser.js');
+  const card = read('components/journal-card.js');
+  const css = read('app/globals.css');
+  const page = read('app/(gallery)/(salon)/page.js');
+  const listing = read('app/(gallery)/journal/page.js');
+
+  assert.match(teaser, /Stories, guides and care/);
+  assert.match(teaser, /href="\/journal"/);
+  assert.match(teaser, /variant="homepage"/);
+  assert.match(card, /variant = 'listing'/);
+  assert.match(card, /href = `\/journal\/\$\{blog\.slug\}`/);
+  assert.match(card, /aspect-\[16\/9\]/);
+  assert.match(card, /Read the entry/);
+  assert.match(css, /\.home-journal-card-media \{[\s\S]*aspect-ratio:\s*16 \/ 10/);
+  assert.match(css, /\.home-journal-card-media img \{[\s\S]*object-fit:\s*cover/);
+  assert.match(css, /\.home-journal-grid \{[\s\S]*repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(listing, /<JournalCard key=\{blog\.id\} blog=\{blog\} \/>/);
+  assert.doesNotMatch(listing, /variant="homepage"/);
+  assert.doesNotMatch(page, /#journal/);
+  const advisoryIndex = page.indexOf('<HomepageAdvisory');
+  const journalIndex = page.indexOf('<HomepageJournalTeaser');
+  const faqIndex = page.indexOf('<HomepageFaq faq={faq} />');
+  assert.ok(advisoryIndex > 0 && advisoryIndex < journalIndex);
+  assert.ok(journalIndex > 0 && journalIndex < faqIndex);
+});
+
 test('journal detail links related artworks to /artwork/{id}', () => {
   const detail = read('app/(gallery)/journal/[slug]/page.js');
   const card = read('components/artwork-card.js');

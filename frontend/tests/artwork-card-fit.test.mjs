@@ -50,7 +50,8 @@ test('artwork cards pass physical fit through ArtworkImage and never cover the p
   const image = read('components/artwork-image.js');
   const loading = read('components/loading.js');
 
-  assert.match(card, /<ArtworkImage artwork=\{artwork\} fit="physical" hover=\{false\} \/>/);
+  assert.match(card, /fit = 'physical'/);
+  assert.match(card, /<ArtworkImage artwork=\{artwork\} fit=\{fit\} hover=\{false\} sizes=\{sizes\} \/>/);
   assert.doesNotMatch(card, /previewAspectRatio/);
   assert.doesNotMatch(card, /object-cover/);
 
@@ -106,7 +107,8 @@ test('artwork card hover polish never crops or scales the painting', () => {
   const image = read('components/artwork-image.js');
   const styles = read('app/globals.css');
 
-  assert.match(card, /<ArtworkImage artwork=\{artwork\} fit="physical" hover=\{false\} \/>/);
+  assert.match(card, /fit = 'physical'/);
+  assert.match(card, /<ArtworkImage artwork=\{artwork\} fit=\{fit\} hover=\{false\} sizes=\{sizes\} \/>/);
   assert.match(card, /artwork-card-media/);
   assert.match(card, /ArtworkFavouriteButton/);
   assert.doesNotMatch(card, /object-cover/);
