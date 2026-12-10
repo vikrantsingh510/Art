@@ -1698,40 +1698,62 @@ a.home-tool {
   text-decoration: none;
 }
 
+.planner-page {
+  --planner-side: 340px;
+  --planner-gap: 28px;
+}
+
+.planner-intro {
+  padding-top: 0.85rem;
+  padding-bottom: 0.65rem;
+}
+
+@media (min-width: 768px) {
+  .planner-intro {
+    padding-top: 1rem;
+  }
+}
+
 .planner-title {
-  margin: 0.75rem 0 0;
-  font-size: clamp(32px, 4vw, 48px);
+  margin: 0.35rem 0 0;
+  font-size: clamp(28px, 3.2vw, 40px);
   line-height: 1.08;
 }
 
 .planner-lede {
-  margin: 0.7rem 0 0;
+  margin: 0.35rem 0 0;
   max-width: 66ch;
   color: var(--color-on-surface-variant);
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .planner-band {
-  padding-bottom: 4rem;
+  padding-bottom: 2.5rem;
 }
 
 .planner-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr) var(--planner-side);
+  gap: var(--planner-gap);
   align-items: start;
+  width: 100%;
 }
 
 .planner-stage {
   min-width: 0;
 }
 
+.planner-fit {
+  min-width: 0;
+  width: 100%;
+}
+
 .planner-wall {
   position: relative;
   overflow: hidden;
   width: 100%;
-  max-width: none;
+  height: auto;
   min-width: 0;
   box-shadow: inset 0 -40px 60px -40px #0003;
   transition: background 0.3s var(--motion-ease);
@@ -1823,15 +1845,17 @@ a.home-tool {
 .planner-info {
   margin: 10px 0 0;
   color: var(--color-on-surface-variant);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 
 .planner-side {
   display: grid;
-  gap: 14px;
-  min-width: 0;
+  gap: 12px;
   width: 100%;
+  min-width: 0;
+  height: auto;
+  overflow: visible;
 }
 
 .planner-label {
@@ -1849,9 +1873,9 @@ a.home-tool {
 .planner-seg button {
   border: 1px solid var(--color-fillet);
   background: var(--color-surface);
-  padding: 0 12px;
-  min-height: 40px;
-  font-size: 13.5px;
+  padding: 0 10px;
+  min-height: 34px;
+  font-size: 13px;
 }
 
 .planner-seg button.is-on {
@@ -1862,14 +1886,14 @@ a.home-tool {
 
 .planner-range {
   display: grid;
-  gap: 4px;
-  font-size: 14px;
+  gap: 2px;
+  font-size: 13px;
 }
 
 .planner-range input {
   width: 100%;
   accent-color: var(--color-gold);
-  min-height: 28px;
+  min-height: 22px;
 }
 
 .planner-swatches {
@@ -1900,7 +1924,7 @@ a.home-tool {
 .planner-list {
   display: grid;
   gap: 8px;
-  max-height: 300px;
+  max-height: 220px;
   overflow: auto;
 }
 
@@ -1943,12 +1967,17 @@ a.home-tool {
   font-size: 14px;
 }
 
+.planner-checkout {
+  display: grid;
+  gap: 10px;
+}
+
 .planner-total {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   align-items: center;
-  padding: 16px;
+  padding: 12px 14px;
   background: var(--color-stone);
   font-size: 15px;
 }
@@ -1965,6 +1994,10 @@ a.home-tool {
 @media (max-width: 1000px) {
   .planner-layout {
     grid-template-columns: 1fr;
+  }
+
+  .planner-list {
+    max-height: 16rem;
   }
 }
 

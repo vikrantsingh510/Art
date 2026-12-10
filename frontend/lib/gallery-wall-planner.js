@@ -344,6 +344,18 @@ export function plannerScale(wallWidthPx, wallWidthCm) {
   return wallWidthPx / wallWidthCm;
 }
 
+export function plannerContainScale(
+  availWidthPx,
+  availHeightPx,
+  wallWidthCm,
+  wallHeightCm = PLANNER_WALL_HEIGHT_CM,
+) {
+  if (!(availWidthPx > 0) || !(availHeightPx > 0) || !(wallWidthCm > 0) || !(wallHeightCm > 0)) {
+    return 0;
+  }
+  return Math.min(availWidthPx / wallWidthCm, availHeightPx / wallHeightCm);
+}
+
 export function cmToPx(cm, scale) {
   return cm * scale;
 }

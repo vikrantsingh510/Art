@@ -438,7 +438,7 @@ export function GalleryWallPlanner({ artworks = [] }) {
 
   return (
     <div className="planner-page">
-      <div className="page-shell pt-12 md:pt-16 pb-6">
+      <div className="page-shell planner-intro">
         <SiteBreadcrumbs items={[{ href: '/', label: 'Home' }, { label: 'Gallery wall planner' }]} />
         <h1 className="font-display planner-title">Gallery wall planner</h1>
         <p className="planner-lede">
@@ -452,7 +452,10 @@ export function GalleryWallPlanner({ artworks = [] }) {
             <div
               ref={wallRef}
               className="planner-wall"
-              style={{ background: state.wc, aspectRatio: `${state.wall} / ${PLANNER_WALL_HEIGHT_CM}` }}
+              style={{
+                background: state.wc,
+                aspectRatio: `${state.wall} / ${PLANNER_WALL_HEIGHT_CM}`,
+              }}
               onPointerDown={() => setSelectedId(null)}
             >
               <div className="planner-baseboard" style={{ height: `${baseboard}px` }} />
@@ -645,20 +648,22 @@ export function GalleryWallPlanner({ artworks = [] }) {
               <p className="planner-note">No published works with catalogued dimensions are available to plan at true scale.</p>
             ) : null}
 
-            <div className="planner-total">
-              <span>Gallery wall total</span>
-              <b>{formatInrFromPaise(totalPaise)}</b>
-            </div>
+            <div className="planner-checkout">
+              <div className="planner-total">
+                <span>Gallery wall total</span>
+                <b>{formatInrFromPaise(totalPaise)}</b>
+              </div>
 
-            <button
-              type="button"
-              className="btn-primary planner-bag"
-              disabled={!selectedWorks.length}
-              {...pendingButtonProps(pendingBag)}
-              onClick={onAddAll}
-            >
-              {pendingBag ? <ButtonLoader label="Adding…" /> : 'Add all to bag'}
-            </button>
+              <button
+                type="button"
+                className="btn-primary planner-bag"
+                disabled={!selectedWorks.length}
+                {...pendingButtonProps(pendingBag)}
+                onClick={onAddAll}
+              >
+                {pendingBag ? <ButtonLoader label="Adding…" /> : 'Add all to bag'}
+              </button>
+            </div>
           </aside>
         </div>
       </section>

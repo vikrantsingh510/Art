@@ -22,6 +22,7 @@ import {
   movePlannerPlacement,
   plannerArrangementCopy,
   plannerCartFeedback,
+  plannerContainScale,
   plannerHangingSizeCm,
   plannerPriceTotalPaise,
   pxToCm,
@@ -129,6 +130,17 @@ test('wall width gap and colour stay within prototype ranges', () => {
   assert.deepEqual(PLANNER_WALL_COLOURS, ['#ece6dd', '#f6f4f0', '#c9b79c', '#2f3a36', '#3b2430', '#1f2633']);
   const copy = plannerArrangementCopy([], 380);
   assert.equal(copy, 'Add works to start your gallery wall.');
+});
+
+test('contain scale fits the wall in the available box without stretching', () => {
+  const wideShort = plannerContainScale(900, 290, 380, 290);
+  assert.equal(wideShort, 1);
+  const tallNarrow = plannerContainScale(190, 800, 380, 290);
+  assert.equal(tallNarrow, 0.5);
+  assert.equal(plannerContainScale(0, 400, 380), 0);
+  const scale = plannerContainScale(760, 580, 380, 290);
+  assert.equal(380 * scale, 760);
+  assert.ok(290 * scale <= 580);
 });
 
 test('drag keeps centimetre coordinates and stays on the wall', () => {
@@ -270,10 +282,11 @@ test('planner UI uses pointer events, live catalogue, and production cart', () =
   assert.doesNotMatch(component, /tanjore-1|pichwai-1|#planner/);
   assert.match(page, /listArtworks/);
   assert.match(styles, /\.planner-layout/);
-  assert.match(styles, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(/);
+  assert.match(styles, /grid-template-columns:\s*minmax\(0,\s*1fr\)/);
   const wallCss = styles.slice(styles.indexOf('.planner-wall'), styles.indexOf('.planner-baseboard'));
   assert.match(wallCss, /width:\s*100%/);
-  assert.doesNotMatch(wallCss, /38rem|max-width:\s*\d/);
+  assert.doesNotMatch(styles, /\.planner-side[\s\S]{0,280}overflow:\s*auto/);
+  assert.match(component, /plannerScale\(/);
   assert.match(styles, /\.planner-swatches button\.is-on/);
   assert.match(component, /planner-stage/);
   assert.match(homepage, /href: '\/planner'/);
