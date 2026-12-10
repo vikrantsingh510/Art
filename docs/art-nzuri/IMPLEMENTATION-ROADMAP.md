@@ -166,9 +166,9 @@ P001 (must keep working), P008.
 
 **Likely files:** `(salon)/page.js`, homepage-*, hero settings schema/admin, tests.
 
-**API / database:** Homepage hero → `slides[]` (up to 4) with image, kicker, heading, copy, CTA href to live routes. Optional curator quote field. Continue-browsing can be local UUID list + `GET /artworks/:id` in this phase; account-scoped history in Phase 11.
+**API / database:** Homepage hero → `slides[]` (up to 4) with image, kicker, heading, copy, CTA href to live routes. **F014 shipped 10 December 2026** on existing `homepage_hero` JSONB (no `hero_slides` table): dual-read/write, public enabled-only payload, fallback `/images/hero-salon.webp`. Optional curator quote field remains later. Continue-browsing can be local UUID list + `GET /artworks/:id` in this phase; account-scoped history in Phase 11.
 
-**Admin:** Multi-slide hero editor. Keep featured artist + FAQ editors.
+**Admin:** Multi-slide hero editor on `/admin/settings` is live. Keep featured artist + FAQ editors.
 
 **Dependencies:** Phase 2 merchandising for themes/shade/state/budget. Workshops/homes/tools tiles link to routes that may still be empty until later phases — use honest empty or link only when the route exists **if** those routes are created as thin pages here. **Preferred:** create thin Next.js pages for `/handmade`, `/advisory`, `/homes`, `/workshops`, `/planner`, `/dna`, `/gallery`, `/verify` as layout-complete empty states so homepage tiles do not 404. Fill them in later phases.
 

@@ -261,7 +261,7 @@ A feature is **not** fully implemented because a page or API file exists.
 
 **P001–P009** all exist and are tested. Several still need storefront/admin chrome restyle (also tagged Requires frontend work).
 
-**Partially implemented F IDs:** F001, F004, F005, F006, F007, F008, F009, F010, F011, F013, F014, F015, F019, F021, F022, F025, F026, F027, F030, F031, F032, F034, F035, F036, F038, F039, F041, F042, F044, F047, F050, F056, F057, F058, F063, F064, F066, F067, F068, F069, F074, F080, F085, F088, F106.
+**Partially implemented F IDs:** F001, F004, F005, F006, F007, F008, F009, F010, F011, F013, F015, F019, F021, F022, F025, F026, F027, F030, F031, F032, F034, F035, F036, F038, F039, F041, F042, F044, F047, F050, F056, F057, F058, F063, F064, F066, F067, F068, F069, F074, F080, F085, F088, F106.
 
 **Missing F IDs:** F002, F003, F012, F016, F017, F018, F020, F023, F024, F028, F029, F037, F040, F043, F045, F048, F049, F051, F052, F053, F054, F055, F059, F060, F061, F062, F065, F070, F071, F072, F073, F075, F076, F077, F078, F083, F086, F087, F089, F090, F091, F092, F093, F094, F095, F096, F097, F098, F099, F100, F101, F102, F103, F105, F107, F111, F112, F113, F116, F117, F118, F119, F120, F121, F122, F123, F124.
 
@@ -340,7 +340,7 @@ Artworks CRUD + images, artists, categories, collections, blogs, homepage hero/f
 | `categories` region, state, materials, giFlag | F066, F028 |
 | `cart_items` product type / option jsonb (or sibling item tables) | F045, F077, F078, F122 |
 | `profiles` theme preference optional | F002 |
-| Homepage hero JSON → slides[] | F014 / U022 |
+| Homepage hero JSON → slides[] | F014 / U022 **done** (JSONB on `homepage_hero`, no new table) |
 | Notification adapter: mock → Resend/SendGrid | F119 |
 | Razorpay env enablement | F120 |
 | Public artist `q` + location/style filters | F063, F085, F124 |
@@ -405,7 +405,7 @@ These still need your approval of the **how**. The new strategy already answers 
 | U017 | Qty on originals | **Never.** 1-of-1 remains. Quantity only on workshops/gifts if those SKUs allow it |
 | U018 | Guest cart | **Keep auth-only** for artwork cart/wishlist. Do not weaken inventory |
 | U021 | Ready / New | **Ready** = `status=published` AND `isPurchasable` AND optional `readyToShip` flag. **New** = published within N days (CMS setting, default 30) |
-| U022 | 4-slide hero | **Extend homepage_hero to slides[]** (up to 4), each with real image + CTA to live UUID/slug |
+| U022 | 4-slide hero | **Done:** `homepage_hero.slides[]` (up to 4), each with real image + CTA to live UUID/slug; dual-read of legacy single-image JSON |
 | U023 | Sort | **Add `sort`** to `GET /artworks`: `recommended` \| `price_asc` \| `price_desc` \| `newest` \| `title_asc` |
 | U024 | Payment badges | Show only methods actually enabled. Hide until F120 |
 | U002 / U025 | “My workshops” | Account bookings at `/account/workshops` once F077 exists; util link goes there when authenticated, else `/workshops` |
@@ -516,7 +516,7 @@ Approval gates, JS-only, no fake checkout, preserve AR/cart/wishlist/1-of-1, and
 
 | Prototype band | Production today | Phase |
 |---|---|---|
-| 4-slide hero | 1 CMS photo | 1 settings shape + 3 implementation |
+| 4-slide hero | CMS `slides[]` (up to 4 photos) + fallback salon image | **Shipped** 10 December 2026 |
 | Trust | Restyled strip | 3 |
 | Proof of the hand | Missing | 3 composition; destinations fill in 10–11 |
 | Tools | Missing | 3 composition; tools fill in 4/11/12 |

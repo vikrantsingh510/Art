@@ -85,7 +85,7 @@ export default async function AdminSettingsPage() {
         <div>
           <h2 className="font-display text-3xl">Homepage Hero Banner</h2>
           <p className="mt-3 max-w-xl text-sm text-on-surface-variant">
-            Replace the salon homepage banner image without a code change. Heading, description and buttons stay as designed.
+            Manage up to four homepage hero slides. Each slide has its own photograph, copy and live storefront destinations. Disabled slides stay in this list and never appear on the salon.
           </p>
         </div>
         {heroLoadError ? (

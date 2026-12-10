@@ -57,8 +57,8 @@ Do not use prototype sample IDs (`pichwai-2`, `Meera Joshi`) as production IDs.
 
 | Implementation (F) | Count | IDs |
 |---|---|---|
-| Verified functional | **25** | F001, F002, F004, F005, F006, F008, F010, F011, F012, F013, F033, F046, F079, F081, F082 (1-of-1 constraint), F084, F104, F105, F106, F108, F109, F110, F114, F115, F116 |
-| Partial | **38** | F007, F009, F014, F015, F019, F021, F022, F025, F026, F027, F030, F031, F032, F034, F035, F036, F038, F039, F041, F042, F044, F047, F050, F056, F057, F058, F063, F064, F066, F067, F068, F069, F074, F080, F085, F088, F118, F123 |
+| Verified functional | **26** | F001, F002, F004, F005, F006, F008, F010, F011, F012, F013, F014, F033, F046, F079, F081, F082 (1-of-1 constraint), F084, F104, F105, F106, F108, F109, F110, F114, F115, F116 |
+| Partial | **37** | F007, F009, F015, F019, F021, F022, F025, F026, F027, F030, F031, F032, F034, F035, F036, F038, F039, F041, F042, F044, F047, F050, F056, F057, F058, F063, F064, F066, F067, F068, F069, F074, F080, F085, F088, F118, F123 |
 | Missing | **61** | All other F001–F124 |
 
 P001–P009 are **Verified** as systems; several also need FE restyle.
@@ -100,7 +100,7 @@ Columns: **Ph** = implementation phase. **Class** = Verified / Partial / Missing
 
 | ID | Feature | Ph | Class | FE | BE | DB | Admin | Ext |
 |---|---|---|---|---|---|---|---|---|
-| F014 | Hero carousel | 3 | Partial · FE · BE · DB · Admin | 4 slides | Hero JSON slides[] | `app_settings` | Multi-slide editor | — |
+| F014 | Hero carousel | 3 | Verified · FE · BE · Admin | Up to 4 CMS photo slides, 7s autoplay | `GET /homepage/hero` slides[] + legacy aliases | `app_settings.homepage_hero` JSONB | Multi-slide editor on `/admin/settings` | — |
 | F015 | Trust strip | 3 | Partial · FE | Prototype layout; honest copy | Optional CMS | Optional | Optional | — |
 | F016 | Proof of the hand | 3+10+11 | Missing · FE | Band + real destinations | Per tool | Per tool | Per tool | — |
 | F017 | Tools band | 3+11 | Missing · FE | Band | Per tool | — | — | — |
@@ -280,11 +280,11 @@ Destinations that do not yet exist are added when their phase creates the route 
 
 ### F014 Hero
 
-`GET /homepage/hero` is one CMS image. Live `storagePath` has been null (fallback photo). **Phase 3** + settings shape in Phase 1/3: up to four slides, real images, live CTAs.
+CMS carousel on `app_settings.homepage_hero` JSONB (`slides[]` up to 4). Dual-read of legacy `{storagePath, altText}` synthesizes one slide with the current salon copy. Dual-write mirrors the first enabled slide into those aliases. Public `GET /homepage/hero` returns enabled slides only, plus fallback `/images/hero-salon.webp` and seed copy when none are enabled. Admin editor lives on `/admin/settings`. Storefront is one photograph per slide (not the prototype SVG wall), with 7s autoplay, dots, prev/next, reduced-motion, and live CTA allowlist.
 
 ### F015–F033 Home bands
 
-Trust, curator, artists, categories, 3 budget bands, collections, journal teaser, advisory→contact, FAQ exist as **adapted** homepage (Phase 2 historical). Missing vs `home()`: proof-of-hand, tools, continue, themes, shade, homes, state, workshops, 4-slide hero, promise/newsletter, row/arrow density, section **order**.
+Trust, curator, artists, categories, 3 budget bands, collections, journal teaser, advisory→contact, FAQ exist as **adapted** homepage (Phase 2 historical). CMS 4-slide photo hero is live (F014). Missing vs `home()`: proof-of-hand, tools, continue, themes, shade, homes, state, workshops, promise/newsletter, row/arrow density, section **order**.
 
 **Phase 3** composes all bands. Data for themes/shade/state comes from Phase 2. Workshops/homes/tools fill as those APIs ship.
 
@@ -395,7 +395,7 @@ These remain **your** decisions. Recommended defaults (audit §7) so implementat
 | U019 | `cstitle` | Use if studio form needs a title |
 | U020 | Commission entry | One `/studio` workflow |
 | U021 | Ready / New | Ready flag + purchasable; New = published ≤ N days |
-| U022 | Hero slides | `slides[]` up to 4 |
+| U022 | Hero slides | **Done:** `homepage_hero.slides[]` up to 4, dual-read/write with legacy `storagePath`/`altText` |
 | U023 | Sort | Add API `sort` Phase 2 |
 | U024 | Pay badges | Only enabled methods (Phase 13) |
 

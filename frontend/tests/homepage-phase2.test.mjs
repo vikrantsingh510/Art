@@ -97,7 +97,8 @@ test('featured artist pinning, spotlight works query and FAQ remain production-b
   assert.match(page, /loadHomepageFaq\(\)/);
   assert.match(page, /<HomepageFaq faq=\{faq\} \/>/);
   assert.match(page, /loadHomepageHero\(\)/);
-  assert.match(page, /hero-frame/);
+  assert.match(page, /HomepageHeroCarousel/);
+  assert.match(read('components/homepage-hero-carousel.js'), /hero-frame/);
   assert.match(home, /listArtworks\(\{ featured: 'true', limit: 8 \}\)/);
   assert.doesNotMatch(home, /artistId/);
   assert.match(page, /listArtworks\(\{ artistId: artist\.id, limit: 3 \}\)/);

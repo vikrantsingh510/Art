@@ -20,9 +20,9 @@ import {
   toPublicHomepageFeaturedArtist,
 } from '../lib/homepage-featured-artist.js';
 import {
-  normalizeHomepageHeroAltText,
-  normalizeHomepageHeroStoragePath,
+  normalizeHomepageHeroDocument,
   toHomepageHeroSnapshot,
+  toPublicHomepageHero,
 } from '../lib/homepage-hero.js';
 import {
   normalizeSiteSettingsInput,
@@ -161,7 +161,7 @@ async function getHomepageHeroSettingsRow() {
 
 export async function getPublicHomepageHero() {
   const row = await getHomepageHeroSettingsRow();
-  return toHomepageHeroSnapshot(row);
+  return toPublicHomepageHero(row);
 }
 
 export async function getAdminHomepageHeroSettings() {
@@ -170,13 +170,9 @@ export async function getAdminHomepageHeroSettings() {
 }
 
 export async function updateAdminHomepageHeroSettings(payload, actorUserId, { ipAddress } = {}) {
-  const storagePath = normalizeHomepageHeroStoragePath(payload.storagePath);
-  const altText = normalizeHomepageHeroAltText(payload.altText);
-
-  const value = {
-    storagePath,
-    altText,
-  };
+  const value = normalizeHomepageHeroDocument(payload);
+  const storagePath = value.storagePath || null;
+  const altText = value.altText || null;
 
   const [row] = await db
     .insert(appSettings)
@@ -206,6 +202,7 @@ export async function updateAdminHomepageHeroSettings(payload, actorUserId, { ip
       key: APP_SETTING_HOMEPAGE_HERO,
       storagePath,
       altTextLength: altText ? altText.length : 0,
+      slideCount: Array.isArray(value.slides) ? value.slides.length : null,
     },
   });
 

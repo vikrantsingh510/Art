@@ -6,21 +6,31 @@ import { fileURLToPath } from 'node:url';
 import { ARTWORK_IMAGES_BUCKET } from '../lib/artwork-image-constraints.js';
 import {
   HOMEPAGE_HERO_ALT_MAX_LENGTH,
+  HOMEPAGE_HERO_AUTOPLAY_MS,
   HOMEPAGE_HERO_DEFAULT_ALT,
   HOMEPAGE_HERO_FALLBACK_IMAGE,
+  HOMEPAGE_HERO_MAX_SLIDES,
+  HOMEPAGE_HERO_SEED,
+  addHomepageHeroSlide,
   homepageHeroAcceptAttribute,
   homepageHeroStoragePath,
+  isHomepageHeroCtaHref,
   isHomepageHeroStoragePath,
+  nextHomepageHeroIndex,
   normalizeHomepageHeroAltText,
   persistHomepageHero,
+  persistHomepageHeroSlides,
   resolveHomepageHero,
+  resolveHomepageHeroSlides,
   restoreHomepageHeroDefault,
+  shouldHomepageHeroAutoplay,
   validateHomepageHeroFile,
 } from '../lib/homepage-hero.js';
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const heroId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const nextId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const slideId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const currentPath = `settings/homepage/hero-${heroId}.webp`;
 const nextPath = `settings/homepage/hero-${nextId}.jpg`;
 const pendingFile = { name: 'salon.JPG', type: 'image/jpeg', size: 2048 };
@@ -234,6 +244,7 @@ test('restore default publishes null path before best-effort Storage delete', as
     },
   });
   assert.equal(saved.storagePath, null);
+  assert.deepEqual(saved.slides, []);
   assert.deepEqual(order, [`settings:null`, `delete:${currentPath}`]);
 });
 
@@ -253,6 +264,70 @@ test('restore default skips Storage delete when settings update fails', async ()
   assert.deepEqual(flow.deletes, []);
 });
 
+test('multi-slide persist uploads first, then saves, then deletes replaced objects', async () => {
+  const flow = tracker();
+  const order = [];
+  const saved = await persistHomepageHeroSlides({
+    previousPaths: [currentPath],
+    slides: [{
+      id: slideId,
+      enabled: true,
+      storagePath: currentPath,
+      altText: 'Replaced',
+      heading: HOMEPAGE_HERO_SEED.heading,
+      ctaLabel: HOMEPAGE_HERO_SEED.ctaLabel,
+      ctaHref: '/explore',
+      pendingFile,
+    }],
+    uploadFile: async (session) => {
+      order.push(`upload:${session.path}`);
+      return flow.uploadFile(session);
+    },
+    deleteStorage: async (session) => {
+      order.push(`delete:${session.path}`);
+      return flow.deleteStorage(session);
+    },
+    updateSettings: async (body) => {
+      order.push(`settings:${body.slides[0].storagePath}`);
+      return flow.updateSettings(body);
+    },
+    createPath: () => nextPath,
+  });
+
+  assert.equal(saved.slides[0].storagePath, nextPath);
+  assert.deepEqual(order, [
+    `upload:${nextPath}`,
+    `settings:${nextPath}`,
+    `delete:${currentPath}`,
+  ]);
+});
+
+test('multi-slide persist cleans up new objects if settings update fails', async () => {
+  const flow = tracker();
+  await assert.rejects(
+    () => persistHomepageHeroSlides({
+      previousPaths: [currentPath],
+      slides: [{
+        id: slideId,
+        enabled: true,
+        heading: HOMEPAGE_HERO_SEED.heading,
+        ctaLabel: HOMEPAGE_HERO_SEED.ctaLabel,
+        ctaHref: '/explore',
+        pendingFile,
+      }],
+      uploadFile: flow.uploadFile,
+      deleteStorage: flow.deleteStorage,
+      updateSettings: async () => {
+        throw new Error('validation failed');
+      },
+      createPath: () => nextPath,
+    }),
+    (error) => error.code === 'HERO_SETTINGS_AFTER_UPLOAD_FAILED',
+  );
+  assert.deepEqual(flow.deletes, [nextPath]);
+  assert.equal(flow.deletes.includes(currentPath), false);
+});
+
 test('admin settings page mounts hero form beside unchanged WhatsApp settings', () => {
   const page = read('app/admin/settings/page.js');
   const form = read('components/homepage-hero-form.js');
@@ -268,12 +343,12 @@ test('admin settings page mounts hero form beside unchanged WhatsApp settings', 
   assert.match(form, /Save \/ Publish/);
   assert.match(form, /Restore default/);
   assert.match(form, /window\.confirm/);
-  assert.match(form, /persistHomepageHero/);
+  assert.match(form, /persistHomepageHeroSlides/);
   assert.match(form, /restoreHomepageHeroDefault/);
   assert.match(form, /useArtworkImageConstraints/);
-  assert.match(form, /uploadArtworkImageFile|persistHomepageHero/);
+  assert.match(form, /Add slide/);
+  assert.match(form, /Move up/);
   assert.match(form, /HOMEPAGE_HERO_FALLBACK_IMAGE/);
-  assert.match(form, /max-h-80/);
   assert.match(form, /pendingButtonProps\(pending\)/);
   assert.doesNotMatch(form, /service_role|SERVICE_ROLE|NEXT_PUBLIC_.*SERVICE/);
   assert.match(form, /getBrowserAccessToken/);
@@ -282,10 +357,11 @@ test('admin settings page mounts hero form beside unchanged WhatsApp settings', 
   assert.doesNotMatch(whatsapp, /homepage-hero|HomepageHero/);
 
   assert.match(salon, /loadHomepageHero/);
+  assert.match(salon, /HomepageHeroCarousel/);
   assert.doesNotMatch(salon, /adminHomepageHeroSettings|admin\/settings\/homepage-hero/);
 });
 
-test('storefront homepage hero uses Storage URL, fallback, cache-bust and unchanged copy', () => {
+test('storefront homepage hero uses Storage URL, fallback, cache-bust and CMS slide copy', () => {
   const publicUrl = (storagePath) => `https://example.supabase.co/storage/v1/object/public/artwork-images/${storagePath}`;
   const configured = resolveHomepageHero({
     storagePath: currentPath,
@@ -304,41 +380,102 @@ test('storefront homepage hero uses Storage URL, fallback, cache-bust and unchan
     altText: 'Ignored remote',
     updatedAt: '2026-11-24T12:00:00.000Z',
   }, { publicUrl });
+  const legacy = resolveHomepageHeroSlides({
+    storagePath: currentPath,
+    altText: 'Legacy salon',
+  }, { publicUrl });
+  const multi = resolveHomepageHeroSlides({
+    updatedAt: '2026-11-24T12:00:00.000Z',
+    slides: [
+      {
+        id: slideId,
+        storagePath: currentPath,
+        altText: 'First',
+        heading: 'Gold leaf',
+        ctaHref: '/explore',
+        ctaLabel: 'Explore',
+      },
+      {
+        id: nextId,
+        storagePath: nextPath,
+        altText: 'Second',
+        heading: 'Lotus pond',
+        ctaHref: '/about',
+        ctaLabel: 'About',
+      },
+    ],
+  }, { publicUrl });
 
   assert.equal(configured.unoptimized, true);
   assert.match(configured.src, /\/storage\/v1\/object\/public\/artwork-images\/settings\/homepage\/hero-/);
   assert.match(configured.src, /v=2026-11-24T12%3A00%3A00\.000Z/);
   assert.equal(configured.alt, "Maison d'Art salon interior");
+  assert.equal(configured.slides.length, 1);
+  assert.equal(configured.slides[0].heading, HOMEPAGE_HERO_SEED.heading);
   assert.notEqual(configured.src, later.src);
   assert.match(later.src, /v=2026-11-25T12%3A00%3A00\.000Z/);
 
   assert.equal(missing.src, HOMEPAGE_HERO_FALLBACK_IMAGE);
   assert.equal(missing.unoptimized, false);
   assert.equal(missing.alt, HOMEPAGE_HERO_DEFAULT_ALT);
+  assert.equal(missing.slides[0].ctaHref, '/explore');
   assert.equal(empty.src, HOMEPAGE_HERO_FALLBACK_IMAGE);
   assert.equal(invalid.src, HOMEPAGE_HERO_FALLBACK_IMAGE);
   assert.equal(invalid.unoptimized, false);
+  assert.equal(legacy[0].heading, HOMEPAGE_HERO_SEED.heading);
+  assert.equal(legacy[0].ctaSecondaryHref, '/about');
+  assert.equal(multi.length, 2);
+  assert.equal(multi[0].heading, 'Gold leaf');
+  assert.equal(multi[1].heading, 'Lotus pond');
+  assert.match(multi[1].src, /hero-bbbbbbbb/);
 
   const page = read('app/(gallery)/(salon)/page.js');
+  const carousel = read('components/homepage-hero-carousel.js');
   const loaders = read('lib/gallery-entity-loaders.js');
-  assert.match(page, /src=\{hero\.src\}/);
-  assert.match(page, /alt=\{hero\.alt\}/);
-  assert.match(page, /priority/);
-  assert.match(page, /sizes="100vw"/);
-  assert.match(page, /object-cover object-center/);
-  assert.match(page, /unoptimized: true/);
-  assert.match(page, /Art That Transcends/);
-  assert.match(page, /Space &amp; Silence/);
-  assert.match(page, /Explore current exhibition/);
-  assert.match(page, /Discover our philosophy/);
-  assert.match(page, /href="\/explore"/);
-  assert.match(page, /href="\/about"/);
-  assert.match(page, /Current Curation \/ Vérité Salon/);
+  assert.match(page, /HomepageHeroCarousel/);
+  assert.match(page, /slides=\{hero\.slides\}/);
+  assert.match(carousel, /priority=\{slideIndex === 0\}/);
+  assert.match(carousel, /sizes="100vw"/);
+  assert.match(carousel, /object-cover object-center/);
+  assert.match(carousel, /unoptimized: true/);
+  assert.match(carousel, /HOMEPAGE_HERO_AUTOPLAY_MS/);
+  assert.match(carousel, /ArrowLeft/);
+  assert.match(carousel, /prefers-reduced-motion/);
+  assert.match(carousel, /aria-roledescription="carousel"/);
+  assert.match(carousel, /Previous slide/);
+  assert.match(carousel, /hero-dots/);
   assert.doesNotMatch(page, /unstable_cache|revalidate/);
   assert.match(loaders, /export const loadHomepageHero = cache\(/);
   assert.match(loaders, /getHomepageHero/);
   assert.match(loaders, /resolveHomepageHero\(null\)/);
   assert.doesNotMatch(loaders, /unstable_cache|revalidate/);
+});
+
+test('carousel helpers pause autoplay for one slide, hover, hidden tab and reduced motion', () => {
+  assert.equal(HOMEPAGE_HERO_AUTOPLAY_MS, 7000);
+  assert.equal(nextHomepageHeroIndex(0, 4, 1), 1);
+  assert.equal(nextHomepageHeroIndex(3, 4, 1), 0);
+  assert.equal(nextHomepageHeroIndex(0, 4, -1), 3);
+  assert.equal(nextHomepageHeroIndex(0, 1, 1), 0);
+  assert.equal(shouldHomepageHeroAutoplay({ slideCount: 4 }), true);
+  assert.equal(shouldHomepageHeroAutoplay({ slideCount: 1 }), false);
+  assert.equal(shouldHomepageHeroAutoplay({ slideCount: 4, paused: true }), false);
+  assert.equal(shouldHomepageHeroAutoplay({ slideCount: 4, hidden: true }), false);
+  assert.equal(shouldHomepageHeroAutoplay({ slideCount: 4, reducedMotion: true }), false);
+  const slides = [];
+  for (let index = 0; index < HOMEPAGE_HERO_MAX_SLIDES + 1; index += 1) {
+    const next = addHomepageHeroSlide(slides, index);
+    if (index < HOMEPAGE_HERO_MAX_SLIDES) {
+      assert.equal(next.length, index + 1);
+      assert.equal(next[next.length - 1].enabled, true);
+      slides.push(next[next.length - 1]);
+    } else {
+      assert.equal(next.length, HOMEPAGE_HERO_MAX_SLIDES);
+    }
+  }
+  assert.equal(isHomepageHeroCtaHref('/explore'), true);
+  assert.equal(isHomepageHeroCtaHref('/advisory'), false);
+  assert.equal(isHomepageHeroCtaHref('javascript:alert(1)'), false);
 });
 
 test('hero helpers and upload client never use service-role credentials', () => {

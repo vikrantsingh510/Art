@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import { ArtistInFocus } from '@/components/artist-in-focus';
 import { ArtistsToKnow } from '@/components/artists-to-know';
 import { ArtworkCard } from '@/components/artwork-card';
@@ -8,6 +7,7 @@ import { HomepageCategoryTiles } from '@/components/homepage-category-tiles';
 import { HomepageCollectionShowcase } from '@/components/homepage-collection-showcase';
 import { HomepageCuratorChoice } from '@/components/homepage-curator-choice';
 import { HomepageFaq } from '@/components/homepage-faq';
+import { HomepageHeroCarousel } from '@/components/homepage-hero-carousel';
 import { HomepageJournalTeaser } from '@/components/homepage-journal-teaser';
 import { HomepageSectionHeading } from '@/components/homepage-section-heading';
 import { HomepageTrustStrip } from '@/components/homepage-trust-strip';
@@ -104,35 +104,7 @@ export default async function HomePage() {
 
   return (
     <div>
-      <section className="hero-frame relative w-full -mt-[7.5rem] overflow-hidden bg-plum">
-        <Image
-          src={hero.src}
-          alt={hero.alt}
-          fill
-          priority
-          sizes="100vw"
-          {...(hero.unoptimized ? { unoptimized: true } : {})}
-          className="object-cover object-center"
-        />
-        <div className="hero-veil" aria-hidden="true" />
-        <div className="hero-copy-shell page-shell">
-          <div className="hero-copy">
-            <p className="hero-kick">
-              Current Curation / Vérité Salon
-            </p>
-            <h1 className="font-display">
-              Art That Transcends<br />Space &amp; Silence
-            </h1>
-            <p className="hero-lede">
-              A private sanctuary of authentic, hand-painted original works. Every piece is an irreplaceable singular creation accompanied by verified provenance.
-            </p>
-            <div className="hero-actions">
-              <Button href="/explore">Explore current exhibition</Button>
-              <Button href="/about" variant="secondary">Discover our philosophy</Button>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HomepageHeroCarousel slides={hero.slides} />
 
       <HomepageTrustStrip />
 

@@ -8,12 +8,19 @@ import { client, db } from '../src/config/database.js';
 import { APP_SETTING_HOMEPAGE_HERO, auditLogs } from '../src/db/schema/index.js';
 import {
   HOMEPAGE_HERO_ALT_MAX_LENGTH,
+  HOMEPAGE_HERO_DEFAULT_ALT,
+  HOMEPAGE_HERO_LEGACY_SLIDE_ID,
+  HOMEPAGE_HERO_MAX_SLIDES,
+  HOMEPAGE_HERO_SEED,
   assertHomepageHeroStoragePath,
   homepageHeroStoragePath,
+  isHomepageHeroCtaHref,
   isHomepageHeroStoragePath,
   normalizeHomepageHeroAltText,
+  normalizeHomepageHeroDocument,
   normalizeHomepageHeroStoragePath,
   toHomepageHeroSnapshot,
+  toPublicHomepageHero,
 } from '../src/lib/homepage-hero.js';
 import { resetAuthDependencies, setAuthDependencies } from '../src/middlewares/auth.middleware.js';
 import { ApiError } from '../src/utils/ApiError.js';
@@ -24,6 +31,8 @@ const customerId = '11111111-1111-4111-8111-111111111111';
 const adminId = '22222222-2222-4222-8222-222222222222';
 const heroId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const heroIdB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const slideIdA = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const slideIdB = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const validPath = `settings/homepage/hero-${heroId}.webp`;
 const validPathB = `settings/homepage/hero-${heroIdB}.jpg`;
 const backendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -47,13 +56,29 @@ function mockIdentity(actorAdminId = adminId) {
   });
 }
 
-function assertPublicHeroShape(data) {
-  assert.deepEqual(Object.keys(data).sort(), ['altText', 'storagePath', 'updatedAt']);
+function assertHeroCompatibilityShape(data) {
+  const keys = Object.keys(data).sort();
+  assert.ok(keys.includes('altText'));
+  assert.ok(keys.includes('storagePath'));
+  assert.ok(keys.includes('updatedAt'));
+  assert.ok(keys.includes('slides'));
+  assert.deepEqual(keys, ['altText', 'slides', 'storagePath', 'updatedAt']);
   assert.equal('updatedBy' in data, false);
   assert.equal('updated_by' in data, false);
   assert.equal('value' in data, false);
   assert.equal('key' in data, false);
   assert.equal('actorUserId' in data, false);
+}
+
+function assertPublicHeroShape(data) {
+  assertHeroCompatibilityShape(data);
+  assert.ok(Array.isArray(data.slides));
+  for (const slide of data.slides) {
+    assert.equal('enabled' in slide, false);
+    assert.ok(slide.id);
+    assert.ok(slide.heading);
+    assert.ok(slide.ctaHref);
+  }
 }
 
 async function heroReady() {
@@ -63,6 +88,23 @@ async function heroReady() {
   }
   const response = await api('/api/v1/homepage/hero');
   return response.status === 200;
+}
+
+function enabledSlide(overrides = {}) {
+  return {
+    id: slideIdA,
+    enabled: true,
+    storagePath: validPath,
+    altText: 'Salon interior',
+    kicker: HOMEPAGE_HERO_SEED.kicker,
+    heading: HOMEPAGE_HERO_SEED.heading,
+    description: HOMEPAGE_HERO_SEED.description,
+    ctaLabel: HOMEPAGE_HERO_SEED.ctaLabel,
+    ctaHref: '/explore',
+    ctaSecondaryLabel: HOMEPAGE_HERO_SEED.ctaSecondaryLabel,
+    ctaSecondaryHref: '/about',
+    ...overrides,
+  };
 }
 
 afterEach(() => {
@@ -146,14 +188,47 @@ test('hero alt text is plain text up to 160 characters', () => {
   );
 });
 
+test('hero CTA allowlist accepts live storefront routes and rejects unsafe destinations', () => {
+  assert.equal(isHomepageHeroCtaHref('/explore'), true);
+  assert.equal(isHomepageHeroCtaHref('/explore?categoryId=abc'), true);
+  assert.equal(isHomepageHeroCtaHref('/about'), true);
+  assert.equal(isHomepageHeroCtaHref('/artists'), true);
+  assert.equal(isHomepageHeroCtaHref('/artists/meera-joshi'), true);
+  assert.equal(isHomepageHeroCtaHref('/journal/provenance-notes'), true);
+  assert.equal(isHomepageHeroCtaHref('/contact'), true);
+  assert.equal(isHomepageHeroCtaHref('/collections'), true);
+  assert.equal(isHomepageHeroCtaHref(`/artwork/${heroId}`), true);
+  assert.equal(isHomepageHeroCtaHref(`/collections/${heroId}`), true);
+
+  const rejected = [
+    'javascript:alert(1)',
+    'https://evil.example',
+    '//evil.example',
+    '/advisory',
+    '/handmade',
+    '/explore#shop',
+    '/artists/Meera Joshi',
+    '/artists/../admin',
+    '/artwork/not-a-uuid',
+    'explore',
+    '',
+    null,
+  ];
+  for (const value of rejected) {
+    assert.equal(isHomepageHeroCtaHref(value), false, String(value));
+  }
+});
+
 test('missing hero settings snapshot exposes only public fields', () => {
   assert.deepEqual(toHomepageHeroSnapshot(null), {
     storagePath: null,
     altText: null,
+    slides: [],
     updatedAt: null,
   });
-  assertPublicHeroShape(toHomepageHeroSnapshot(null));
-  assertPublicHeroShape(toHomepageHeroSnapshot({
+  assertHeroCompatibilityShape(toHomepageHeroSnapshot(null));
+  assertPublicHeroShape(toPublicHomepageHero(null));
+  assertPublicHeroShape(toPublicHomepageHero({
     value: {
       storagePath: validPath,
       altText: 'Salon',
@@ -163,27 +238,155 @@ test('missing hero settings snapshot exposes only public fields', () => {
     updatedBy: 'should-not-leak',
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
   }));
-  assert.deepEqual(
-    toHomepageHeroSnapshot({
-      value: { storagePath: 'https://evil.example/x.webp', altText: '<b>x</b>' },
-      updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-    }),
-    {
-      storagePath: null,
-      altText: null,
-      updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-    },
-  );
+  const invalid = toHomepageHeroSnapshot({
+    value: { storagePath: 'https://evil.example/x.webp', altText: '<b>x</b>' },
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  });
+  assert.equal(invalid.storagePath, null);
+  assert.equal(invalid.altText, null);
+  assert.equal(invalid.slides.length, 1);
+  assert.equal(invalid.slides[0].heading, HOMEPAGE_HERO_SEED.heading);
 });
 
-test('homepage hero validator accepts null path and rejects overlong alt text', () => {
+test('legacy single-image JSON dual-reads as one enabled slide with seed copy', () => {
+  const publicHero = toPublicHomepageHero({
+    value: { storagePath: validPath, altText: 'Maison salon' },
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  });
+  assert.equal(publicHero.storagePath, validPath);
+  assert.equal(publicHero.altText, 'Maison salon');
+  assert.equal(publicHero.slides.length, 1);
+  assert.equal(publicHero.slides[0].id, HOMEPAGE_HERO_LEGACY_SLIDE_ID);
+  assert.equal(publicHero.slides[0].heading, HOMEPAGE_HERO_SEED.heading);
+  assert.equal(publicHero.slides[0].ctaHref, '/explore');
+  assert.equal(publicHero.slides[0].ctaSecondaryHref, '/about');
+  assert.equal('enabled' in publicHero.slides[0], false);
+});
+
+test('new slides JSON is dual-written to legacy aliases and preserves order', () => {
+  const document = normalizeHomepageHeroDocument({
+    slides: [
+      enabledSlide({
+        id: slideIdB,
+        storagePath: validPathB,
+        altText: 'Second',
+        heading: 'Lotus pond',
+        ctaHref: '/journal',
+      }),
+      enabledSlide({
+        id: slideIdA,
+        storagePath: validPath,
+        altText: 'First published alias source',
+        heading: 'Gold leaf',
+      }),
+    ],
+  });
+  assert.equal(document.storagePath, validPathB);
+  assert.equal(document.altText, 'Second');
+  assert.equal(document.slides[0].heading, 'Lotus pond');
+  assert.equal(document.slides[1].heading, 'Gold leaf');
+});
+
+test('disabled slides are omitted publicly and aliases follow the first enabled slide', () => {
+  const publicHero = toPublicHomepageHero({
+    value: {
+      storagePath: validPath,
+      altText: 'Should be replaced',
+      slides: [
+        enabledSlide({
+          enabled: false,
+          heading: 'Hidden draft',
+          altText: 'Draft alt',
+        }),
+        enabledSlide({
+          id: slideIdB,
+          storagePath: validPathB,
+          altText: 'Visible salon',
+          heading: 'Visible heading',
+          ctaHref: '/about',
+        }),
+      ],
+    },
+  });
+  assert.equal(publicHero.slides.length, 1);
+  assert.equal(publicHero.slides[0].heading, 'Visible heading');
+  assert.equal(publicHero.storagePath, validPathB);
+  assert.equal(publicHero.altText, 'Visible salon');
+});
+
+test('no enabled slides returns the fallback seed copy', () => {
+  const publicHero = toPublicHomepageHero({
+    value: {
+      storagePath: null,
+      altText: null,
+      slides: [enabledSlide({ enabled: false, heading: 'Draft only' })],
+    },
+  });
+  assert.equal(publicHero.storagePath, null);
+  assert.equal(publicHero.altText, HOMEPAGE_HERO_DEFAULT_ALT);
+  assert.equal(publicHero.slides.length, 1);
+  assert.equal(publicHero.slides[0].heading, HOMEPAGE_HERO_SEED.heading);
+  assert.equal(publicHero.slides[0].ctaHref, '/explore');
+});
+
+test('slide validation rejects more than four slides, duplicate ids and unsafe CTAs', () => {
+  assert.throws(
+    () => normalizeHomepageHeroDocument({
+      slides: [
+        enabledSlide({ id: slideIdA }),
+        enabledSlide({ id: slideIdB }),
+        enabledSlide({ id: heroId }),
+        enabledSlide({ id: heroIdB }),
+        enabledSlide({ id: adminId }),
+      ],
+    }),
+    (error) => error instanceof ApiError && error.statusCode === 400,
+  );
+  assert.throws(
+    () => normalizeHomepageHeroDocument({
+      slides: [
+        enabledSlide({ id: slideIdA }),
+        enabledSlide({ id: slideIdA, heading: 'Clone' }),
+      ],
+    }),
+    (error) => error instanceof ApiError && error.statusCode === 400 && /unique/i.test(error.message),
+  );
+  assert.throws(
+    () => normalizeHomepageHeroDocument({
+      slides: [enabledSlide({ ctaHref: 'javascript:alert(1)' })],
+    }),
+    (error) => error instanceof ApiError && error.statusCode === 400,
+  );
+  assert.throws(
+    () => normalizeHomepageHeroDocument({
+      slides: [enabledSlide({ heading: '' })],
+    }),
+    (error) => error instanceof ApiError && error.statusCode === 400,
+  );
+  const draft = normalizeHomepageHeroDocument({
+    slides: [enabledSlide({ enabled: false, heading: '', ctaLabel: '', ctaHref: '' })],
+  });
+  assert.equal(draft.slides[0].enabled, false);
+  assert.equal(draft.slides[0].heading, null);
+});
+
+test('homepage hero validator accepts null path, slides, and rejects overlong alt text', () => {
   assert.equal(homepageHeroSettingsBody.safeParse({ storagePath: validPath, altText: 'Salon' }).success, true);
   assert.equal(homepageHeroSettingsBody.safeParse({ storagePath: null }).success, true);
+  assert.equal(homepageHeroSettingsBody.safeParse({ slides: [] }).success, true);
   assert.equal(homepageHeroSettingsBody.safeParse({}).success, false);
   assert.equal(
     homepageHeroSettingsBody.safeParse({
       storagePath: validPath,
       altText: 'x'.repeat(HOMEPAGE_HERO_ALT_MAX_LENGTH + 1),
+    }).success,
+    false,
+  );
+  assert.equal(
+    homepageHeroSettingsBody.safeParse({
+      slides: Array.from({ length: HOMEPAGE_HERO_MAX_SLIDES + 1 }, (_, index) => enabledSlide({
+        id: `e0000000-0000-4000-8000-00000000000${index}`,
+      })),
     }).success,
     false,
   );
@@ -248,7 +451,7 @@ test('admin homepage hero validates, upserts, hides metadata publicly and audits
     headers: { Authorization: 'Bearer admin-token' },
   });
   assert.equal(previous.status, 200);
-  assertPublicHeroShape(previous.json.data);
+  assertHeroCompatibilityShape(previous.json.data);
 
   try {
     const missingCleared = await api('/api/v1/admin/settings/homepage-hero', {
@@ -259,12 +462,13 @@ test('admin homepage hero validates, upserts, hides metadata publicly and audits
     assert.equal(missingCleared.status, 200);
     assert.equal(missingCleared.json.data.storagePath, null);
     assert.equal(missingCleared.json.data.altText, null);
-    assertPublicHeroShape(missingCleared.json.data);
+    assertHeroCompatibilityShape(missingCleared.json.data);
 
     const publicMissing = await api('/api/v1/homepage/hero');
     assert.equal(publicMissing.status, 200);
     assert.equal(publicMissing.json.data.storagePath, null);
-    assert.equal(publicMissing.json.data.altText, null);
+    assert.equal(publicMissing.json.data.altText, HOMEPAGE_HERO_DEFAULT_ALT);
+    assert.equal(publicMissing.json.data.slides[0].heading, HOMEPAGE_HERO_SEED.heading);
     assertPublicHeroShape(publicMissing.json.data);
     assert.equal(JSON.stringify(publicMissing.json.data).includes('updatedBy'), false);
     assert.equal(JSON.stringify(publicMissing.json.data).includes(foundAdmin.user_id), false);
@@ -311,6 +515,13 @@ test('admin homepage hero validates, upserts, hides metadata publicly and audits
     });
     assert.equal(longAlt.status, 400);
 
+    const unsafeCta = await api('/api/v1/admin/settings/homepage-hero', {
+      method: 'PUT',
+      headers: { Authorization: 'Bearer admin-token' },
+      body: { slides: [enabledSlide({ ctaHref: '/advisory' })] },
+    });
+    assert.equal(unsafeCta.status, 400);
+
     const created = await api('/api/v1/admin/settings/homepage-hero', {
       method: 'PUT',
       headers: { Authorization: 'Bearer admin-token' },
@@ -320,12 +531,13 @@ test('admin homepage hero validates, upserts, hides metadata publicly and audits
     assert.equal(created.json.data.storagePath, validPath);
     assert.equal(created.json.data.altText, 'Maison salon');
     assert.ok(created.json.data.updatedAt);
-    assertPublicHeroShape(created.json.data);
+    assertHeroCompatibilityShape(created.json.data);
 
     const publicCreated = await api('/api/v1/homepage/hero');
     assert.equal(publicCreated.status, 200);
     assert.equal(publicCreated.json.data.storagePath, validPath);
     assert.equal(publicCreated.json.data.altText, 'Maison salon');
+    assert.equal(publicCreated.json.data.slides[0].heading, HOMEPAGE_HERO_SEED.heading);
     assert.ok(publicCreated.json.data.updatedAt);
     assertPublicHeroShape(publicCreated.json.data);
     assert.equal(JSON.stringify(publicCreated.json.data).includes('updatedBy'), false);
@@ -345,6 +557,40 @@ test('admin homepage hero validates, upserts, hides metadata publicly and audits
     assert.equal(publicUpserted.json.data.storagePath, validPathB);
     assert.equal(publicUpserted.json.data.altText, 'Replaced salon');
 
+    const withSlides = await api('/api/v1/admin/settings/homepage-hero', {
+      method: 'PUT',
+      headers: { Authorization: 'Bearer admin-token' },
+      body: {
+        slides: [
+          enabledSlide({
+            enabled: false,
+            heading: 'Draft slide',
+            altText: 'Draft',
+          }),
+          enabledSlide({
+            id: slideIdB,
+            storagePath: validPathB,
+            altText: 'Published slide',
+            heading: 'Visible carousel slide',
+            ctaHref: '/about',
+            ctaSecondaryLabel: null,
+            ctaSecondaryHref: null,
+          }),
+        ],
+      },
+    });
+    assert.equal(withSlides.status, 200);
+    assert.equal(withSlides.json.data.slides.length, 2);
+    assert.equal(withSlides.json.data.storagePath, validPathB);
+    assert.equal(withSlides.json.data.altText, 'Published slide');
+
+    const publicSlides = await api('/api/v1/homepage/hero');
+    assert.equal(publicSlides.status, 200);
+    assert.equal(publicSlides.json.data.slides.length, 1);
+    assert.equal(publicSlides.json.data.slides[0].heading, 'Visible carousel slide');
+    assert.equal(publicSlides.json.data.storagePath, validPathB);
+    assert.equal(JSON.stringify(publicSlides.json.data).includes('Draft slide'), false);
+
     const [last] = await db
       .select()
       .from(auditLogs)
@@ -356,14 +602,22 @@ test('admin homepage hero validates, upserts, hides metadata publicly and audits
     assert.equal(last.entityId, null);
     assert.equal(last.metadata?.key, APP_SETTING_HOMEPAGE_HERO);
     assert.equal(last.metadata?.storagePath, validPathB);
+    assert.equal(last.metadata?.slideCount, 2);
   } finally {
+    const previousBody = previous.json.data.slides?.length
+      ? {
+        storagePath: previous.json.data.storagePath,
+        altText: previous.json.data.altText,
+        slides: previous.json.data.slides,
+      }
+      : {
+        storagePath: previous.json.data.storagePath,
+        altText: previous.json.data.altText,
+      };
     await api('/api/v1/admin/settings/homepage-hero', {
       method: 'PUT',
       headers: { Authorization: 'Bearer admin-token' },
-      body: {
-        storagePath: previous.json.data.storagePath,
-        altText: previous.json.data.altText,
-      },
+      body: previousBody,
     });
   }
 });

@@ -151,7 +151,7 @@ test('shared reveal stays visible without JS and respects reduced motion', () =>
   assert.match(page, /<Reveal className="grid md:grid-cols-2 gap-16" stagger=\{2\}>/);
   assert.match(page, /Selected singular acquisitions/);
   assert.match(page, /<Reveal stagger=\{2\}>/);
-  assert.match(page, /hero-copy/);
+  assert.match(read('components/homepage-hero-carousel.js'), /hero-copy/);
   assert.match(page, /shouldRenderHomepageFaq\(faq\)/);
   assert.doesNotMatch(page, /'use client'/);
   assert.doesNotMatch(page, /<Reveal>[\s\S]*<ArtworkCard/);
@@ -159,13 +159,15 @@ test('shared reveal stays visible without JS and respects reduced motion', () =>
 
 test('hero copy entrance does not zoom the banner or drop priority loading', () => {
   const page = read('app/(gallery)/(salon)/page.js');
+  const carousel = read('components/homepage-hero-carousel.js');
   const styles = read('app/globals.css');
 
-  assert.match(page, /priority/);
-  assert.match(page, /sizes="100vw"/);
-  assert.match(page, /hero-copy/);
-  assert.doesNotMatch(page, /hero-copy[\s\S]*scale\(/);
+  assert.match(carousel, /priority/);
+  assert.match(carousel, /sizes="100vw"/);
+  assert.match(carousel, /hero-copy/);
+  assert.doesNotMatch(carousel, /hero-copy[\s\S]*scale\(/);
   assert.doesNotMatch(page, /parallax/);
+  assert.doesNotMatch(carousel, /parallax/);
   assert.match(styles, /@keyframes\s+hero-copy-enter/);
   assert.match(styles, /hero-copy-enter 320ms var\(--motion-ease\)/);
   assert.match(styles, /translateY\(8px\)/);

@@ -1302,8 +1302,107 @@ html.nz-dark .site-theme-toggle .moon {
   border-color: #ffffff99;
 }
 
+.hero-slides {
+  position: relative;
+  min-height: min(78vh, 43.75rem);
+}
+
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-slide.is-active {
+  position: relative;
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+.hero-slide img,
+.hero-slide span img {
+  object-fit: cover;
+  object-position: center;
+}
+
+.hero-dots {
+  position: absolute;
+  bottom: 38px;
+  left: max(5vw, 16px);
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+}
+
+.hero-dots button {
+  width: 28px;
+  height: 2px;
+  padding: 0;
+  border: 0;
+  background: #fff6;
+  cursor: pointer;
+}
+
+.hero-dots button.is-active {
+  background: var(--color-gold);
+}
+
+.hero-nav {
+  position: absolute;
+  bottom: 22px;
+  right: max(5vw, 16px);
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+}
+
+.hero-nav button {
+  width: 46px;
+  height: 46px;
+  border: 1px solid #ffffff66;
+  background: #0003;
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hero-nav button:hover:not(:disabled) {
+  background: #ffffff14;
+  border-color: #ffffff99;
+}
+
+.hero-admin-preview {
+  min-height: 20rem;
+}
+
+.hero-admin-preview .hero-copy-shell {
+  min-height: 20rem;
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+
+.hero-admin-preview .hero-copy h3 {
+  margin: 6px 0 16px;
+  color: #fff;
+  font-size: clamp(22px, 3vw, 32px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-slide {
+    transition: opacity 600ms ease;
+  }
+}
+
 @media (max-width: 767.98px) {
   .hero-frame,
+  .hero-slides,
   .hero-copy-shell {
     min-height: min(72vh, 38rem);
   }
@@ -2426,6 +2525,7 @@ html.nz-dark .site-theme-toggle .moon {
 
   .page-enter,
   .hero-copy,
+  .hero-slide,
   .artwork-image-fade,
   .artwork-image-hover,
   .upload-progress > span,

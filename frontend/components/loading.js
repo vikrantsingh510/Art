@@ -149,7 +149,7 @@ export function CollectionGridSkeleton({ count = 4 }) {
 export function HomeSalonSkeleton() {
   return (
     <div role="status" aria-live="polite" aria-label="Loading exhibition">
-      <div className="hero-frame relative w-full -mt-[7.5rem] min-h-[34rem] md:min-h-[52rem] bg-surface-container-low" />
+      <div className="hero-frame relative w-full -mt-[7.5rem] overflow-hidden bg-plum" />
       <section className="page-shell py-20">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div className="space-y-3">

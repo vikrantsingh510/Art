@@ -8,7 +8,15 @@ import {
   HOMEPAGE_FAQ_QUESTION_MAX_LENGTH,
   HOMEPAGE_FAQ_SUBTITLE_MAX_LENGTH,
 } from '../lib/homepage-faq.js';
-import { HOMEPAGE_HERO_ALT_MAX_LENGTH } from '../lib/homepage-hero.js';
+import {
+  HOMEPAGE_HERO_ALT_MAX_LENGTH,
+  HOMEPAGE_HERO_CTA_HREF_MAX_LENGTH,
+  HOMEPAGE_HERO_CTA_LABEL_MAX_LENGTH,
+  HOMEPAGE_HERO_DESCRIPTION_MAX_LENGTH,
+  HOMEPAGE_HERO_HEADING_MAX_LENGTH,
+  HOMEPAGE_HERO_KICKER_MAX_LENGTH,
+  HOMEPAGE_HERO_MAX_SLIDES,
+} from '../lib/homepage-hero.js';
 
 export const whatsappSettingsBody = z.object({
   enabled: z.boolean(),
@@ -16,9 +24,31 @@ export const whatsappSettingsBody = z.object({
   buttonLabel: z.string().trim().max(40).nullable().optional(),
 });
 
-export const homepageHeroSettingsBody = z.object({
-  storagePath: z.union([z.string().trim().max(240), z.null()]),
+export const homepageHeroSlideBody = z.object({
+  id: z.union([z.string().uuid(), z.null()]).optional(),
+  enabled: z.boolean().optional(),
+  storagePath: z.union([z.string().trim().max(240), z.null()]).optional(),
   altText: z.string().trim().max(HOMEPAGE_HERO_ALT_MAX_LENGTH).nullable().optional(),
+  kicker: z.string().trim().max(HOMEPAGE_HERO_KICKER_MAX_LENGTH).nullable().optional(),
+  heading: z.string().trim().max(HOMEPAGE_HERO_HEADING_MAX_LENGTH).nullable().optional(),
+  description: z.string().trim().max(HOMEPAGE_HERO_DESCRIPTION_MAX_LENGTH).nullable().optional(),
+  ctaLabel: z.string().trim().max(HOMEPAGE_HERO_CTA_LABEL_MAX_LENGTH).nullable().optional(),
+  ctaHref: z.string().trim().max(HOMEPAGE_HERO_CTA_HREF_MAX_LENGTH).nullable().optional(),
+  ctaSecondaryLabel: z.string().trim().max(HOMEPAGE_HERO_CTA_LABEL_MAX_LENGTH).nullable().optional(),
+  ctaSecondaryHref: z.string().trim().max(HOMEPAGE_HERO_CTA_HREF_MAX_LENGTH).nullable().optional(),
+});
+
+export const homepageHeroSettingsBody = z.object({
+  storagePath: z.union([z.string().trim().max(240), z.null()]).optional(),
+  altText: z.string().trim().max(HOMEPAGE_HERO_ALT_MAX_LENGTH).nullable().optional(),
+  slides: z.array(homepageHeroSlideBody).max(HOMEPAGE_HERO_MAX_SLIDES).optional(),
+}).superRefine((data, ctx) => {
+  if (data.storagePath === undefined && data.slides === undefined) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Hero settings require storagePath or slides.',
+    });
+  }
 });
 
 export const homepageFeaturedArtistSettingsBody = z.object({
