@@ -1,4 +1,5 @@
 import { Cormorant_Garamond, Jost } from 'next/font/google';
+import { CURRENCY_BOOTSTRAP_SCRIPT } from '@/lib/currency';
 import { THEME_BOOTSTRAP_SCRIPT } from '@/lib/theme';
 import './globals.css';
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: CURRENCY_BOOTSTRAP_SCRIPT }} />
       </head>
       <body className="min-h-full bg-surface font-sans text-on-surface">{children}</body>
     </html>

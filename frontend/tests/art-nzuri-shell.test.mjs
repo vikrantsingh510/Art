@@ -204,7 +204,7 @@ test('site settings empty state omits contact and social, and keeps rotating ann
   assert.match(css, /html\.nz-dark \.site-announcement \{[\s\S]*color:\s*#efe2c9/);
   assert.match(search, /Search artworks, artists, artforms/);
   assert.match(search, /site-search-inline/);
-  assert.match(header, /site-currency-select/);
+  assert.match(header, /CurrencySelect variant="mast"/);
   assert.match(header, /HeaderSearch variant="mast"/);
   assert.match(header, /HeaderSearch variant="icon"/);
   assert.match(footer, /settings\?\.contactEmail/);

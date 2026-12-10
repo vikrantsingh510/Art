@@ -4,6 +4,7 @@ import { DesktopMegaNav } from './desktop-mega-nav';
 import { HeaderSearch } from './header-search';
 import { IconBag, IconHeart } from './icons';
 import { MobileNav } from './mobile-nav';
+import { CurrencySelect } from './currency-select';
 import { ThemeToggle } from './theme-toggle';
 import { STOREFRONT_PRIMARY_LINKS } from '@/lib/storefront-nav';
 
@@ -37,12 +38,7 @@ export function SiteHeader({
           </span>
         </Link>
         <div className="site-mast-icons">
-          <label className="site-currency-mast">
-            <span className="sr-only">Currency</span>
-            <select className="site-currency-select" aria-label="Currency" disabled defaultValue="INR">
-              <option value="INR">₹ INR</option>
-            </select>
-          </label>
+          <CurrencySelect variant="mast" />
           <ThemeToggle />
           <HeaderSearch variant="icon" />
           <Link href="/account/wishlist" aria-label="Wishlist" className="site-icon-btn">

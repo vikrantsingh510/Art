@@ -177,6 +177,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 50;
+  overflow: visible;
   background: #ffffff;
   border-bottom: 1px solid var(--color-fillet);
 }
@@ -300,6 +301,7 @@ html.nz-dark .site-logo-dark {
   align-items: center;
   gap: 4px;
   justify-self: end;
+  overflow: visible;
 }
 
 .site-icon-btn {
@@ -363,6 +365,10 @@ html.nz-dark .site-logo-dark {
   color: var(--color-on-surface-variant);
 }
 
+.site-currency {
+  position: relative;
+}
+
 .site-currency-mast {
   margin-right: 6px;
 }
@@ -371,24 +377,82 @@ html.nz-dark .site-logo-dark {
   height: 40px;
   border: 1px solid var(--color-fillet);
   border-radius: 20px;
-  background: var(--color-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b8913f' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center / 11px 8px;
+  background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b8913f' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center / 11px 8px;
   padding: 0 32px 0 14px;
   font-size: 14px;
   font-weight: 500;
   appearance: none;
   -webkit-appearance: none;
   color: var(--color-on-surface);
-  cursor: default;
+  cursor: pointer;
+  white-space: nowrap;
+  line-height: 1;
 }
 
-.site-currency-select:disabled {
-  opacity: 1;
-  color: var(--color-on-surface);
+html.nz-dark .site-currency-select {
+  background-color: var(--color-surface);
 }
 
-.site-util-currency .site-currency-select,
-.site-util-currency select {
+.site-currency-util .site-currency-select {
   height: 34px;
+}
+
+.site-currency-menu {
+  position: fixed;
+  z-index: 90;
+  min-width: 148px;
+  max-height: min(70vh, 360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 0 6px;
+  background: #ffffff;
+  border: 1px solid var(--color-fillet);
+  box-shadow: 0 20px 40px -20px #0006;
+}
+
+html.nz-dark .site-currency-menu {
+  background: var(--color-surface);
+}
+
+.site-currency-group + .site-currency-group {
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: 1px solid var(--color-fillet);
+}
+
+.site-currency-group-label {
+  margin: 0;
+  padding: 4px 12px 2px;
+  color: var(--color-gold);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.site-currency-option {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.site-currency-option:hover,
+.site-currency-option:focus-visible {
+  background: var(--color-surface-container);
+}
+
+.site-currency-option.is-selected {
+  background: var(--color-surface-container);
+  box-shadow: inset 3px 0 0 var(--color-gold);
 }
 
 .site-mega-nav {
