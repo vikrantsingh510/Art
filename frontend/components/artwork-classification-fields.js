@@ -6,6 +6,7 @@ import { ApiClientError } from '@/lib/api-client';
 import {
   ARTFORM_EXHIBITIONS,
   ARTWORK_COLOUR_OPTIONS,
+  ARTWORK_COLOUR_SWATCHES,
   ARTWORK_MEDIUM_OPTIONS,
   ARTWORK_MEDIUM_OTHER,
   addArtformId,
@@ -347,10 +348,19 @@ export function ColourMultiSelect({ value, onChange, error }) {
                 onClick={() => onChange(removeColourTag(value, item.id))}
                 aria-label={`Remove ${item.label}`}
               >
+                <i className="class-chip-swatch" style={{ background: ARTWORK_COLOUR_SWATCHES[item.id] }} aria-hidden="true" />
                 {item.label}
                 <span aria-hidden="true">×</span>
               </button>
             ))}
+            <button
+              type="button"
+              className="class-chip-clear"
+              data-testid="colour-clear"
+              onClick={() => onChange([])}
+            >
+              Clear colours
+            </button>
           </div>
         ) : (
           <p className="text-xs text-patina">No colours selected yet.</p>
@@ -383,10 +393,11 @@ export function ColourMultiSelect({ value, onChange, error }) {
                   type="button"
                   role="option"
                   aria-selected={index === activeIndex}
-                  className={`class-option${index === activeIndex ? ' is-active' : ''}`}
+                  className={`class-option class-option-colour${index === activeIndex ? ' is-active' : ''}`}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => selectOption(option)}
                 >
+                  <i className="class-chip-swatch" style={{ background: ARTWORK_COLOUR_SWATCHES[option.id] }} aria-hidden="true" />
                   {colourOptionLabel(option.id)}
                 </button>
               </li>

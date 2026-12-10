@@ -6,10 +6,19 @@ import { EmptyState, ErrorState } from '@/components/states';
 import { Button } from '@/components/ui';
 import { api } from '@/lib/api';
 import { canShowArchiveAction } from '@/lib/artwork-archive';
+import { ARTWORK_COLOUR_LABELS } from '@/lib/artwork-classification';
 import { formatInrFromPaise } from '@/lib/money';
 import { requireAdmin } from '@/lib/session';
 
 export const metadata = { title: 'Artwork collection' };
+
+function colourClassificationLabel(artwork) {
+  const tags = Array.isArray(artwork?.colourTags) ? artwork.colourTags : [];
+  if (tags.length === 0) {
+    return 'Unclassified';
+  }
+  return tags.map((id) => ARTWORK_COLOUR_LABELS[id] || id).join(', ');
+}
 
 export default async function AdminArtworksPage({ searchParams }) {
   const params = await searchParams;
@@ -17,12 +26,34 @@ export default async function AdminArtworksPage({ searchParams }) {
   const page = params.page || '1';
   const status = params.status || '';
   const q = params.q || '';
+  const colourClassification = params.colourClassification || '';
   let data = { items: [], total: 0, page: 1, limit: 20 };
   let loadError = null;
   try {
-    data = await api.adminArtworks({ page, limit: 20, status, q }, { token });
+    data = await api.adminArtworks({
+      page,
+      limit: 20,
+      status,
+      q,
+      colourClassification,
+    }, { token });
   } catch (error) {
     loadError = error;
+  }
+
+  function listHref(nextPage) {
+    const search = new URLSearchParams();
+    if (q) {
+      search.set('q', q);
+    }
+    if (status) {
+      search.set('status', status);
+    }
+    if (colourClassification) {
+      search.set('colourClassification', colourClassification);
+    }
+    search.set('page', String(nextPage));
+    return `/admin/artworks?${search.toString()}`;
   }
 
   return (
@@ -48,6 +79,19 @@ export default async function AdminArtworksPage({ searchParams }) {
             ))}
           </select>
         </label>
+        <label>
+          <span className="label-md text-patina">Match My Room colours</span>
+          <select
+            className="field-input"
+            name="colourClassification"
+            defaultValue={colourClassification}
+            data-testid="admin-colour-classification-filter"
+          >
+            <option value="">All</option>
+            <option value="classified">Classified</option>
+            <option value="unclassified">Unclassified</option>
+          </select>
+        </label>
         <button className="btn-secondary" type="submit">Filter</button>
       </form>
       {loadError ? (
@@ -62,6 +106,7 @@ export default async function AdminArtworksPage({ searchParams }) {
                 <th className="py-3">Artwork</th>
                 <th>Artist</th>
                 <th>Status</th>
+                <th>Colours</th>
                 <th>Valuation</th>
                 <th></th>
               </tr>
@@ -74,6 +119,9 @@ export default async function AdminArtworksPage({ searchParams }) {
                   </td>
                   <td>{artwork.artistName}</td>
                   <td>{artwork.status}</td>
+                  <td data-testid="admin-artwork-colours">
+                    {colourClassificationLabel(artwork)}
+                  </td>
                   <td>{formatInrFromPaise(artwork.pricePaise)}</td>
                   <td>
                     <div className="flex flex-col items-end gap-2">
@@ -93,10 +141,7 @@ export default async function AdminArtworksPage({ searchParams }) {
         page={data.page}
         limit={data.limit}
         total={data.total}
-        makeHref={(next) => {
-          const search = new URLSearchParams({ q, status, page: String(next) });
-          return `/admin/artworks?${search.toString()}`;
-        }}
+        makeHref={(next) => listHref(next)}
       />
     </div>
   );

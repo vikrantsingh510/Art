@@ -7,6 +7,7 @@ import { createMatchRoomColourSession, detectColoursFromHex } from '../lib/match
 import {
   MATCH_ROOM_CATALOGUE_MAX_PAGES,
   MATCH_ROOM_CATALOGUE_PAGE_SIZE,
+  MATCH_ROOM_RECOMMENDATION_LIMIT,
   MATCH_ROOM_NEUTRAL_CONTRAST_CATEGORIES,
   MATCH_ROOM_SATURATED_CONTRAST_CATEGORIES,
   contrastCategoriesFor,
@@ -95,8 +96,9 @@ test('statement contrast follows the prototype neutral-room rule and highest pri
 
   const combined = recommendMatchRoomArtworks(catalogue, ['ivory', 'earth', 'gold']);
   assert.deepEqual(combined.harmonise.map((item) => item.id), ['c-ivory-earth-gold', 'a-gold-ivory', 'b-gold']);
-  assert.equal(combined.contrast.some((item) => combined.harmonise.some((harm) => harm.id === item.id)), false);
-  assert.deepEqual(combined.contrast.map((item) => item.id), ['k-duplicate']);
+  assert.equal(combined.contrast.some((item) => combined.harmoniseAll.some((harm) => harm.id === item.id)), false);
+  assert.deepEqual(combined.contrast.map((item) => item.id), []);
+  assert.ok(combined.harmoniseAll.some((item) => item.id === 'k-duplicate'));
 
   const neutralRoom = recommendMatchRoomArtworks(catalogue, ['ivory', 'earth']);
   assert.equal(neutralRoom.contrast.some((item) => neutralRoom.harmonise.some((harm) => harm.id === item.id)), false);
@@ -136,15 +138,17 @@ test('catalogue loader paginates through public list pages and stops at the cap'
     2: { items: [work({ id: 'p2', colourTags: ['ivory'] })], total: 3 },
     3: { items: [work({ id: 'p3', colourTags: ['noir'] })], total: 3 },
   };
-  const items = await loadMatchRoomCatalogue(async (query) => {
+  const loaded = await loadMatchRoomCatalogue(async (query) => {
     calls.push(query);
     return pages[query.page];
   });
   assert.equal(calls[0].limit, MATCH_ROOM_CATALOGUE_PAGE_SIZE);
-  assert.deepEqual(items.map((item) => item.id), ['p1', 'p2', 'p3']);
+  assert.deepEqual(loaded.items.map((item) => item.id), ['p1', 'p2', 'p3']);
+  assert.equal(loaded.truncated, false);
+  assert.equal(loaded.total, 3);
 
   let page = 0;
-  await loadMatchRoomCatalogue(async () => {
+  const capped = await loadMatchRoomCatalogue(async () => {
     page += 1;
     return {
       items: [work({ id: `cap-${page}`, colourTags: ['gold'] })],
@@ -152,6 +156,50 @@ test('catalogue loader paginates through public list pages and stops at the cap'
     };
   });
   assert.equal(page, MATCH_ROOM_CATALOGUE_MAX_PAGES);
+  assert.equal(capped.truncated, true);
+  assert.equal(capped.items.length, MATCH_ROOM_CATALOGUE_MAX_PAGES);
+});
+
+test('palette combinations stay deterministic and never invent filler works', () => {
+  const ivoryEarthGold = recommendMatchRoomArtworks(catalogue, ['ivory', 'earth', 'gold']);
+  assert.deepEqual(ivoryEarthGold.harmonise.map((item) => item.id), ['c-ivory-earth-gold', 'a-gold-ivory', 'b-gold']);
+  assert.ok(ivoryEarthGold.harmoniseAll.length >= ivoryEarthGold.harmonise.length);
+  assert.equal(ivoryEarthGold.harmonise.length <= MATCH_ROOM_RECOMMENDATION_LIMIT, true);
+
+  const indigoEmerald = recommendMatchRoomArtworks(catalogue, ['indigo', 'emerald']);
+  assert.deepEqual(indigoEmerald.harmonise.map((item) => item.id), ['e-indigo', 'f-emerald']);
+  assert.deepEqual(indigoEmerald.contrast.map((item) => item.id), ['b-gold', 'a-gold-ivory', 'c-ivory-earth-gold']);
+
+  const vermilionGold = recommendMatchRoomArtworks(catalogue, ['vermilion', 'gold']);
+  assert.deepEqual(vermilionGold.harmonise.map((item) => item.id), ['a-gold-ivory', 'b-gold', 'c-ivory-earth-gold']);
+  assert.equal(vermilionGold.harmonise.some((item) => item.id === 'd-vermilion'), false);
+  assert.deepEqual(
+    vermilionGold.harmoniseAll.map((item) => item.id).slice(0, 4),
+    ['a-gold-ivory', 'b-gold', 'c-ivory-earth-gold', 'd-vermilion'],
+  );
+  assert.equal(vermilionGold.contrast.some((item) => vermilionGold.harmoniseAll.some((harm) => harm.id === item.id)), false);
+
+  const noirIvory = recommendMatchRoomArtworks(catalogue, ['noir', 'ivory']);
+  assert.equal(isNeutralRoomPalette(['noir', 'ivory']), true);
+  assert.deepEqual(noirIvory.harmonise.map((item) => item.id), ['a-gold-ivory', 'c-ivory-earth-gold', 'g-noir']);
+  assert.deepEqual(noirIvory.contrast.map((item) => item.id), ['b-gold', 'd-vermilion', 'e-indigo']);
+
+  const expanded = recommendMatchRoomArtworks(catalogue, ['gold']);
+  assert.equal(expanded.harmonise.length, 3);
+  assert.ok(expanded.harmoniseAll.length > 3);
+  assert.deepEqual(expanded.harmoniseAll.slice(0, 3).map((item) => item.id), expanded.harmonise.map((item) => item.id));
+  assert.equal(expanded.harmoniseAll.some((item) => item.id === 'h-untagged' || item.id === 'i-draft' || item.id === 'j-no-image'), false);
+
+  const large = Array.from({ length: 80 }, (_, index) => work({
+    id: `lot-${String(index).padStart(3, '0')}`,
+    colourTags: ['gold'],
+    pricePaise: 1000 + index,
+  }));
+  const many = recommendMatchRoomArtworks(large, ['gold']);
+  assert.equal(many.harmonise.length, 3);
+  assert.equal(many.harmoniseAll.length, 80);
+  assert.deepEqual(many.harmonise.map((item) => item.id), ['lot-000', 'lot-001', 'lot-002']);
+  assert.equal(many.contrast.length, 0);
 });
 
 test('photo and manual detection feed recommendations without stale source mixing', async () => {
@@ -203,6 +251,13 @@ test('recommendation view distinguishes loading, error, unclassified and empty g
     categories: ['gold'],
     detectionPending: true,
   }).kind, 'updating');
+  const truncated = matchRoomRecommendationView({
+    catalogue,
+    categories: ['gold'],
+    catalogueTruncated: true,
+  });
+  assert.equal(truncated.truncated, true);
+  assert.ok(truncated.harmoniseAll.length >= truncated.harmonise.length);
 });
 
 test('recommendation UI uses real artwork links and does not alter the homepage tile', () => {
@@ -223,6 +278,11 @@ test('recommendation UI uses real artwork links and does not alter the homepage 
   assert.match(panel, /match-room-catalogue-error/);
   assert.match(panel, /Retry/);
   assert.match(panel, /listArtworks/);
+  assert.match(panel, /Explore all Harmonise artworks/);
+  assert.match(panel, /Explore all Statement Contrast artworks/);
+  assert.match(panel, /Show fewer Harmonise artworks/);
+  assert.match(panel, /\$\{testId\}-explore/);
+  assert.match(panel, /match-room-catalogue-truncated/);
   assert.match(card, /\/artwork\/\$\{artwork\.id\}/);
   assert.match(card, /formatInrFromPaise/);
   assert.match(card, /ArtworkImage/);

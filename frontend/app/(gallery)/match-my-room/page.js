@@ -9,7 +9,7 @@ export const metadata = {
 
 export default function MatchMyRoomPage() {
   return (
-    <div className="match-room-page pb-24" data-testid="match-my-room-page">
+    <div className="match-room-page" data-testid="match-my-room-page">
       <div className="page-shell pt-6">
         <SiteBreadcrumbs items={[{ href: '/', label: 'Home' }, { label: 'Match my room' }]} />
       </div>

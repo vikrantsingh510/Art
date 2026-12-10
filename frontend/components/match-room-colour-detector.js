@@ -75,14 +75,15 @@ export function MatchRoomColourDetector({ session: injectedSession, ...options }
       <div className="match-room-grid">
         <section className="match-room-panel" aria-labelledby={`${inputId}-photo-heading`}>
           <h2 id={`${inputId}-photo-heading`} className="font-display text-2xl">Room photograph</h2>
-          <p className="mt-2 text-sm text-on-surface-variant">
-            The photograph stays in this browser. It is not uploaded or stored.
+          <p id={`${inputId}-privacy`} className="mt-2 text-sm text-on-surface-variant">
+            JPEG, PNG, WebP or GIF, up to 10 MB. The photograph stays in this browser. It is not uploaded or stored.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <button
               className="btn-primary"
               type="button"
               disabled={view.loading}
+              aria-describedby={`${inputId}-privacy`}
               onClick={() => fileRef.current?.click()}
             >
               {view.previewUrl ? 'Replace photograph' : 'Upload room photo'}
@@ -112,12 +113,12 @@ export function MatchRoomColourDetector({ session: injectedSession, ...options }
             onChange={onFileChange}
           />
           {view.loading ? (
-            <div className="mt-4" data-testid="match-room-loading" aria-busy="true">
+            <div className="mt-4" data-testid="match-room-loading" aria-busy="true" aria-live="polite">
               <InlineLoader label="Reading your photograph…" />
             </div>
           ) : null}
           {view.error ? (
-            <div className="mt-4" data-testid="match-room-error">
+            <div className="mt-4" data-testid="match-room-error" role="alert">
               <Notice tone="error">{view.error}</Notice>
             </div>
           ) : null}

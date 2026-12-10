@@ -155,6 +155,10 @@ test('admin create/edit form saves classification from searchable dropdowns', ()
   assert.match(fields, /ARTWORK_COLOUR_OPTIONS/);
   assert.match(fields, /data-testid="colour-chips"/);
   assert.match(fields, /data-testid="colour-menu"/);
+  assert.match(fields, /data-testid="colour-clear"/);
+  assert.match(fields, /ARTWORK_COLOUR_SWATCHES/);
+  assert.match(fields, /class-chip-swatch/);
+  assert.match(fields, /Clear colours/);
   assert.match(fields, /No colours selected yet/);
   assert.match(fields, /addColourTag/);
   assert.match(fields, /removeColourTag/);
@@ -163,6 +167,7 @@ test('admin create/edit form saves classification from searchable dropdowns', ()
   assert.match(read('lib/artwork-classification.js'), /Indigo/);
   assert.match(read('lib/artwork-classification.js'), /Emerald/);
   assert.match(read('lib/artwork-classification.js'), /'Noir'/);
+  assert.match(read('lib/artwork-classification.js'), /ARTWORK_COLOUR_SWATCHES/);
   assert.match(form, /onArtformCreated/);
   assert.match(form, /createdArtforms/);
 
@@ -172,4 +177,15 @@ test('admin create/edit form saves classification from searchable dropdowns', ()
   assert.match(editPage, /artforms=\{/);
   assert.match(client, /listArtforms: \(options\) => client.get\('\/artforms'/);
   assert.match(client, /createArtform: \(body, options\) => client.post\('\/admin\/artforms'/);
+});
+
+test('admin artwork list filters classified and unclassified colour tags', () => {
+  const list = read('app/admin/artworks/page.js');
+  assert.match(list, /colourClassification/);
+  assert.match(list, /admin-colour-classification-filter/);
+  assert.match(list, /Unclassified/);
+  assert.match(list, /Classified/);
+  assert.match(list, /admin-artwork-colours/);
+  assert.match(list, /ARTWORK_COLOUR_LABELS/);
+  assert.doesNotMatch(list, /infer|auto-tag|chatgpt/i);
 });

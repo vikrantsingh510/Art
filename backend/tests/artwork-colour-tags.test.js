@@ -10,7 +10,7 @@ import { ARTWORK_COLOUR_IDS, uniqueColourTags } from '../src/lib/artwork-classif
 import { resetAuthDependencies, setAuthDependencies } from '../src/middlewares/auth.middleware.js';
 import { ApiError } from '../src/utils/ApiError.js';
 import { uniqueSlug } from '../src/utils/slug.js';
-import { artworkCreateBody, artworkUpdateBody } from '../src/validators/artwork.validators.js';
+import { artworkCreateBody, artworkListQuery, artworkUpdateBody } from '../src/validators/artwork.validators.js';
 import { api, stopTestServer } from './helpers/http.js';
 
 const backendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -110,6 +110,9 @@ test('artwork validators accept unique colour tags and reject unknown identifier
   assert.deepEqual(updateEmpty.data.colourTags, []);
 
   assert.deepEqual(uniqueColourTags(['noir', 'noir', 'not-a-colour', 'emerald']), ['emerald', 'noir']);
+  assert.equal(artworkListQuery.safeParse({ colourClassification: 'classified' }).success, true);
+  assert.equal(artworkListQuery.safeParse({ colourClassification: 'unclassified' }).success, true);
+  assert.equal(artworkListQuery.safeParse({ colourClassification: 'rainbow' }).success, false);
 });
 
 test('artwork colour tags persist, replace, preserve on omit, clear, and stay private when unpublished', async (t) => {
@@ -255,6 +258,33 @@ test('artwork colour tags persist, replace, preserve on omit, clear, and stay pr
       },
     });
     assert.equal(customerCreate.status, 403);
+
+    const classified = await api(
+      `/api/v1/admin/artworks?q=${encodeURIComponent(suffix)}&colourClassification=classified&limit=100`,
+      { headers: { Authorization: 'Bearer admin-token' } },
+    );
+    assert.equal(classified.status, 200, JSON.stringify(classified.json));
+    const classifiedIds = classified.json.data.items.map((item) => item.id);
+    assert.equal(classifiedIds.includes(published.id), true);
+    assert.equal(classifiedIds.includes(legacy.id), false);
+
+    const adminUnclassified = await api(
+      `/api/v1/admin/artworks?q=${encodeURIComponent(suffix)}&colourClassification=unclassified&limit=100`,
+      { headers: { Authorization: 'Bearer admin-token' } },
+    );
+    assert.equal(adminUnclassified.status, 200, JSON.stringify(adminUnclassified.json));
+    const unclassifiedIds = adminUnclassified.json.data.items.map((item) => item.id);
+    assert.equal(unclassifiedIds.includes(legacy.id), true);
+    assert.equal(unclassifiedIds.includes(published.id), false);
+
+    const publicIgnoresFilter = await api(
+      `/api/v1/artworks?q=${encodeURIComponent(published.title)}&colourClassification=unclassified`,
+    );
+    assert.equal(publicIgnoresFilter.status, 200);
+    assert.equal(
+      publicIgnoresFilter.json.data.items.some((item) => item.id === published.id),
+      true,
+    );
   } finally {
     if (createdIds.length > 0) {
       await db.delete(artworks).where(inArray(artworks.id, createdIds));

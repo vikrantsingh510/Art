@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { createBrowserArtApi } from '@/lib/browser-api';
 import { ApiClientError } from '@/lib/api-client';
 import {
+  MATCH_ROOM_RECOMMENDATION_LIMIT,
   loadMatchRoomCatalogue,
   matchRoomRecommendationView,
 } from '@/lib/match-room-recommendations';
@@ -16,16 +17,24 @@ function RecommendationGroup({
   heading,
   supporting,
   artworks,
+  allArtworks,
   emptyTitle,
   emptyDescription,
+  expandLabel,
+  collapseLabel,
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const fullList = Array.isArray(allArtworks) && allArtworks.length > 0 ? allArtworks : artworks;
+  const visible = expanded ? fullList : artworks;
+  const extraCount = Math.max(0, fullList.length - MATCH_ROOM_RECOMMENDATION_LIMIT);
+
   return (
     <section className="match-room-recs-group" data-testid={testId} aria-labelledby={`${testId}-heading`}>
       <h2 id={`${testId}-heading`} className="font-display text-2xl">{heading}</h2>
       <p className="mt-2 text-sm text-on-surface-variant">{supporting}</p>
-      {artworks.length > 0 ? (
+      {visible.length > 0 ? (
         <div className="explore-grid mt-8">
-          {artworks.map((artwork) => (
+          {visible.map((artwork) => (
             <MatchRoomRecommendationCard key={artwork.id} artwork={artwork} />
           ))}
         </div>
@@ -35,6 +44,17 @@ function RecommendationGroup({
           <p className="mt-2 text-sm text-on-surface-variant">{emptyDescription}</p>
         </div>
       )}
+      {extraCount > 0 ? (
+        <button
+          className="btn-secondary mt-8"
+          type="button"
+          data-testid={`${testId}-explore`}
+          aria-expanded={expanded}
+          onClick={() => setExpanded((current) => !current)}
+        >
+          {expanded ? collapseLabel : expandLabel}
+        </button>
+      ) : null}
     </section>
   );
 }
@@ -45,9 +65,11 @@ export function MatchRoomRecommendations({
   listArtworks,
 } = {}) {
   const [catalogue, setCatalogue] = useState([]);
+  const [catalogueTruncated, setCatalogueTruncated] = useState(false);
   const [catalogueLoading, setCatalogueLoading] = useState(true);
   const [catalogueError, setCatalogueError] = useState('');
   const [reloadToken, setReloadToken] = useState(0);
+  const paletteKey = canonicalKey(categories);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -59,17 +81,19 @@ export function MatchRoomRecommendations({
           const client = await createBrowserArtApi();
           return client.listArtworks(query, options);
         });
-        const items = await loadMatchRoomCatalogue(fetchPage, { signal: controller.signal });
+        const loaded = await loadMatchRoomCatalogue(fetchPage, { signal: controller.signal });
         if (cancelled) {
           return;
         }
-        setCatalogue(items);
+        setCatalogue(loaded.items);
+        setCatalogueTruncated(Boolean(loaded.truncated));
         setCatalogueError('');
       } catch (caught) {
         if (cancelled || caught?.aborted) {
           return;
         }
         setCatalogue([]);
+        setCatalogueTruncated(false);
         setCatalogueError(
           caught instanceof ApiClientError
             ? caught.message
@@ -99,6 +123,7 @@ export function MatchRoomRecommendations({
     catalogue,
     catalogueError,
     catalogueLoading,
+    catalogueTruncated,
     categories,
     detectionPending,
   });
@@ -127,30 +152,47 @@ export function MatchRoomRecommendations({
         </div>
       ) : null}
       {view.kind === 'updating' ? (
-        <div data-testid="match-room-recs-updating">
+        <div data-testid="match-room-recs-updating" aria-live="polite">
           <InlineLoader label="Updating recommendations…" />
         </div>
       ) : null}
       {view.kind === 'ready' ? (
         <>
+          {view.truncated ? (
+            <p className="text-sm text-on-surface-variant mb-8" data-testid="match-room-catalogue-truncated">
+              Suggestions are drawn from the first 2,000 published works currently available to browse.
+            </p>
+          ) : null}
           <RecommendationGroup
+            key={`harmonise-${paletteKey}`}
             testId="match-room-harmonise"
             heading="Harmonise with your space"
             supporting="Artworks that echo the colours in your room."
             artworks={view.harmonise}
+            allArtworks={view.harmoniseAll}
             emptyTitle="No works currently match this palette"
             emptyDescription="No tagged artworks currently match the room palette."
+            expandLabel="Explore all Harmonise artworks"
+            collapseLabel="Show fewer Harmonise artworks"
           />
           <RecommendationGroup
+            key={`contrast-${paletteKey}`}
             testId="match-room-contrast"
             heading="Make a statement"
             supporting="Artworks that bring a contrasting accent to your space."
             artworks={view.contrast}
+            allArtworks={view.contrastAll}
             emptyTitle="No contrasting works for this palette"
             emptyDescription="No tagged artworks currently offer a contrasting accent for this room."
+            expandLabel="Explore all Statement Contrast artworks"
+            collapseLabel="Show fewer Statement Contrast artworks"
           />
         </>
       ) : null}
     </div>
   );
+}
+
+function canonicalKey(categories) {
+  return (Array.isArray(categories) ? categories : []).join('|');
 }

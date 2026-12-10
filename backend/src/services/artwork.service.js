@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gte, ilike, inArray, lte, notExists, or, sql } from 'drizzle-orm';
 import { db } from '../config/database.js';
 import {
   artists,
@@ -160,7 +160,7 @@ async function replaceArtworkLinks(artworkId, { categoryIds, collectionIds, artf
     });
   }
 
-  if (colourTags) {
+  if (colourTags !== undefined) {
     const unique = uniqueColourTags(colourTags);
     await db.transaction(async (tx) => {
       await tx.delete(artworkColourTags).where(eq(artworkColourTags.artworkId, artworkId));
@@ -267,6 +267,20 @@ export async function listArtworks(query, { publicOnly = true } = {}) {
 
   if (query.artistId) {
     filters.push(eq(artworks.artistId, query.artistId));
+  }
+
+  if (!publicOnly && query.colourClassification === 'classified') {
+    filters.push(exists(
+      db.select({ one: sql`1` })
+        .from(artworkColourTags)
+        .where(eq(artworkColourTags.artworkId, artworks.id)),
+    ));
+  } else if (!publicOnly && query.colourClassification === 'unclassified') {
+    filters.push(notExists(
+      db.select({ one: sql`1` })
+        .from(artworkColourTags)
+        .where(eq(artworkColourTags.artworkId, artworks.id)),
+    ));
   }
 
   const whereClause = filters.length > 0 ? and(...filters) : undefined;
@@ -478,12 +492,19 @@ export async function updateArtwork(artworkId, payload, actorUserId) {
     await db.update(artworks).set(updates).where(eq(artworks.id, artworkId));
   }
 
-  if (payload.categoryIds || payload.collectionIds || payload.artformIds || payload.colourTags) {
+  if (
+    payload.categoryIds
+    || payload.collectionIds
+    || payload.artformIds
+    || Object.prototype.hasOwnProperty.call(payload, 'colourTags')
+  ) {
     await replaceArtworkLinks(artworkId, {
       categoryIds: payload.categoryIds ?? undefined,
       collectionIds: payload.collectionIds ?? undefined,
       artformIds: payload.artformIds ?? undefined,
-      colourTags: payload.colourTags ?? undefined,
+      colourTags: Object.prototype.hasOwnProperty.call(payload, 'colourTags')
+        ? payload.colourTags
+        : undefined,
     });
   }
 

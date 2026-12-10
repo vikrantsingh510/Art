@@ -72,6 +72,16 @@ export const ARTWORK_COLOUR_LABELS = {
   noir: 'Noir',
 };
 
+export const ARTWORK_COLOUR_SWATCHES = {
+  vermilion: '#a8242f',
+  indigo: '#1f3566',
+  emerald: '#1f5a3a',
+  gold: '#c9973a',
+  earth: '#8a4a2a',
+  ivory: '#efe6d2',
+  noir: '#1d1416',
+};
+
 export const ARTWORK_COLOUR_OPTIONS = ARTWORK_COLOUR_IDS.map((id) => ({
   id,
   label: ARTWORK_COLOUR_LABELS[id],

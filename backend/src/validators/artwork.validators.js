@@ -79,6 +79,7 @@ export const artworkListQuery = paginationQuery.extend({
   minPricePaise: z.coerce.number().int().min(0).optional(),
   maxPricePaise: z.coerce.number().int().min(0).optional(),
   featured: z.enum(['true', 'false']).optional(),
+  colourClassification: z.enum(['classified', 'unclassified']).optional(),
 });
 
 export const artworkImageBody = z.object({

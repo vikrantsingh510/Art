@@ -7,6 +7,7 @@ export const MATCH_ROOM_NEUTRAL_CONTRAST_CATEGORIES = ['vermilion', 'indigo', 'e
 export const MATCH_ROOM_SATURATED_CONTRAST_CATEGORIES = ['ivory', 'gold'];
 export const MATCH_ROOM_CATALOGUE_PAGE_SIZE = 100;
 export const MATCH_ROOM_CATALOGUE_MAX_PAGES = 20;
+export const MATCH_ROOM_CATALOGUE_MAX_ITEMS = MATCH_ROOM_CATALOGUE_PAGE_SIZE * MATCH_ROOM_CATALOGUE_MAX_PAGES;
 
 export function canonicalDetectedCategories(categories) {
   const seen = new Set();
@@ -93,12 +94,19 @@ function dedupeEligibleArtworks(artworks) {
   return eligible;
 }
 
+function takeRanked(ranked, limit) {
+  if (limit == null || !Number.isFinite(limit)) {
+    return ranked.map((entry) => entry.artwork);
+  }
+  return ranked.slice(0, limit).map((entry) => entry.artwork);
+}
+
 export function recommendHarmonise(artworks, categories, { limit = MATCH_ROOM_RECOMMENDATION_LIMIT } = {}) {
   const detected = canonicalDetectedCategories(categories);
   if (detected.length === 0) {
     return [];
   }
-  return dedupeEligibleArtworks(artworks)
+  const ranked = dedupeEligibleArtworks(artworks)
     .map((entry) => ({
       ...entry,
       score: overlapCount(artworkColourTags(entry.artwork), detected),
@@ -112,9 +120,8 @@ export function recommendHarmonise(artworks, categories, { limit = MATCH_ROOM_RE
         return left.index - right.index;
       }
       return compareIds(left.artwork.id, right.artwork.id);
-    })
-    .slice(0, limit)
-    .map((entry) => entry.artwork);
+    });
+  return takeRanked(ranked, limit);
 }
 
 export function recommendContrast(
@@ -127,7 +134,7 @@ export function recommendContrast(
     return [];
   }
   const excluded = new Set(excludeIds);
-  return dedupeEligibleArtworks(artworks)
+  const ranked = dedupeEligibleArtworks(artworks)
     .filter((entry) => !excluded.has(entry.artwork.id))
     .map((entry) => ({
       ...entry,
@@ -143,17 +150,22 @@ export function recommendContrast(
         return left.index - right.index;
       }
       return compareIds(left.artwork.id, right.artwork.id);
-    })
-    .slice(0, limit)
-    .map((entry) => entry.artwork);
+    });
+  return takeRanked(ranked, limit);
 }
 
-export function recommendMatchRoomArtworks(artworks, categories) {
-  const harmonise = recommendHarmonise(artworks, categories);
-  const contrast = recommendContrast(artworks, categories, {
-    excludeIds: harmonise.map((artwork) => artwork.id),
+export function recommendMatchRoomArtworks(artworks, categories, { limit = MATCH_ROOM_RECOMMENDATION_LIMIT } = {}) {
+  const harmoniseAll = recommendHarmonise(artworks, categories, { limit: null });
+  const contrastAll = recommendContrast(artworks, categories, {
+    excludeIds: harmoniseAll.map((artwork) => artwork.id),
+    limit: null,
   });
-  return { harmonise, contrast };
+  return {
+    harmonise: harmoniseAll.slice(0, limit),
+    contrast: contrastAll.slice(0, limit),
+    harmoniseAll,
+    contrastAll,
+  };
 }
 
 export function unwrapArtworkList(payload) {
@@ -176,6 +188,7 @@ export async function loadMatchRoomCatalogue(listArtworks, { signal } = {}) {
   const seen = new Set();
   let page = 1;
   let total = null;
+  let hitPageCap = false;
 
   while (page <= MATCH_ROOM_CATALOGUE_MAX_PAGES) {
     const payload = await listArtworks(
@@ -202,21 +215,38 @@ export async function loadMatchRoomCatalogue(listArtworks, { signal } = {}) {
     if (total == null && items.length < MATCH_ROOM_CATALOGUE_PAGE_SIZE) {
       break;
     }
+    if (page === MATCH_ROOM_CATALOGUE_MAX_PAGES) {
+      hitPageCap = true;
+      break;
+    }
     page += 1;
   }
 
-  return collected;
+  const reportedTotal = total ?? collected.length;
+  return {
+    items: collected,
+    total: reportedTotal,
+    truncated: hitPageCap || collected.length < reportedTotal,
+  };
 }
 
 export function matchRoomRecommendationView({
   catalogue = [],
   catalogueError = '',
   catalogueLoading = false,
+  catalogueTruncated = false,
   categories = [],
   detectionPending = false,
 } = {}) {
   if (catalogueLoading) {
-    return { kind: 'catalogue-loading', harmonise: [], contrast: [] };
+    return {
+      kind: 'catalogue-loading',
+      harmonise: [],
+      contrast: [],
+      harmoniseAll: [],
+      contrastAll: [],
+      truncated: false,
+    };
   }
   if (catalogueError) {
     return {
@@ -224,16 +254,29 @@ export function matchRoomRecommendationView({
       message: catalogueError,
       harmonise: [],
       contrast: [],
+      harmoniseAll: [],
+      contrastAll: [],
+      truncated: false,
     };
   }
   const eligible = (Array.isArray(catalogue) ? catalogue : []).filter(isMatchRoomEligibleArtwork);
-  const { harmonise, contrast } = recommendMatchRoomArtworks(catalogue, categories);
+  const { harmonise, contrast, harmoniseAll, contrastAll } = recommendMatchRoomArtworks(catalogue, categories);
   if (eligible.length === 0) {
-    return { kind: 'unclassified', harmonise: [], contrast: [] };
+    return {
+      kind: 'unclassified',
+      harmonise: [],
+      contrast: [],
+      harmoniseAll: [],
+      contrastAll: [],
+      truncated: false,
+    };
   }
   return {
     kind: detectionPending ? 'updating' : 'ready',
     harmonise,
     contrast,
+    harmoniseAll,
+    contrastAll,
+    truncated: Boolean(catalogueTruncated),
   };
 }

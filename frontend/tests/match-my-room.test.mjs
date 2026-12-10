@@ -75,6 +75,8 @@ test('photo processing stays in the browser and recommendations keep Phase 3 con
   assert.doesNotMatch(detector, /fetch\(|FormData|supabase|localStorage|sessionStorage/);
   assert.doesNotMatch(colour, /fetch\(|FormData|supabase|localStorage|sessionStorage/);
   assert.doesNotMatch(page, /fetch\(|FormData|supabase/);
+  assert.match(read('app/globals.css'), /\.site-bottom-nav \{[\s\S]*?width: 100%;/);
+  assert.match(read('app/globals.css'), /\.match-room-page \{[\s\S]*?overflow-x: clip;/);
 
   assert.match(studio, /MatchRoomColourDetector/);
   assert.match(studio, /MatchRoomRecommendations/);
@@ -84,6 +86,9 @@ test('photo processing stays in the browser and recommendations keep Phase 3 con
   assert.match(recs, /match-room-catalogue-loading/);
   assert.match(recs, /match-room-catalogue-error/);
   assert.match(recs, /Matching artworks will appear as the collection is classified/);
+  assert.match(recs, /Explore all Harmonise artworks/);
+  assert.match(recs, /Explore all Statement Contrast artworks/);
+  assert.match(detector, /JPEG, PNG, WebP or GIF/);
   assert.match(card, /\/artwork\/\$\{artwork\.id\}/);
   assert.match(card, /formatInrFromPaise/);
 });

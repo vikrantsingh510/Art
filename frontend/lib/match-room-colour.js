@@ -1,4 +1,4 @@
-import { ARTWORK_COLOUR_IDS, ARTWORK_COLOUR_LABELS } from './artwork-classification.js';
+import { ARTWORK_COLOUR_IDS, ARTWORK_COLOUR_LABELS, ARTWORK_COLOUR_SWATCHES } from './artwork-classification.js';
 
 /**
  * Prototype REF centroids from design-reference/art-nzuri/index.html
@@ -15,15 +15,7 @@ export const MATCH_ROOM_REF = {
   noir: [29, 20, 22],
 };
 
-export const MATCH_ROOM_CATEGORY_SWATCHES = {
-  vermilion: '#a8242f',
-  indigo: '#1f3566',
-  emerald: '#1f5a3a',
-  gold: '#c9973a',
-  earth: '#8a4a2a',
-  ivory: '#efe6d2',
-  noir: '#1d1416',
-};
+export const MATCH_ROOM_CATEGORY_SWATCHES = ARTWORK_COLOUR_SWATCHES;
 
 export const MATCH_ROOM_DEFAULT_HEX = '#d9cbb8';
 export const MATCH_ROOM_SAMPLE_SIZE = 64;
