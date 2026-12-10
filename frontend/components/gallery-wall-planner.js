@@ -24,6 +24,7 @@ import {
   PLANNER_PERSON_HEIGHT_CM,
   addPlannerArtworksToCart,
   arrangePlannerWall,
+  arrangePlannerWallDetailed,
   buildPlannerItems,
   cmToPx,
   constrainPlannerPlacement,
@@ -130,7 +131,15 @@ export function GalleryWallPlanner({ artworks = [] }) {
   const sceneHeightPx = cmToPx(PLANNER_WALL_HEIGHT_CM, scale);
   const darkWall = PLANNER_DARK_WALLS.has(state.wc);
   const totalPaise = plannerPriceTotalPaise(selectedWorks);
-  const info = plannerArrangementCopy(state.placements, state.wall);
+  const layoutFit = useMemo(() => {
+    const items = buildPlannerItems(state.ids, catalogue);
+    return arrangePlannerWallDetailed(items, {
+      layout: state.layout,
+      gap: state.gap,
+      wallWidthCm: state.wall,
+    }).fit;
+  }, [catalogue, state.gap, state.ids, state.layout, state.wall]);
+  const info = plannerArrangementCopy(state.placements, state.wall, PLANNER_WALL_HEIGHT_CM, layoutFit);
 
   useLayoutEffect(() => {
     const restored = hydratePlannerState(readPlannerState(window.localStorage), artworks);
@@ -247,12 +256,23 @@ export function GalleryWallPlanner({ artworks = [] }) {
   function onPreset(preset) {
     const resolved = resolvePlannerPreset(preset, catalogue);
     applyLayout(resolved.ids, resolved.layout);
+    const items = buildPlannerItems(resolved.ids, catalogue);
+    const { fit } = arrangePlannerWallDetailed(items, {
+      layout: resolved.layout,
+      gap: state.gap,
+      wallWidthCm: state.wall,
+    });
+    const notes = [];
     if (resolved.limited) {
-      const note = `${preset.label} needs ${resolved.requested} catalogued works; ${resolved.found} published original${resolved.found === 1 ? '' : 's'} with dimensions ${resolved.found === 1 ? 'is' : 'are'} on view.`;
-      setPresetNote(note);
+      notes.push(`${preset.label} needs ${resolved.requested} catalogued works; ${resolved.found} published original${resolved.found === 1 ? '' : 's'} with dimensions ${resolved.found === 1 ? 'is' : 'are'} on view.`);
+    }
+    if (fit.tooTall || fit.tooWide) {
+      notes.push('This set cannot sit above the sofa at true scale. Frames stay in the wall above the furniture — try fewer or smaller works, or a wider wall.');
+    }
+    const note = notes.join(' ');
+    setPresetNote(note);
+    if (note) {
       showToast({ type: 'warning', message: note });
-    } else {
-      setPresetNote('');
     }
   }
 

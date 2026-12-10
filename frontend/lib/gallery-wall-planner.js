@@ -14,7 +14,11 @@ export const PLANNER_PERSON_HEIGHT_CM = 170;
 export const PLANNER_FRAME_ALLOWANCE_CM = 6;
 export const PLANNER_MIN_HANGING_CM = 15;
 export const PLANNER_DEFAULT_CENTER_CM = 150;
-export const PLANNER_SOFA_CLEARANCE_CM = 110;
+export const PLANNER_CEILING_MARGIN_CM = 6;
+export const PLANNER_SOFA_SAFETY_CM = 12;
+export const PLANNER_SOFA_CLEARANCE_CM = PLANNER_BASEBOARD_CM
+  + PLANNER_SOFA_HEIGHT_CM
+  + PLANNER_SOFA_SAFETY_CM;
 
 export const PLANNER_WALL_WIDTH = { min: 200, max: 800, step: 10, default: 380 };
 export const PLANNER_GAP = { min: 3, max: 25, step: 1, default: 8 };
@@ -162,6 +166,46 @@ export function resolvePlannerPreset(preset, artworks) {
   };
 }
 
+export function sofaClearanceTopCm(wallHeightCm = PLANNER_WALL_HEIGHT_CM) {
+  return wallHeightCm - PLANNER_BASEBOARD_CM - PLANNER_SOFA_HEIGHT_CM;
+}
+
+export function plannerUsableRegion(wallWidthCm, wallHeightCm = PLANNER_WALL_HEIGHT_CM) {
+  const sofaTop = sofaClearanceTopCm(wallHeightCm);
+  const top = PLANNER_CEILING_MARGIN_CM;
+  const bottom = sofaTop - PLANNER_SOFA_SAFETY_CM;
+  const width = Math.max(0, Number(wallWidthCm) || 0);
+  return {
+    left: 0,
+    top,
+    right: width,
+    bottom,
+    width,
+    height: Math.max(0, bottom - top),
+    sofaTop,
+  };
+}
+
+function localBounds(placed) {
+  if (!placed.length) {
+    return {
+      minX: 0, maxX: 0, minY: 0, maxY: 0, width: 0, height: 0,
+    };
+  }
+  const minX = Math.min(...placed.map((item) => item.x));
+  const maxX = Math.max(...placed.map((item) => item.x + item.w));
+  const minY = Math.min(...placed.map((item) => item.y));
+  const maxY = Math.max(...placed.map((item) => item.y + item.h));
+  return {
+    minX,
+    maxX,
+    minY,
+    maxY,
+    width: maxX - minX,
+    height: maxY - minY,
+  };
+}
+
 function layoutRow(items, gap) {
   const total = items.reduce((sum, item) => sum + item.w, 0) + gap * Math.max(0, items.length - 1);
   let x = -total / 2;
@@ -172,13 +216,21 @@ function layoutRow(items, gap) {
   });
 }
 
-function layoutGrid(items, gap) {
-  const columns = Math.ceil(Math.sqrt(items.length));
-  const rows = Math.ceil(items.length / columns);
+function layoutGrid(items, gap, usable) {
   const cellW = Math.max(...items.map((item) => item.w));
   const cellH = Math.max(...items.map((item) => item.h));
+  const usableHeight = usable?.height ?? Infinity;
+  let columns = Math.min(items.length, Math.max(1, Math.ceil(Math.sqrt(items.length))));
+  const heightFor = (cols) => {
+    const rows = Math.ceil(items.length / cols);
+    return rows * cellH + Math.max(0, rows - 1) * gap;
+  };
+  while (columns < items.length && heightFor(columns) > usableHeight) {
+    columns += 1;
+  }
+  const rows = Math.ceil(items.length / columns);
   const totalW = columns * cellW + (columns - 1) * gap;
-  const totalH = rows * cellH + (rows - 1) * gap;
+  const totalH = rows * cellH + Math.max(0, rows - 1) * gap;
   return items.map((item, index) => {
     const cx = -totalW / 2 + (index % columns) * (cellW + gap) + cellW / 2;
     const cy = -totalH / 2 + Math.floor(index / columns) * (cellH + gap) + cellH / 2;
@@ -186,19 +238,34 @@ function layoutGrid(items, gap) {
   });
 }
 
-function layoutSalon(items, gap) {
+function columnHeight(column, gap) {
+  return column.reduce((sum, item) => sum + item.h, 0) + gap * Math.max(0, column.length - 1);
+}
+
+function layoutSalon(items, gap, usable) {
   const [main, ...rest] = items;
   const out = [{ ...main, x: -main.w / 2, y: -main.h / 2 }];
   let left = -main.w / 2;
   let right = main.w / 2;
-  let columnIndex = 0;
-  for (let index = 0; index < rest.length; index += 2) {
-    const column = rest.slice(index, index + 2);
+  const usableHeight = usable?.height ?? Infinity;
+  const columns = [];
+  for (let index = 0; index < rest.length;) {
+    const first = rest[index];
+    const second = rest[index + 1];
+    if (second && columnHeight([first, second], gap) <= usableHeight) {
+      columns.push([first, second]);
+      index += 2;
+    } else {
+      columns.push([first]);
+      index += 1;
+    }
+  }
+  columns.forEach((column, columnIndex) => {
     const columnW = Math.max(...column.map((item) => item.w));
-    const columnH = column.reduce((sum, item) => sum + item.h, 0) + gap * (column.length - 1);
+    const stackH = columnHeight(column, gap);
     const placeRight = columnIndex % 2 === 0;
     const x0 = placeRight ? right + gap : left - gap - columnW;
-    let y = -columnH / 2;
+    let y = -stackH / 2;
     column.forEach((item) => {
       out.push({ ...item, x: x0 + (columnW - item.w) / 2, y });
       y += item.h + gap;
@@ -208,58 +275,117 @@ function layoutSalon(items, gap) {
     } else {
       left = x0;
     }
-    columnIndex += 1;
-  }
+  });
   return out;
 }
 
-export function layoutPlannerItems(items, layout, gap) {
+export function layoutPlannerItems(items, layout, gap, options = {}) {
   if (!items.length) {
     return [];
   }
+  const usable = options.usable || plannerUsableRegion(
+    options.wallWidthCm || PLANNER_WALL_WIDTH.default,
+    options.wallHeightCm || PLANNER_WALL_HEIGHT_CM,
+  );
   if (layout === 'grid') {
-    return layoutGrid(items, gap);
+    return layoutGrid(items, gap, usable);
   }
   if (layout === 'salon') {
-    return layoutSalon(items, gap);
+    return layoutSalon(items, gap, usable);
   }
   return layoutRow(items, gap);
 }
 
-export function plannerVerticalCenterCm(placed, wallHeightCm = PLANNER_WALL_HEIGHT_CM) {
+export function plannerVerticalCenterCm(placed, wallHeightCm = PLANNER_WALL_HEIGHT_CM, wallWidthCm = PLANNER_WALL_WIDTH.default) {
   if (!placed.length) {
     return PLANNER_DEFAULT_CENTER_CM;
   }
-  const minY = Math.min(...placed.map((item) => item.y));
-  const maxY = Math.max(...placed.map((item) => item.y + item.h));
+  const region = plannerUsableRegion(wallWidthCm, wallHeightCm);
+  const bounds = localBounds(placed);
   let center = PLANNER_DEFAULT_CENTER_CM;
-  if (center - maxY < PLANNER_SOFA_CLEARANCE_CM) {
-    center = PLANNER_SOFA_CLEARANCE_CM + maxY;
+  let bottomFromWall = wallHeightCm - center + bounds.maxY;
+  if (bottomFromWall > region.bottom) {
+    center += bottomFromWall - region.bottom;
+    bottomFromWall = region.bottom;
   }
-  if (center - minY > wallHeightCm - 6) {
-    center = wallHeightCm - 6 + minY;
+  const topFromWall = wallHeightCm - center + bounds.minY;
+  if (topFromWall < region.top) {
+    const lowered = center - (region.top - topFromWall);
+    const bottomIfLowered = wallHeightCm - lowered + bounds.maxY;
+    if (bottomIfLowered <= region.bottom + 0.001) {
+      center = lowered;
+    }
   }
   return center;
 }
 
 export function toWallPlacements(centered, wallWidthCm, wallHeightCm = PLANNER_WALL_HEIGHT_CM) {
-  const center = plannerVerticalCenterCm(centered, wallHeightCm);
-  return centered.map((item) => ({
+  const center = plannerVerticalCenterCm(centered, wallHeightCm, wallWidthCm);
+  return centered.map((item) => constrainPlannerPlacement({
     id: item.id,
     x: wallWidthCm / 2 + item.x,
     y: wallHeightCm - center + item.y,
     w: item.w,
     h: item.h,
     manual: false,
-  }));
+  }, { wallWidthCm, wallHeightCm }));
 }
 
-export function arrangePlannerWall(items, { layout, gap, wallWidthCm, wallHeightCm = PLANNER_WALL_HEIGHT_CM }) {
-  return toWallPlacements(layoutPlannerItems(items, layout, gap), wallWidthCm, wallHeightCm);
+function compactLayout(items, layout, gap, usable, wallWidthCm, wallHeightCm) {
+  let usedGap = gap;
+  let centered = layoutPlannerItems(items, layout, usedGap, { usable, wallWidthCm, wallHeightCm });
+  while (
+    usedGap > PLANNER_GAP.min
+    && localBounds(centered).height > usable.height + 0.001
+  ) {
+    usedGap -= 1;
+    centered = layoutPlannerItems(items, layout, usedGap, { usable, wallWidthCm, wallHeightCm });
+  }
+  return { centered, usedGap };
 }
 
-export function sofaClearanceTopCm(wallHeightCm = PLANNER_WALL_HEIGHT_CM) {
-  return wallHeightCm - PLANNER_BASEBOARD_CM - PLANNER_SOFA_HEIGHT_CM;
+export function arrangePlannerWallDetailed(items, {
+  layout,
+  gap,
+  wallWidthCm,
+  wallHeightCm = PLANNER_WALL_HEIGHT_CM,
+} = {}) {
+  const region = plannerUsableRegion(wallWidthCm, wallHeightCm);
+  if (!items.length) {
+    return {
+      placements: [],
+      usedGap: gap,
+      fit: {
+        fits: true,
+        tooTall: false,
+        tooWide: false,
+        usedGap: gap,
+        sofaClearanceCm: null,
+      },
+    };
+  }
+  const compact = compactLayout(items, layout, gap, region, wallWidthCm, wallHeightCm);
+  const bounds = localBounds(compact.centered);
+  const tooTall = bounds.height > region.height + 0.05;
+  const tooWide = bounds.width > region.width + 0.05;
+  const placements = toWallPlacements(compact.centered, wallWidthCm, wallHeightCm);
+  const wallBounds = arrangementBounds(placements);
+  const sofaClearanceCm = wallBounds ? region.sofaTop - wallBounds.maxY : null;
+  return {
+    placements,
+    usedGap: compact.usedGap,
+    fit: {
+      fits: !tooTall && !tooWide,
+      tooTall,
+      tooWide,
+      usedGap: compact.usedGap,
+      sofaClearanceCm,
+    },
+  };
+}
+
+export function arrangePlannerWall(items, options) {
+  return arrangePlannerWallDetailed(items, options).placements;
 }
 
 export function constrainPlannerPlacement(placement, {
@@ -267,22 +393,21 @@ export function constrainPlannerPlacement(placement, {
   wallHeightCm = PLANNER_WALL_HEIGHT_CM,
   keepAboveSofa = true,
 } = {}) {
+  const region = plannerUsableRegion(wallWidthCm, wallHeightCm);
   const width = Math.max(PLANNER_MIN_HANGING_CM, Number(placement.w) || PLANNER_MIN_HANGING_CM);
   const height = Math.max(PLANNER_MIN_HANGING_CM, Number(placement.h) || PLANNER_MIN_HANGING_CM);
-  const maxW = Math.max(PLANNER_MIN_HANGING_CM, wallWidthCm);
-  const sofaTop = sofaClearanceTopCm(wallHeightCm);
-  const maxH = Math.max(
-    PLANNER_MIN_HANGING_CM,
-    keepAboveSofa ? sofaTop : wallHeightCm,
-  );
+  const maxW = Math.max(PLANNER_MIN_HANGING_CM, region.width);
+  const usableBottom = keepAboveSofa ? region.bottom : wallHeightCm;
+  const minY = keepAboveSofa ? region.top : 0;
+  const maxH = Math.max(PLANNER_MIN_HANGING_CM, usableBottom - minY);
   const w = Math.min(width, maxW);
   const h = Math.min(height, maxH);
-  const maxX = Math.max(0, wallWidthCm - w);
-  const maxY = Math.max(0, (keepAboveSofa ? sofaTop : wallHeightCm) - h);
+  const maxX = Math.max(0, region.width - w);
+  const maxY = Math.max(minY, usableBottom - h);
   return {
     id: placement.id,
     x: clampNumber(placement.x, 0, maxX, 0),
-    y: clampNumber(placement.y, 0, maxY, 0),
+    y: clampNumber(placement.y, minY, maxY, minY),
     w,
     h,
     manual: Boolean(placement.manual),
@@ -303,6 +428,7 @@ export function resizePlannerPlacement(placement, nextWidth, {
   wallHeightCm = PLANNER_WALL_HEIGHT_CM,
   aspect,
 } = {}) {
+  const region = plannerUsableRegion(wallWidthCm, wallHeightCm);
   const ratio = aspect || (placement.w / placement.h);
   const safeRatio = ratio > 0 ? ratio : 1;
   let width = Number(nextWidth);
@@ -310,9 +436,10 @@ export function resizePlannerPlacement(placement, nextWidth, {
     width = placement.w;
   }
   let height = width / safeRatio;
-  const sofaTop = sofaClearanceTopCm(wallHeightCm);
-  const maxW = Math.max(PLANNER_MIN_HANGING_CM, wallWidthCm - Math.max(0, placement.x));
-  const maxH = Math.max(PLANNER_MIN_HANGING_CM, sofaTop - Math.max(0, placement.y));
+  const originX = Math.max(region.left, Number(placement.x) || 0);
+  const originY = Math.max(region.top, Number(placement.y) || 0);
+  const maxW = Math.max(PLANNER_MIN_HANGING_CM, region.right - originX);
+  const maxH = Math.max(PLANNER_MIN_HANGING_CM, region.bottom - originY);
   if (width > maxW) {
     width = maxW;
     height = width / safeRatio;
@@ -331,6 +458,8 @@ export function resizePlannerPlacement(placement, nextWidth, {
   }
   return constrainPlannerPlacement({
     ...placement,
+    x: originX,
+    y: originY,
     w: width,
     h: height,
     manual: true,
@@ -385,18 +514,52 @@ export function arrangementBounds(placements) {
   };
 }
 
-export function plannerArrangementCopy(placements, wallWidthCm, wallHeightCm = PLANNER_WALL_HEIGHT_CM) {
+export function plannerFramesOverlap(placements, minGap = 0) {
+  for (let i = 0; i < placements.length; i += 1) {
+    for (let j = i + 1; j < placements.length; j += 1) {
+      const a = placements[i];
+      const b = placements[j];
+      const separate = a.x + a.w + minGap <= b.x
+        || b.x + b.w + minGap <= a.x
+        || a.y + a.h + minGap <= b.y
+        || b.y + b.h + minGap <= a.y;
+      if (!separate) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+export function placementsRespectUsableRegion(placements, wallWidthCm, wallHeightCm = PLANNER_WALL_HEIGHT_CM) {
+  const region = plannerUsableRegion(wallWidthCm, wallHeightCm);
+  return placements.every((item) => (
+    item.x >= region.left - 0.05
+    && item.y >= region.top - 0.05
+    && item.x + item.w <= region.right + 0.05
+    && item.y + item.h <= region.bottom + 0.05
+  ));
+}
+
+export function plannerArrangementCopy(placements, wallWidthCm, wallHeightCm = PLANNER_WALL_HEIGHT_CM, fit = null) {
   if (!placements.length) {
     return 'Add works to start your gallery wall.';
   }
   const bounds = arrangementBounds(placements);
+  const region = plannerUsableRegion(wallWidthCm, wallHeightCm);
   const centerFromFloor = wallHeightCm - (bounds.minY + bounds.maxY) / 2;
-  const bottomFromFloor = wallHeightCm - bounds.maxY;
+  const sofaClearanceCm = region.sofaTop - bounds.maxY;
   let copy = `Arrangement ${(bounds.widthCm / 100).toFixed(2)} m wide × ${(bounds.heightCm / 100).toFixed(2)} m high, centred ${Math.round(centerFromFloor)} cm above the floor. `;
-  if (bottomFromFloor < 100) {
-    copy += 'The works come down close to the sofa: try fewer or smaller pieces, or a row. ';
+  if (sofaClearanceCm < PLANNER_SOFA_SAFETY_CM - 0.05) {
+    copy += 'This hang overlaps the sofa and is not a usable layout. Choose fewer or smaller works so every frame stays above the furniture. ';
+    return copy.trim();
   }
-  if (bounds.widthCm > wallWidthCm * 0.85) {
+  if (fit?.tooTall) {
+    copy += 'This arrangement is too tall to sit above the sofa at true scale. Frames have been kept in the wall above the furniture — try fewer or smaller works, or a single row. ';
+  } else if (sofaClearanceCm < PLANNER_SOFA_SAFETY_CM + 8) {
+    copy += 'The works sit close to the sofa: try fewer or smaller pieces, or a row. ';
+  }
+  if (fit?.tooWide || bounds.widthCm > wallWidthCm * 0.85) {
     copy += 'This is wide for the wall: try a grid, fewer works or a wider wall.';
   } else if (bounds.widthCm < 150) {
     copy += 'Tip: above a 2.2 m sofa, a wall of about 1.5 m wide feels balanced — add a work or two.';

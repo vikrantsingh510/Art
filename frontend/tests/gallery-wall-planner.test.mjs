@@ -8,12 +8,15 @@ import {
   PLANNER_GAP,
   PLANNER_PRESETS,
   PLANNER_ROUTE,
+  PLANNER_SOFA_HEIGHT_CM,
+  PLANNER_SOFA_SAFETY_CM,
   PLANNER_STORAGE_KEY,
   PLANNER_WALL_COLOURS,
   PLANNER_WALL_HEIGHT_CM,
   PLANNER_WALL_WIDTH,
   addPlannerArtworksToCart,
   arrangePlannerWall,
+  arrangePlannerWallDetailed,
   constrainPlannerPlacement,
   createPlannerState,
   hydratePlannerState,
@@ -23,13 +26,17 @@ import {
   plannerArrangementCopy,
   plannerCartFeedback,
   plannerContainScale,
+  plannerFramesOverlap,
   plannerHangingSizeCm,
   plannerPriceTotalPaise,
+  plannerUsableRegion,
+  placementsRespectUsableRegion,
   pxToCm,
   readPlannerState,
   relayoutPlanner,
   resizePlannerPlacement,
   resolvePlannerPreset,
+  sofaClearanceTopCm,
   writePlannerState,
 } from '../lib/gallery-wall-planner.js';
 
@@ -152,9 +159,11 @@ test('drag keeps centimetre coordinates and stays on the wall', () => {
   assert.equal(moved.w, 46);
 
   const clamped = constrainPlannerPlacement({ id: 'a', x: -40, y: 400, w: 46, h: 56 }, { wallWidthCm: 380 });
+  const region = plannerUsableRegion(380);
   assert.equal(clamped.x, 0);
   assert.ok(clamped.y + clamped.h <= PLANNER_WALL_HEIGHT_CM);
-  assert.ok(clamped.y + clamped.h <= 290 - 8 - 85 + 0.01);
+  assert.ok(clamped.y + clamped.h <= region.bottom + 0.01);
+  assert.ok(clamped.y + clamped.h <= sofaClearanceTopCm() - PLANNER_SOFA_SAFETY_CM + 0.01);
 
   const scale = 2;
   assert.equal(pxToCm(40, scale), 20);
@@ -262,6 +271,199 @@ test('add to bag uses existing cart adds and reports partial failure', async () 
   assert.equal(plannerCartFeedback(guest).message.includes('Sign in'), true);
 });
 
+function hangingItem(id, widthCm, heightCm) {
+  return {
+    id,
+    w: widthCm + PLANNER_FRAME_ALLOWANCE_CM,
+    h: heightCm + PLANNER_FRAME_ALLOWANCE_CM,
+  };
+}
+
+const largeTrio = [
+  hangingItem('riverside', 91.44, 60.96),
+  hangingItem('lotus', 90, 120),
+  hangingItem('innocence', 90, 120),
+];
+
+const portrait = hangingItem('portrait', 50, 80);
+const landscape = hangingItem('landscape', 90, 40);
+const square = hangingItem('square', 40, 40);
+
+function assertAboveSofa(placements, wallWidthCm, wallHeightCm = PLANNER_WALL_HEIGHT_CM) {
+  const region = plannerUsableRegion(wallWidthCm, wallHeightCm);
+  assert.equal(placementsRespectUsableRegion(placements, wallWidthCm, wallHeightCm), true);
+  assert.ok(placements.every((item) => item.y + item.h <= region.bottom + 0.05));
+  assert.ok(placements.every((item) => item.y + item.h <= region.sofaTop - PLANNER_SOFA_SAFETY_CM + 0.05));
+  assert.ok(placements.every((item) => item.x >= -0.05 && item.x + item.w <= wallWidthCm + 0.05));
+}
+
+test('usable wall region sits above the sofa with a consistent safety gap', () => {
+  const region = plannerUsableRegion(380);
+  assert.equal(region.sofaTop, PLANNER_WALL_HEIGHT_CM - 8 - PLANNER_SOFA_HEIGHT_CM);
+  assert.equal(region.bottom, region.sofaTop - PLANNER_SOFA_SAFETY_CM);
+  assert.equal(region.top, 6);
+  assert.equal(region.height, region.bottom - region.top);
+  assert.ok(PLANNER_SOFA_SAFETY_CM >= 10 && PLANNER_SOFA_SAFETY_CM <= 15);
+  assert.ok(region.bottom < region.sofaTop);
+});
+
+test('row layout keeps the tallest frame above the sofa', () => {
+  const wall = arrangePlannerWall(largeTrio, { layout: 'row', gap: 8, wallWidthCm: 380 });
+  assert.equal(wall.length, 3);
+  assertAboveSofa(wall, 380);
+  const bottoms = wall.map((item) => item.y + item.h);
+  const tallestBottom = Math.max(...bottoms);
+  const region = plannerUsableRegion(380);
+  assert.ok(tallestBottom <= region.bottom + 0.05);
+  assert.ok(region.sofaTop - tallestBottom >= PLANNER_SOFA_SAFETY_CM - 0.05);
+  const centeredXs = wall.map((item) => item.x + item.w / 2);
+  const mid = (Math.min(...wall.map((item) => item.x)) + Math.max(...wall.map((item) => item.x + item.w))) / 2;
+  assert.ok(Math.abs(mid - 190) < 1);
+  assert.ok(centeredXs[0] < centeredXs[1]);
+});
+
+test('grid layout calculates rows inside the usable wall area', () => {
+  const four = [...largeTrio, hangingItem('fourth', 90, 120)];
+  const wall = arrangePlannerWall(four, { layout: 'grid', gap: 8, wallWidthCm: 380 });
+  assert.equal(wall.length, 4);
+  assertAboveSofa(wall, 380);
+  const region = plannerUsableRegion(380);
+  const height = Math.max(...wall.map((item) => item.y + item.h)) - Math.min(...wall.map((item) => item.y));
+  assert.ok(height <= region.height + 0.05);
+  const centersY = wall.map((item) => item.y + item.h / 2);
+  const centerSpan = Math.max(...centersY) - Math.min(...centersY);
+  assert.ok(centerSpan < 1, 'grid that cannot stack must collapse to one row above the sofa');
+});
+
+test('salon hang keeps every frame above the sofa', () => {
+  const five = [
+    hangingItem('main', 70, 90),
+    hangingItem('a', 40, 50),
+    hangingItem('b', 40, 55),
+    hangingItem('c', 35, 45),
+    hangingItem('d', 38, 48),
+  ];
+  const wall = arrangePlannerWall(five, { layout: 'salon', gap: 8, wallWidthCm: 380 });
+  assert.equal(wall.length, 5);
+  assertAboveSofa(wall, 380);
+  assert.equal(plannerFramesOverlap(wall), false);
+  const main = wall.find((item) => item.id === 'main');
+  assert.ok(Math.abs((main.x + main.w / 2) - 190) < 8);
+});
+
+test('all four presets stay in the usable region above the sofa', () => {
+  const catalogue = [
+    artwork('tanjore-gold', { width: 50, height: 70, medium: 'Tanjore gold gilded' }),
+    artwork('miniature-gold', { width: 30, height: 40, medium: 'gold miniature' }),
+    artwork('tanjore-panel', { width: 45, height: 60, medium: 'tanjore' }),
+    artwork('gond-forest', { width: 90, height: 120, medium: 'Gond forest' }),
+    artwork('warli-village', { width: 60, height: 80, medium: 'Warli' }),
+    artwork('madhubani-fish', { width: 70, height: 90, medium: 'Madhubani mithila' }),
+    artwork('kalighat-cat', { width: 50, height: 70, medium: 'Kalighat' }),
+    artwork('madhubani-2', { width: 55, height: 75, medium: 'Madhubani' }),
+    artwork('lippan-a', { width: 40, height: 40, medium: 'Lippan mirror' }),
+    artwork('lippan-b', { width: 42, height: 42, medium: 'mirror clay' }),
+  ];
+  for (const preset of PLANNER_PRESETS) {
+    const resolved = resolvePlannerPreset(preset, catalogue);
+    const items = resolved.ids.map((id) => {
+      const work = catalogue.find((entry) => entry.id === id);
+      const size = plannerHangingSizeCm(work);
+      return { id, w: size.widthCm, h: size.heightCm };
+    });
+    const detailed = arrangePlannerWallDetailed(items, {
+      layout: resolved.layout,
+      gap: 8,
+      wallWidthCm: 380,
+    });
+    assert.equal(detailed.placements.length, resolved.found);
+    assertAboveSofa(detailed.placements, 380);
+    assert.ok(detailed.fit.sofaClearanceCm >= PLANNER_SOFA_SAFETY_CM - 0.05);
+    const copy = plannerArrangementCopy(detailed.placements, 380, PLANNER_WALL_HEIGHT_CM, detailed.fit);
+    assert.equal(copy.includes('overlaps the sofa'), false);
+  }
+});
+
+test('dragging toward the sofa and wall edges stays in centimetres inside the usable region', () => {
+  const region = plannerUsableRegion(380);
+  const placement = { id: 'lotus', x: 100, y: 40, w: 96, h: 126, manual: false };
+  const towardSofa = movePlannerPlacement(placement, 0, 400, { wallWidthCm: 380 });
+  assert.equal(towardSofa.manual, true);
+  assert.equal(towardSofa.w, 96);
+  assert.equal(towardSofa.h, 126);
+  assert.ok(towardSofa.y + towardSofa.h <= region.bottom + 0.05);
+  assert.ok(towardSofa.y + towardSofa.h <= region.sofaTop - PLANNER_SOFA_SAFETY_CM + 0.05);
+
+  const left = movePlannerPlacement(placement, -500, 0, { wallWidthCm: 380 });
+  assert.equal(left.x, 0);
+  const right = movePlannerPlacement(placement, 500, 0, { wallWidthCm: 380 });
+  assert.ok(right.x + right.w <= 380 + 0.05);
+  const up = movePlannerPlacement(placement, 0, -500, { wallWidthCm: 380 });
+  assert.ok(up.y >= region.top - 0.05);
+});
+
+test('resizing near the sofa preserves aspect and never enters the clearance', () => {
+  const region = plannerUsableRegion(380);
+  const hanging = plannerHangingSizeCm(artwork('a', { width: 40, height: 50 }));
+  const nearSofa = {
+    id: 'a',
+    x: 20,
+    y: region.bottom - hanging.heightCm - 4,
+    w: hanging.widthCm,
+    h: hanging.heightCm,
+    manual: true,
+  };
+  const grown = resizePlannerPlacement(nearSofa, hanging.widthCm * 4, {
+    wallWidthCm: 380,
+    aspect: hanging.hangingAspect,
+  });
+  assert.equal(Number((grown.w / grown.h).toFixed(6)), Number(hanging.hangingAspect.toFixed(6)));
+  assert.ok(grown.y + grown.h <= region.bottom + 0.05);
+  assert.ok(grown.h <= region.bottom - nearSofa.y + 0.05);
+
+  const huge = resizePlannerPlacement({
+    id: 'b', x: 10, y: region.top, w: 96, h: 126, manual: true,
+  }, 900, { wallWidthCm: 380, aspect: 96 / 126 });
+  assert.ok(huge.w <= 380);
+  assert.ok(huge.y + huge.h <= region.bottom + 0.05);
+});
+
+test('layouts stay above the sofa on narrow and wide walls and mixed aspect ratios', () => {
+  const mixed = [portrait, landscape, square, hangingItem('tall', 40, 140)];
+  for (const wallWidthCm of [200, 380, 800]) {
+    for (const layout of ['row', 'grid', 'salon']) {
+      const wall = arrangePlannerWall(mixed, { layout, gap: 8, wallWidthCm });
+      assertAboveSofa(wall, wallWidthCm);
+    }
+  }
+});
+
+test('impossible hangs stay off the sofa and do not claim success', () => {
+  const giants = [
+    hangingItem('g1', 160, 180),
+    hangingItem('g2', 160, 180),
+    hangingItem('g3', 160, 180),
+    hangingItem('g4', 160, 180),
+    hangingItem('g5', 160, 180),
+  ];
+  const detailed = arrangePlannerWallDetailed(giants, {
+    layout: 'salon',
+    gap: 8,
+    wallWidthCm: 200,
+  });
+  assertAboveSofa(detailed.placements, 200);
+  assert.equal(detailed.fit.fits, false);
+  const copy = plannerArrangementCopy(
+    detailed.placements,
+    200,
+    PLANNER_WALL_HEIGHT_CM,
+    detailed.fit,
+  );
+  assert.match(copy, /too tall|fewer or smaller|wider wall/i);
+  assert.equal(copy.includes('sits well'), false);
+  assert.equal(copy.includes('overlaps the sofa'), false);
+});
+
 test('planner UI uses pointer events, live catalogue, and production cart', () => {
   const component = read('components/gallery-wall-planner.js');
   const page = read('app/(gallery)/planner/page.js');
@@ -278,6 +480,7 @@ test('planner UI uses pointer events, live catalogue, and production cart', () =
   assert.match(component, /requireSession/);
   assert.match(component, /localStorage/);
   assert.match(component, /plannerArrangementCopy/);
+  assert.match(component, /arrangePlannerWallDetailed/);
   assert.match(component, /className="planner-info"/);
   assert.doesNotMatch(component, /tanjore-1|pichwai-1|#planner/);
   assert.match(page, /listArtworks/);
