@@ -1194,8 +1194,9 @@ html.nz-dark .site-theme-toggle .moon {
 }
 
 .hero-frame {
+  --hero-min-height: max(36rem, 92vh);
   position: relative;
-  min-height: min(78vh, 43.75rem);
+  min-height: var(--hero-min-height);
   background: var(--color-plum);
   color: #f5ede6;
 }
@@ -1235,13 +1236,16 @@ html.nz-dark .site-theme-toggle .moon {
   z-index: 2;
   display: flex;
   align-items: center;
-  min-height: min(78vh, 43.75rem);
-  padding-top: clamp(2.25rem, 5vw, 4.5rem);
-  padding-bottom: clamp(2.25rem, 5vw, 4.5rem);
+  min-height: var(--hero-min-height);
+  padding-top: clamp(8.5rem, 12vw, 10rem);
+  padding-bottom: clamp(5.5rem, 8vw, 7rem);
+  box-sizing: border-box;
 }
 
 .hero-copy {
-  max-width: 40rem;
+  max-width: 42rem;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
 }
 
 .hero-kick {
@@ -1257,11 +1261,12 @@ html.nz-dark .site-theme-toggle .moon {
 .hero-copy h1 {
   margin: 6px 0 16px;
   color: #fff;
-  font-size: clamp(34px, 5vw, 56px);
+  font-size: clamp(28px, 4.8vw, 56px);
   font-weight: 600;
-  line-height: 1.08;
+  line-height: 1.12;
   letter-spacing: -0.02em;
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 .hero-lede {
@@ -1270,6 +1275,7 @@ html.nz-dark .site-theme-toggle .moon {
   color: #e3d6dc;
   font-size: 17px;
   line-height: 1.55;
+  overflow-wrap: break-word;
 }
 
 .hero-actions {
@@ -1304,7 +1310,7 @@ html.nz-dark .site-theme-toggle .moon {
 
 .hero-slides {
   position: relative;
-  min-height: min(78vh, 43.75rem);
+  min-height: var(--hero-min-height);
 }
 
 .hero-slide {
@@ -1376,6 +1382,7 @@ html.nz-dark .site-theme-toggle .moon {
 }
 
 .hero-admin-preview {
+  --hero-min-height: 20rem;
   min-height: 20rem;
 }
 
@@ -1401,15 +1408,20 @@ html.nz-dark .site-theme-toggle .moon {
 }
 
 @media (max-width: 767.98px) {
+  .hero-frame {
+    --hero-min-height: max(34rem, 88vh);
+  }
+
   .hero-frame,
   .hero-slides,
   .hero-copy-shell {
-    min-height: min(72vh, 38rem);
+    min-height: var(--hero-min-height);
   }
 
   .hero-copy-shell {
     align-items: flex-end;
-    padding-bottom: 5.5rem;
+    padding-top: 8rem;
+    padding-bottom: 6.75rem;
   }
 
   .hero-veil {
