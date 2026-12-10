@@ -1753,11 +1753,18 @@ a.home-tool {
   position: relative;
   overflow: hidden;
   width: 100%;
-  height: auto;
   min-width: 0;
   box-shadow: inset 0 -40px 60px -40px #0003;
   transition: background 0.3s var(--motion-ease);
   touch-action: none;
+}
+
+.planner-wall-scene {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 100%;
+  transform: translateX(-50%);
 }
 
 .planner-baseboard {

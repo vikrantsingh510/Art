@@ -33,6 +33,7 @@ import {
   plannerArrangementCopy,
   plannerCartFeedback,
   plannerEligibleArtworks,
+  plannerContainScale,
   plannerOptionLabel,
   plannerPriceTotalPaise,
   plannerScale,
@@ -100,6 +101,7 @@ export function GalleryWallPlanner({ artworks = [] }) {
   const [state, setState] = useState(createPlannerState);
   const [hydrated, setHydrated] = useState(false);
   const [wallPx, setWallPx] = useState(0);
+  const [maxWallHeightPx, setMaxWallHeightPx] = useState(0);
   const [selectedId, setSelectedId] = useState(null);
   const [pendingBag, setPendingBag] = useState(false);
   const [presetNote, setPresetNote] = useState('');
@@ -113,7 +115,19 @@ export function GalleryWallPlanner({ artworks = [] }) {
     () => catalogue.filter((item) => !state.ids.includes(item.id)),
     [catalogue, state.ids],
   );
-  const scale = plannerScale(wallPx, state.wall);
+  const widthScale = plannerScale(wallPx, state.wall);
+  const naturalHeightPx = cmToPx(PLANNER_WALL_HEIGHT_CM, widthScale);
+  const wallHeightPx = naturalHeightPx > 0 && maxWallHeightPx > 0
+    ? Math.min(naturalHeightPx, maxWallHeightPx)
+    : naturalHeightPx;
+  const scale = plannerContainScale(
+    wallPx,
+    wallHeightPx || naturalHeightPx,
+    state.wall,
+    PLANNER_WALL_HEIGHT_CM,
+  );
+  const sceneWidthPx = cmToPx(state.wall, scale);
+  const sceneHeightPx = cmToPx(PLANNER_WALL_HEIGHT_CM, scale);
   const darkWall = PLANNER_DARK_WALLS.has(state.wc);
   const totalPaise = plannerPriceTotalPaise(selectedWorks);
   const info = plannerArrangementCopy(state.placements, state.wall);
@@ -146,11 +160,26 @@ export function GalleryWallPlanner({ artworks = [] }) {
     if (!node || typeof ResizeObserver !== 'function') {
       return undefined;
     }
-    const sync = () => setWallPx(node.clientWidth);
+    const stackedQuery = window.matchMedia('(max-width: 1000px)');
+    const sync = () => {
+      setWallPx(node.clientWidth);
+      const top = node.getBoundingClientRect().top;
+      if (stackedQuery.matches) {
+        setMaxWallHeightPx(Math.round(Math.min(window.innerHeight * 0.48, 26 * 16)));
+      } else {
+        setMaxWallHeightPx(Math.max(240, Math.round(window.innerHeight - top - 52)));
+      }
+    };
     sync();
     const observer = new ResizeObserver(sync);
     observer.observe(node);
-    return () => observer.disconnect();
+    window.addEventListener('resize', sync);
+    stackedQuery.addEventListener('change', sync);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', sync);
+      stackedQuery.removeEventListener('change', sync);
+    };
   }, []);
 
   const commitPlacements = useCallback((updater) => {
@@ -454,10 +483,19 @@ export function GalleryWallPlanner({ artworks = [] }) {
               className="planner-wall"
               style={{
                 background: state.wc,
-                aspectRatio: `${state.wall} / ${PLANNER_WALL_HEIGHT_CM}`,
+                width: '100%',
+                height: wallHeightPx > 0 ? `${wallHeightPx}px` : undefined,
+                aspectRatio: wallHeightPx > 0 ? undefined : `${state.wall} / ${PLANNER_WALL_HEIGHT_CM}`,
               }}
               onPointerDown={() => setSelectedId(null)}
             >
+              <div
+                className="planner-wall-scene"
+                style={{
+                  width: sceneWidthPx > 0 ? `${sceneWidthPx}px` : '100%',
+                  height: sceneHeightPx > 0 ? `${sceneHeightPx}px` : '100%',
+                }}
+              >
               <div className="planner-baseboard" style={{ height: `${baseboard}px` }} />
               {scale > 0 ? (
                 <>
@@ -467,7 +505,7 @@ export function GalleryWallPlanner({ artworks = [] }) {
                       width: `${sofaWidth}px`,
                       height: `${sofaHeight}px`,
                       bottom: `${baseboard}px`,
-                      left: `${(wallPx - sofaWidth) / 2}px`,
+                      left: `${(sceneWidthPx - sofaWidth) / 2}px`,
                     }}
                   >
                     <SofaIllustration dark={darkWall} />
@@ -527,6 +565,7 @@ export function GalleryWallPlanner({ artworks = [] }) {
                   })}
                 </>
               ) : null}
+              </div>
             </div>
             <p className="planner-info">{info}</p>
           </div>
