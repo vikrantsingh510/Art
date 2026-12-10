@@ -6,16 +6,25 @@ export const ARTFORM_EXHIBITION_VALUES = [
   'temple-and-scroll',
 ];
 
+const artformExhibitionInput = z.union([
+  z.enum(ARTFORM_EXHIBITION_VALUES),
+  z.literal(''),
+  z.null(),
+]);
+
 export const artformBody = z.object({
   name: z.string().trim().min(1).max(150),
-  exhibition: z
-    .union([
-      z.enum(ARTFORM_EXHIBITION_VALUES),
-      z.literal(''),
-      z.null(),
-    ])
+  exhibition: artformExhibitionInput.optional().transform((value) => value || null),
+  coverImagePath: z.string().trim().max(1000).optional().nullable(),
+});
+
+export const artformUpdateBody = z.object({
+  name: z.string().trim().min(1).max(150).optional(),
+  exhibition: artformExhibitionInput
     .optional()
-    .transform((value) => value || null),
+    .transform((value) => (value === undefined ? undefined : value || null)),
+  coverImagePath: z.string().trim().max(1000).optional().nullable(),
+  isActive: z.boolean().optional(),
 });
 
 export const categoryBody = z.object({
@@ -56,6 +65,7 @@ export const collectionArtworksBody = z.object({
 
 export default {
   artformBody,
+  artformUpdateBody,
   categoryBody,
   collectionBody,
   collectionUpdateBody,

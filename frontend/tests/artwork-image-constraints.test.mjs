@@ -168,9 +168,11 @@ test('admin upload forms share a blocking constraints notice with retry', () => 
   const artistForm = read('components/artist-form.js');
   const collectionForm = read('components/collection-form.js');
   const blogForm = read('components/blog-form.js');
+  const artformForm = read('components/artform-form.js');
   const portrait = read('components/artist-portrait-upload.js');
   const collectionCover = read('components/collection-cover-upload.js');
   const blogCover = read('components/blog-cover-upload.js');
+  const artformCover = read('components/artform-cover-upload.js');
 
   assert.equal(ARTWORK_IMAGE_CONSTRAINTS_UNAVAILABLE_TITLE, 'Image upload temporarily unavailable');
   assert.equal(
@@ -186,7 +188,7 @@ test('admin upload forms share a blocking constraints notice with retry', () => 
   assert.doesNotMatch(hook, /10_485_760|10 MiB|image\/jpeg/);
   assert.doesNotMatch(status, /10_485_760|10 MiB/);
 
-  for (const form of [artworkForm, artistForm, collectionForm, blogForm]) {
+  for (const form of [artworkForm, artistForm, collectionForm, blogForm, artformForm]) {
     assert.match(form, /useArtworkImageConstraints/);
     assert.match(form, /retryConstraints/);
     assert.doesNotMatch(form, /catch \{\s*if \(!cancelled\) \{\s*setConstraints\(null\);/);
@@ -199,7 +201,9 @@ test('admin upload forms share a blocking constraints notice with retry', () => 
   assert.match(portrait, /disabled=\{pickerBlocked\}/);
   assert.match(collectionCover, /disabled=\{pickerBlocked\}/);
   assert.match(blogCover, /disabled=\{pickerBlocked\}/);
+  assert.match(artformCover, /disabled=\{pickerBlocked\}/);
   assert.match(portrait, /ArtworkImageConstraintsStatus/);
   assert.match(collectionCover, /ArtworkImageConstraintsStatus/);
   assert.match(blogCover, /ArtworkImageConstraintsStatus/);
+  assert.match(artformCover, /ArtworkImageConstraintsStatus/);
 });

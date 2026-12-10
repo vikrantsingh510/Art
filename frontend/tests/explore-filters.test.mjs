@@ -10,9 +10,11 @@ import {
   exploreFilterChips,
   exploreHasActiveFilters,
   exploreHref,
+  parseArtformSlugs,
   parseExploreQuery,
   priceBandLabel,
 } from '../lib/explore-query.js';
+import { parseColourQueryIds } from '../lib/artwork-classification.js';
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -117,9 +119,76 @@ test('removing one chip preserves remaining filters and resets page', () => {
 
   const cleared = clearedExploreQuery(current);
   assert.equal(cleared.q, '');
+  assert.equal(cleared.artform, '');
+  assert.equal(cleared.colour, '');
   assert.equal(cleared.collectionId, '');
   assert.equal(cleared.featured, '');
   assert.equal(cleared.limit, '18');
+});
+
+test('artform query hydrates slugs, chips and explore hrefs without mixing taxonomies', () => {
+  assert.deepEqual(parseArtformSlugs('pichwai'), ['pichwai']);
+  assert.deepEqual(parseArtformSlugs('pichwai,gond,pichwai'), ['pichwai', 'gond']);
+  assert.deepEqual(parseArtformSlugs(['warli', 'madhubani']), ['warli', 'madhubani']);
+  assert.deepEqual(parseArtformSlugs('Pichwai, not a slug!,gond'), ['pichwai', 'gond']);
+
+  const parsed = parseExploreQuery({
+    artform: 'pichwai',
+    categoryId: '11111111-1111-4111-8111-111111111111',
+    page: '1',
+  });
+  assert.equal(parsed.artform, 'pichwai');
+  assert.equal(exploreHasActiveFilters(parsed), true);
+  assert.equal(exploreHref(parsed, 1), '/explore?artform=pichwai&categoryId=11111111-1111-4111-8111-111111111111&page=1&limit=18');
+  assert.equal(exploreHref({ artform: 'pichwai' }), '/explore?artform=pichwai');
+
+  const multi = parseExploreQuery({ artform: ['pichwai', 'gond'] });
+  assert.equal(multi.artform, 'pichwai,gond');
+  const chips = exploreFilterChips(multi, {
+    artforms: [
+      { id: 'af-1', slug: 'pichwai', name: 'Pichwai' },
+      { id: 'af-2', slug: 'gond', name: 'Gond' },
+    ],
+  });
+  assert.deepEqual(chips.map((chip) => chip.id), ['artform-pichwai', 'artform-gond']);
+  assert.equal(chips[0].label, 'Pichwai');
+  const withoutPichwai = applyExploreChipClear(multi, chips[0].clear);
+  assert.equal(withoutPichwai.artform, 'gond');
+  assert.equal(withoutPichwai.page, 1);
+  assert.equal(exploreHref(clearedExploreQuery(multi), 1), '/explore?page=1&limit=18');
+});
+
+test('colour query hydrates canonical ids, chips and combined artform hrefs', () => {
+  assert.deepEqual(parseColourQueryIds('vermilion'), ['vermilion']);
+  assert.deepEqual(parseColourQueryIds('vermilion,gold,vermilion'), ['vermilion', 'gold']);
+  assert.deepEqual(parseColourQueryIds('red,green,black'), ['vermilion', 'emerald', 'noir']);
+  assert.deepEqual(parseColourQueryIds(['indigo', 'not-a-colour']), ['indigo']);
+
+  const parsed = parseExploreQuery({
+    colour: 'vermilion',
+    artform: 'pichwai',
+    page: '1',
+  });
+  assert.equal(parsed.colour, 'vermilion');
+  assert.equal(parsed.artform, 'pichwai');
+  assert.equal(exploreHasActiveFilters(parsed), true);
+  assert.equal(
+    exploreHref(parsed, 1),
+    '/explore?artform=pichwai&colour=vermilion&page=1&limit=18',
+  );
+  assert.equal(exploreHref({ colour: 'vermilion' }), '/explore?colour=vermilion');
+  assert.doesNotMatch(exploreHref({ colour: 'red' }), /colour=red/);
+  assert.equal(exploreHref({ colour: 'red' }), '/explore?colour=vermilion');
+
+  const aliased = parseExploreQuery({ colour: 'red,gold' });
+  assert.equal(aliased.colour, 'vermilion,gold');
+  const chips = exploreFilterChips(aliased);
+  assert.deepEqual(chips.map((chip) => chip.id), ['colour-vermilion', 'colour-gold']);
+  assert.equal(chips[0].label, 'Vermilion');
+  const withoutVermilion = applyExploreChipClear(aliased, chips[0].clear);
+  assert.equal(withoutVermilion.colour, 'gold');
+  assert.equal(withoutVermilion.page, 1);
+  assert.equal(exploreHref(clearedExploreQuery(aliased), 1), '/explore?page=1&limit=18');
 });
 
 test('production PRICE_BANDS stay three paise bands', () => {
@@ -144,9 +213,17 @@ test('catalogue filter UI keeps live controls and hides unsupported facets', () 
   assert.match(filters, /Clear all/);
   assert.match(filters, /exploreFilterChips/);
   assert.match(filters, /name="q"/);
+  assert.match(filters, /name="artform"/);
+  assert.match(filters, /getAll\('artform'\)/);
+  assert.match(filters, /id="explore-artform-filter"/);
+  assert.match(filters, /name="colour"/);
+  assert.match(filters, /getAll\('colour'\)/);
+  assert.match(filters, /id="explore-colour-filter"/);
+  assert.match(filters, /ARTWORK_COLOUR_SWATCHES/);
   assert.match(filters, /name="categoryId"/);
   assert.match(filters, /name="collectionId"/);
   assert.match(filters, /name="featured"/);
+  assert.match(filters, />Artform</);
   assert.match(filters, /PRICE_BANDS/);
   assert.match(filters, /Budget/);
   assert.match(filters, /explore-shop/);
@@ -155,14 +232,18 @@ test('catalogue filter UI keeps live controls and hides unsupported facets', () 
   assert.doesNotMatch(filters, /Medium|Scale|Movement/);
   assert.doesNotMatch(filters, /does not filter/);
   assert.doesNotMatch(filters, /id="sort"|name="sort"|Sort </);
-  assert.doesNotMatch(filters, /Ready to ship|New arrivals|Room|Theme|Colour|Shade|artistId/);
+  assert.doesNotMatch(filters, /Ready to ship|New arrivals|Room|Theme|Shade|artistId/);
+  assert.match(filters, />Colour</);
   assert.doesNotMatch(layout, /Medium, scale and movement/);
   assert.match(layout, /listCollections/);
   assert.match(layout, /listCategories/);
-  assert.match(layout, /series, collection, budget or featured lots/);
+  assert.match(layout, /listArtforms/);
+  assert.match(layout, /artform, colour, series, collection, budget or featured lots/);
   assert.match(page, /Clear all filters/);
   assert.match(page, /exploreHasActiveFilters/);
   assert.match(page, /listArtworks/);
+  assert.match(page, /artform: params.artform/);
+  assert.match(page, /colour: params.colour/);
   assert.match(page, /collectionId: params.collectionId/);
   assert.match(page, /featured: params.featured/);
   assert.doesNotMatch(page, /medium|orientation|movement|artistId/);
@@ -216,6 +297,7 @@ test('empty published categories and collections stay honest', () => {
   const filters = read('components/explore-filters.js');
   assert.match(filters, /Categories appear here when published/);
   assert.match(filters, /Collections appear here when published/);
+  assert.match(filters, /Artforms appear here when published/);
   assert.doesNotMatch(filters, /pichwai|Meera Joshi|The Gilded Edit/);
 });
 

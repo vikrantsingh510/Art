@@ -5,8 +5,13 @@ import { after, afterEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { eq, inArray } from 'drizzle-orm';
 import { client, db } from '../src/config/database.js';
-import { artforms, artworkArtforms, artworks } from '../src/db/schema/index.js';
-import { SEEDED_ARTFORM_SLUGS } from '../src/lib/artwork-classification.js';
+import { artforms, artworkArtforms, artworkImages, artworks } from '../src/db/schema/index.js';
+import {
+  assignArtformCoverImages,
+  parseArtformQuerySlugs,
+  SEEDED_ARTFORM_SLUGS,
+} from '../src/lib/artwork-classification.js';
+import { artworkListQuery } from '../src/validators/artwork.validators.js';
 import { resetAuthDependencies, setAuthDependencies } from '../src/middlewares/auth.middleware.js';
 import { ApiError } from '../src/utils/ApiError.js';
 import { uniqueSlug } from '../src/utils/slug.js';
@@ -67,7 +72,32 @@ test('artform migration seeds traditions without rewriting medium or existing lo
   assert.equal(journal.entries[14]?.tag, '0014_artwork_guided_look');
   assert.equal(journal.entries[15]?.tag, '0015_artwork_artforms');
   assert.equal(journal.entries[16]?.tag, '0016_artwork_colour_tags');
-  assert.equal(journal.entries.at(-1).tag, '0016_artwork_colour_tags');
+  assert.equal(journal.entries[17]?.tag, '0017_artform_cover_images');
+  assert.equal(journal.entries.at(-1).tag, '0017_artform_cover_images');
+});
+
+test('artform list query parses slugs and cover assignment prefers distinct published images', () => {
+  assert.deepEqual(parseArtformQuerySlugs('pichwai'), ['pichwai']);
+  assert.deepEqual(parseArtformQuerySlugs('pichwai,gond,pichwai'), ['pichwai', 'gond']);
+  assert.deepEqual(parseArtformQuerySlugs(['warli', 'madhubani']), ['warli', 'madhubani']);
+  assert.deepEqual(parseArtformQuerySlugs('Pichwai, ???, gond'), ['pichwai', 'gond']);
+  assert.equal(artworkListQuery.safeParse({ artform: 'pichwai,gond' }).success, true);
+  assert.equal(artworkListQuery.safeParse({ artform: ['pichwai', 'gond'] }).success, true);
+
+  const covers = assignArtformCoverImages(
+    ['af-pichwai', 'af-gond', 'af-warli', 'af-empty'],
+    [
+      { artformId: 'af-pichwai', artworkId: 'art-1', storagePath: 'art-1/a.jpg', altText: 'A' },
+      { artformId: 'af-pichwai', artworkId: 'art-1', storagePath: 'art-1/a-dup.jpg', altText: 'dup' },
+      { artformId: 'af-gond', artworkId: 'art-1', storagePath: 'art-1/a.jpg', altText: 'A' },
+      { artformId: 'af-gond', artworkId: 'art-2', storagePath: 'art-2/b.jpg', altText: 'B' },
+      { artformId: 'af-warli', artworkId: 'art-1', storagePath: 'art-1/a.jpg', altText: 'A' },
+    ],
+  );
+  assert.equal(covers.get('af-pichwai').artworkId, 'art-1');
+  assert.equal(covers.get('af-gond').artworkId, 'art-2');
+  assert.equal(covers.get('af-warli').artworkId, 'art-1');
+  assert.equal(covers.has('af-empty'), false);
 });
 
 test('artwork validators accept optional artform ids and reject an oversized medium', () => {
@@ -127,6 +157,8 @@ test('public artforms and artwork classification persist, update and stay privat
     assert.equal(bySlug.pattachitra.exhibition, 'temple-and-scroll');
     assert.equal(bySlug.other.exhibition, null);
     assert.equal(bySlug.pichwai.sortOrder, undefined);
+    assert.equal(bySlug.pichwai.isActive, undefined);
+    assert.equal(Object.prototype.hasOwnProperty.call(bySlug.pichwai, 'coverImagePath'), true);
 
     const created = await api('/api/v1/admin/artworks', {
       method: 'POST',
@@ -373,6 +405,130 @@ test('admins can create artforms, duplicates and guests are rejected, and new id
     }
     if (artformIds.length > 0) {
       await db.delete(artforms).where(inArray(artforms.id, artformIds));
+    }
+  }
+});
+
+test('public artwork list filters by structured artform assignments without duplicates', async (t) => {
+  if (!await databaseReady()) {
+    t.skip('database is not reachable from this environment');
+    return;
+  }
+
+  const listed = await api('/api/v1/artforms');
+  assert.equal(listed.status, 200, JSON.stringify(listed.json));
+  const bySlug = Object.fromEntries((listed.json.data || []).map((item) => [item.slug, item]));
+  if (!bySlug.pichwai?.id || !bySlug.gond?.id) {
+    t.skip('seeded artforms are not available');
+    return;
+  }
+
+  const suffix = uniqueSlug('artform-filter');
+  const createdIds = [];
+
+  try {
+    const [pichwaiA] = await db.insert(artworks).values({
+      title: `Pichwai A ${suffix}`,
+      slug: uniqueSlug(`pichwai-a-${suffix}`),
+      artistName: 'Classification Studio',
+      pricePaise: 1200000,
+      status: 'published',
+    }).returning();
+    const [pichwaiB] = await db.insert(artworks).values({
+      title: `Pichwai B ${suffix}`,
+      slug: uniqueSlug(`pichwai-b-${suffix}`),
+      artistName: 'Classification Studio',
+      pricePaise: 1300000,
+      status: 'published',
+    }).returning();
+    const [gondLot] = await db.insert(artworks).values({
+      title: `Gond ${suffix}`,
+      slug: uniqueSlug(`gond-${suffix}`),
+      artistName: 'Classification Studio',
+      pricePaise: 1400000,
+      status: 'published',
+    }).returning();
+    const [dual] = await db.insert(artworks).values({
+      title: `Dual ${suffix}`,
+      slug: uniqueSlug(`dual-${suffix}`),
+      artistName: 'Classification Studio',
+      pricePaise: 1500000,
+      status: 'published',
+    }).returning();
+    const [draft] = await db.insert(artworks).values({
+      title: `Draft Pichwai ${suffix}`,
+      slug: uniqueSlug(`draft-${suffix}`),
+      artistName: 'Classification Studio',
+      pricePaise: 1600000,
+      status: 'draft',
+    }).returning();
+    const [unassigned] = await db.insert(artworks).values({
+      title: `Unassigned ${suffix}`,
+      slug: uniqueSlug(`unassigned-${suffix}`),
+      artistName: 'Classification Studio',
+      pricePaise: 1700000,
+      status: 'published',
+    }).returning();
+    createdIds.push(pichwaiA.id, pichwaiB.id, gondLot.id, dual.id, draft.id, unassigned.id);
+
+    await db.insert(artworkArtforms).values([
+      { artworkId: pichwaiA.id, artformId: bySlug.pichwai.id },
+      { artworkId: pichwaiB.id, artformId: bySlug.pichwai.id },
+      { artworkId: gondLot.id, artformId: bySlug.gond.id },
+      { artworkId: dual.id, artformId: bySlug.pichwai.id },
+      { artworkId: dual.id, artformId: bySlug.gond.id },
+      { artworkId: draft.id, artformId: bySlug.pichwai.id },
+    ]);
+
+    await db.insert(artworkImages).values({
+      artworkId: pichwaiA.id,
+      storagePath: `${pichwaiA.id}/cover.jpg`,
+      altText: 'Pichwai cover',
+      isPrimary: true,
+      displayOrder: 0,
+    });
+
+    const q = encodeURIComponent(suffix);
+    const pichwaiList = await api(`/api/v1/artworks?artform=pichwai&q=${q}&limit=50`);
+    assert.equal(pichwaiList.status, 200, JSON.stringify(pichwaiList.json));
+    const pichwaiIds = (pichwaiList.json.data.items || []).map((item) => item.id);
+    assert.deepEqual(pichwaiIds.sort(), [pichwaiA.id, pichwaiB.id, dual.id].sort());
+    assert.equal(pichwaiList.json.data.total, 3);
+    assert.equal(pichwaiIds.includes(gondLot.id), false);
+    assert.equal(pichwaiIds.includes(draft.id), false);
+    assert.equal(pichwaiIds.includes(unassigned.id), false);
+
+    const multi = await api(`/api/v1/artworks?artform=pichwai,gond&q=${q}&limit=50`);
+    assert.equal(multi.status, 200, JSON.stringify(multi.json));
+    const multiIds = (multi.json.data.items || []).map((item) => item.id);
+    assert.equal(multi.json.data.total, 4);
+    assert.equal(multiIds.filter((id) => id === dual.id).length, 1);
+    assert.deepEqual(multiIds.sort(), [pichwaiA.id, pichwaiB.id, gondLot.id, dual.id].sort());
+
+    const paged = await api(`/api/v1/artworks?artform=pichwai&q=${q}&limit=1&page=1`);
+    assert.equal(paged.status, 200);
+    assert.equal(paged.json.data.items.length, 1);
+    assert.equal(paged.json.data.total, 3);
+    const pageTwo = await api(`/api/v1/artworks?artform=pichwai&q=${q}&limit=1&page=2`);
+    assert.equal(pageTwo.json.data.items.length, 1);
+    assert.notEqual(pageTwo.json.data.items[0].id, paged.json.data.items[0].id);
+
+    const unknown = await api(`/api/v1/artworks?artform=not-a-seeded-artform&q=${q}`);
+    assert.equal(unknown.status, 200);
+    assert.deepEqual(unknown.json.data.items, []);
+    assert.equal(unknown.json.data.total, 0);
+
+    const artformsAfter = await api('/api/v1/artforms');
+    const pichwaiPublic = (artformsAfter.json.data || []).find((item) => item.slug === 'pichwai');
+    assert.equal(Boolean(pichwaiPublic), true);
+    assert.equal(pichwaiPublic.sortOrder, undefined);
+    if (pichwaiPublic.coverImage) {
+      assert.equal(typeof pichwaiPublic.coverImage.storagePath, 'string');
+      assert.equal(/^https?:\/\//i.test(pichwaiPublic.coverImage.storagePath), false);
+    }
+  } finally {
+    if (createdIds.length > 0) {
+      await db.delete(artworks).where(inArray(artworks.id, createdIds));
     }
   }
 });

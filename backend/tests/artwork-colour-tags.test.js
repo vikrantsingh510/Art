@@ -5,8 +5,12 @@ import { after, afterEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { eq, inArray } from 'drizzle-orm';
 import { client, db } from '../src/config/database.js';
-import { artworkColourTags, artworks } from '../src/db/schema/index.js';
-import { ARTWORK_COLOUR_IDS, uniqueColourTags } from '../src/lib/artwork-classification.js';
+import { artworkArtforms, artworkColourTags, artworks } from '../src/db/schema/index.js';
+import {
+  ARTWORK_COLOUR_IDS,
+  parseColourQueryIds,
+  uniqueColourTags,
+} from '../src/lib/artwork-classification.js';
 import { resetAuthDependencies, setAuthDependencies } from '../src/middlewares/auth.middleware.js';
 import { ApiError } from '../src/utils/ApiError.js';
 import { uniqueSlug } from '../src/utils/slug.js';
@@ -71,7 +75,8 @@ test('colour-tag migration adds a constrained join table without tagging existin
     assert.match(sql, new RegExp(`'${colour}'`));
   }
   assert.equal(journal.entries[16]?.tag, '0016_artwork_colour_tags');
-  assert.equal(journal.entries.at(-1).tag, '0016_artwork_colour_tags');
+  assert.equal(journal.entries[17]?.tag, '0017_artform_cover_images');
+  assert.equal(journal.entries.at(-1).tag, '0017_artform_cover_images');
   assert.equal(Boolean(snapshot.tables['public.artwork_colour_tags']), true);
 });
 
@@ -110,9 +115,12 @@ test('artwork validators accept unique colour tags and reject unknown identifier
   assert.deepEqual(updateEmpty.data.colourTags, []);
 
   assert.deepEqual(uniqueColourTags(['noir', 'noir', 'not-a-colour', 'emerald']), ['emerald', 'noir']);
+  assert.deepEqual(parseColourQueryIds('red,gold,green,black'), ['vermilion', 'emerald', 'gold', 'noir']);
   assert.equal(artworkListQuery.safeParse({ colourClassification: 'classified' }).success, true);
   assert.equal(artworkListQuery.safeParse({ colourClassification: 'unclassified' }).success, true);
   assert.equal(artworkListQuery.safeParse({ colourClassification: 'rainbow' }).success, false);
+  assert.equal(artworkListQuery.safeParse({ colour: 'vermilion,gold' }).success, true);
+  assert.equal(artworkListQuery.safeParse({ colour: ['indigo', 'noir'] }).success, true);
 });
 
 test('artwork colour tags persist, replace, preserve on omit, clear, and stay private when unpublished', async (t) => {
@@ -285,6 +293,121 @@ test('artwork colour tags persist, replace, preserve on omit, clear, and stay pr
       publicIgnoresFilter.json.data.items.some((item) => item.id === published.id),
       true,
     );
+  } finally {
+    if (createdIds.length > 0) {
+      await db.delete(artworks).where(inArray(artworks.id, createdIds));
+    }
+  }
+});
+
+test('public artwork list filters by canonical colour tags without duplicates', async (t) => {
+  if (!await databaseReady()) {
+    t.skip('database is not reachable from this environment');
+    return;
+  }
+
+  const listed = await api('/api/v1/artforms');
+  const bySlug = Object.fromEntries((listed.json.data || []).map((item) => [item.slug, item]));
+  const suffix = uniqueSlug('colour-filter');
+  const createdIds = [];
+
+  try {
+    const [vermilionLot] = await db.insert(artworks).values({
+      title: `Vermilion ${suffix}`,
+      slug: uniqueSlug(`vermilion-${suffix}`),
+      artistName: 'Colour Studio',
+      pricePaise: 1100000,
+      status: 'published',
+    }).returning();
+    const [goldLot] = await db.insert(artworks).values({
+      title: `Gold ${suffix}`,
+      slug: uniqueSlug(`gold-${suffix}`),
+      artistName: 'Colour Studio',
+      pricePaise: 1200000,
+      status: 'published',
+    }).returning();
+    const [dual] = await db.insert(artworks).values({
+      title: `Dual ${suffix}`,
+      slug: uniqueSlug(`dual-colour-${suffix}`),
+      artistName: 'Colour Studio',
+      pricePaise: 1300000,
+      status: 'published',
+    }).returning();
+    const [draft] = await db.insert(artworks).values({
+      title: `Draft vermilion ${suffix}`,
+      slug: uniqueSlug(`draft-colour-${suffix}`),
+      artistName: 'Colour Studio',
+      pricePaise: 1400000,
+      status: 'draft',
+    }).returning();
+    const [untagged] = await db.insert(artworks).values({
+      title: `Untagged ${suffix}`,
+      slug: uniqueSlug(`untagged-colour-${suffix}`),
+      artistName: 'Colour Studio',
+      pricePaise: 1500000,
+      status: 'published',
+    }).returning();
+    createdIds.push(vermilionLot.id, goldLot.id, dual.id, draft.id, untagged.id);
+
+    await db.insert(artworkColourTags).values([
+      { artworkId: vermilionLot.id, colour: 'vermilion' },
+      { artworkId: goldLot.id, colour: 'gold' },
+      { artworkId: dual.id, colour: 'vermilion' },
+      { artworkId: dual.id, colour: 'gold' },
+      { artworkId: draft.id, colour: 'vermilion' },
+    ]);
+
+    if (bySlug.pichwai?.id) {
+      await db.insert(artworkArtforms).values([
+        { artworkId: vermilionLot.id, artformId: bySlug.pichwai.id },
+        { artworkId: goldLot.id, artformId: bySlug.pichwai.id },
+      ]);
+    }
+
+    const q = encodeURIComponent(suffix);
+    const vermilionList = await api(`/api/v1/artworks?colour=vermilion&q=${q}&limit=50`);
+    assert.equal(vermilionList.status, 200, JSON.stringify(vermilionList.json));
+    const vermilionIds = (vermilionList.json.data.items || []).map((item) => item.id);
+    assert.deepEqual(vermilionIds.sort(), [vermilionLot.id, dual.id].sort());
+    assert.equal(vermilionList.json.data.total, 2);
+    assert.equal(vermilionIds.includes(goldLot.id), false);
+    assert.equal(vermilionIds.includes(draft.id), false);
+    assert.equal(vermilionIds.includes(untagged.id), false);
+
+    const multi = await api(`/api/v1/artworks?colour=vermilion,gold&q=${q}&limit=50`);
+    assert.equal(multi.status, 200, JSON.stringify(multi.json));
+    const multiIds = (multi.json.data.items || []).map((item) => item.id);
+    assert.equal(multi.json.data.total, 3);
+    assert.equal(multiIds.filter((id) => id === dual.id).length, 1);
+    assert.deepEqual(multiIds.sort(), [vermilionLot.id, goldLot.id, dual.id].sort());
+
+    const aliased = await api(`/api/v1/artworks?colour=red&q=${q}&limit=50`);
+    assert.equal(aliased.status, 200);
+    assert.deepEqual(
+      (aliased.json.data.items || []).map((item) => item.id).sort(),
+      [vermilionLot.id, dual.id].sort(),
+    );
+
+    const paged = await api(`/api/v1/artworks?colour=vermilion&q=${q}&limit=1&page=1`);
+    assert.equal(paged.status, 200);
+    assert.equal(paged.json.data.items.length, 1);
+    assert.equal(paged.json.data.total, 2);
+    const pageTwo = await api(`/api/v1/artworks?colour=vermilion&q=${q}&limit=1&page=2`);
+    assert.equal(pageTwo.json.data.items.length, 1);
+    assert.notEqual(pageTwo.json.data.items[0].id, paged.json.data.items[0].id);
+
+    const empty = await api(`/api/v1/artworks?colour=cerulean&q=${q}`);
+    assert.equal(empty.status, 200);
+    assert.deepEqual(empty.json.data.items, []);
+    assert.equal(empty.json.data.total, 0);
+
+    if (bySlug.pichwai?.id) {
+      const combined = await api(`/api/v1/artworks?colour=gold&artform=pichwai&q=${q}&limit=50`);
+      assert.equal(combined.status, 200, JSON.stringify(combined.json));
+      const combinedIds = (combined.json.data.items || []).map((item) => item.id);
+      assert.deepEqual(combinedIds, [goldLot.id]);
+      assert.equal(combined.json.data.total, 1);
+    }
   } finally {
     if (createdIds.length > 0) {
       await db.delete(artworks).where(inArray(artworks.id, createdIds));

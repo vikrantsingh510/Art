@@ -31,6 +31,15 @@ test('collections highlights listing, new and edit without colliding with artwor
   assert.equal(isAdminNavActive('/admin/collections', '/admin/artworks'), false);
 });
 
+test('artforms highlights listing, new and edit without colliding with artwork or collection routes', () => {
+  assert.equal(isAdminNavActive('/admin/artforms', '/admin/artforms'), true);
+  assert.equal(isAdminNavActive('/admin/artforms/entry-id/edit', '/admin/artforms'), true);
+  assert.equal(isAdminNavActive('/admin/artforms/new', '/admin/artforms'), true);
+  assert.equal(isAdminNavActive('/admin/artworks', '/admin/artforms'), false);
+  assert.equal(isAdminNavActive('/admin/collections', '/admin/artforms'), false);
+  assert.equal(isAdminNavActive('/admin/artforms', '/admin/artworks'), false);
+});
+
 test('journal highlights listing and edit without colliding with artwork routes', () => {
   assert.equal(isAdminNavActive('/admin/blogs', '/admin/blogs'), true);
   assert.equal(isAdminNavActive('/admin/blogs/entry-id/edit', '/admin/blogs'), true);
@@ -57,6 +66,6 @@ test('orders and customers highlight their nested records', () => {
 test('console lists the curatorial side-menu destinations', () => {
   assert.deepEqual(
     ADMIN_NAV_LINKS.map((link) => link.label),
-    ['Dashboard', 'Settings', 'Artwork collection', 'Add new artwork', 'Journal', 'Collections', 'Artists', 'Orders', 'Customers'],
+    ['Dashboard', 'Settings', 'Artwork collection', 'Add new artwork', 'Journal', 'Collections', 'Artforms', 'Artists', 'Orders', 'Customers'],
   );
 });

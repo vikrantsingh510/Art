@@ -4,11 +4,18 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { pendingButtonProps } from '@/lib/pending-action';
 import {
+  ARTWORK_COLOUR_IDS,
+  ARTWORK_COLOUR_LABELS,
+  ARTWORK_COLOUR_SWATCHES,
+  parseColourQueryIds,
+} from '@/lib/artwork-classification';
+import {
   PRICE_BANDS,
   clearedExploreQuery,
   exploreFilterChips,
   exploreHasActiveFilters,
   exploreHref,
+  parseArtformSlugs,
   parseExploreQuery,
 } from '@/lib/explore-query';
 import { IconClose } from './icons';
@@ -31,20 +38,32 @@ function readPriceBand(form) {
   };
 }
 
-export function ExploreFilters({ categories = [], collections = [], children }) {
+function publishedArtforms(items) {
+  return (Array.isArray(items) ? items : []).filter((item) => item?.id && item?.name && item?.slug);
+}
+
+export function ExploreFilters({ categories = [], collections = [], artforms = [], children }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setPending } = useExplorePending();
-  const current = parseExploreQuery(Object.fromEntries(searchParams.entries()));
+  const current = parseExploreQuery({
+    ...Object.fromEntries(searchParams.entries()),
+    artform: searchParams.getAll('artform'),
+    colour: searchParams.getAll('colour'),
+  });
   const currentHref = exploreHref(current, current.page);
   const [requestedHref, setRequestedHref] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pending = Boolean(requestedHref && requestedHref !== currentHref);
   const publishedCategories = publishedEntities(categories);
   const publishedCollections = publishedEntities(collections);
+  const publishedArtformItems = publishedArtforms(artforms);
+  const selectedArtforms = parseArtformSlugs(current.artform);
+  const selectedColours = parseColourQueryIds(current.colour);
   const chips = exploreFilterChips(current, {
     categories: publishedCategories,
     collections: publishedCollections,
+    artforms: publishedArtformItems,
   });
   const filtersActive = exploreHasActiveFilters(current);
   const drawerId = useId();
@@ -111,6 +130,8 @@ export function ExploreFilters({ categories = [], collections = [], children }) 
     const price = readPriceBand(form);
     update({
       q: form.get('q') || '',
+      artform: parseArtformSlugs(form.getAll('artform')).join(','),
+      colour: parseColourQueryIds(form.getAll('colour')).join(','),
       categoryId: form.get('categoryId') || '',
       collectionId: form.get('collectionId') || '',
       minPricePaise: price.minPricePaise,
@@ -157,6 +178,50 @@ export function ExploreFilters({ categories = [], collections = [], children }) 
           disabled={pending}
         />
       </label>
+
+      <fieldset id="explore-artform-filter" className="explore-filt-group" disabled={pending}>
+        <legend>Artform</legend>
+        {publishedArtformItems.length === 0 ? (
+          <>
+            <p className="explore-filt-empty">Artforms appear here when published.</p>
+            {selectedArtforms.map((slug) => (
+              <input key={slug} type="hidden" name="artform" value={slug} />
+            ))}
+          </>
+        ) : (
+          publishedArtformItems.map((artform) => (
+            <label key={artform.id} className="explore-filt-option">
+              <input
+                type="checkbox"
+                name="artform"
+                value={artform.slug}
+                defaultChecked={selectedArtforms.includes(artform.slug)}
+              />
+              {artform.name}
+            </label>
+          ))
+        )}
+      </fieldset>
+
+      <fieldset id="explore-colour-filter" className="explore-filt-group" disabled={pending}>
+        <legend>Colour</legend>
+        {ARTWORK_COLOUR_IDS.map((id) => (
+          <label key={id} className="explore-filt-option">
+            <input
+              type="checkbox"
+              name="colour"
+              value={id}
+              defaultChecked={selectedColours.includes(id)}
+            />
+            <i
+              className="explore-filt-swatch"
+              style={{ background: ARTWORK_COLOUR_SWATCHES[id] }}
+              aria-hidden="true"
+            />
+            {ARTWORK_COLOUR_LABELS[id]}
+          </label>
+        ))}
+      </fieldset>
 
       <fieldset className="explore-filt-group" disabled={pending}>
         <legend>Category</legend>
@@ -311,6 +376,8 @@ export function ExploreFiltersFallback({ children }) {
     <div className="explore-shop">
       <div className="explore-filt" aria-hidden="true">
         <p className="home-kick">Search</p>
+        <p className="label-md text-patina">Artform</p>
+        <p className="label-md text-patina">Colour</p>
         <p className="label-md text-patina">Category</p>
         <p className="label-md text-patina">Collection</p>
         <p className="label-md text-patina">Budget</p>

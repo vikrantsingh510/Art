@@ -1,8 +1,13 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { createBrowserArtApi } from '@/lib/browser-api';
+import { createBrowserArtApi, getBrowserAccessToken } from '@/lib/browser-api';
 import { ApiClientError } from '@/lib/api-client';
+import { artformCoverStoragePath } from '@/lib/artform-cover';
+import { explainStorageUploadError } from '@/lib/artwork-image-constraints';
+import { uploadArtworkImageFile } from '@/lib/artwork-image-upload';
+import { getSupabasePublishableKey, getSupabaseUrl, isSupabaseConfigured } from '@/lib/env';
+import { useArtworkImageConstraints } from '@/lib/use-artwork-image-constraints';
 import {
   ARTFORM_EXHIBITIONS,
   ARTWORK_COLOUR_OPTIONS,
@@ -18,6 +23,7 @@ import {
   slugifyArtformName,
   validateNewArtform,
 } from '@/lib/artwork-classification';
+import { ArtformCoverUpload } from './artform-cover-upload';
 
 function useDismiss(open, onClose) {
   const ref = useRef(null);
@@ -62,7 +68,37 @@ function ArtformComposer({ onCancel, onCreated }) {
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
+  const [pendingFile, setPendingFile] = useState(null);
+  const [savedArtform, setSavedArtform] = useState(null);
   const slugPreview = slugifyArtformName(name);
+  const {
+    constraints,
+    constraintsError,
+    constraintsLoading,
+    retryConstraints,
+  } = useArtworkImageConstraints();
+
+  async function persistComposerCover(client, artformId, file) {
+    if (!file) {
+      return;
+    }
+    if (!isSupabaseConfigured()) {
+      throw new Error('Supabase is not configured for cover uploads.');
+    }
+    const path = artformCoverStoragePath(artformId, file.name);
+    try {
+      await uploadArtworkImageFile({
+        supabaseUrl: getSupabaseUrl(),
+        publishableKey: getSupabasePublishableKey(),
+        accessToken: await getBrowserAccessToken(),
+        path,
+        file,
+      });
+    } catch (uploadError) {
+      throw new Error(uploadError?.message || explainStorageUploadError(uploadError));
+    }
+    await client.updateArtform(artformId, { coverImagePath: path });
+  }
 
   async function onSubmit(event) {
     event.preventDefault();
@@ -81,10 +117,17 @@ function ArtformComposer({ onCancel, onCreated }) {
     setPending(true);
     try {
       const client = await createBrowserArtApi();
-      const created = await client.createArtform({
-        name: parsed.name,
-        exhibition: parsed.exhibition,
-      });
+      let created = savedArtform;
+      if (!created) {
+        created = await client.createArtform({
+          name: parsed.name,
+          exhibition: parsed.exhibition,
+        });
+        setSavedArtform(created);
+      }
+      if (pendingFile) {
+        await persistComposerCover(client, created.id, pendingFile);
+      }
       onCreated(created);
     } catch (caught) {
       setServerError(caught instanceof ApiClientError ? caught.message : caught.message);
@@ -133,10 +176,25 @@ function ArtformComposer({ onCancel, onCreated }) {
       <p className="text-xs text-patina">
         Slug: {slugPreview || 'generated from the name'}
       </p>
+      <ArtformCoverUpload
+        coverImagePath={null}
+        coverUpdatedAt={null}
+        constraints={constraints}
+        constraintsError={constraintsError}
+        constraintsLoading={constraintsLoading}
+        onRetryConstraints={retryConstraints}
+        onPendingFile={setPendingFile}
+        onRemove={() => setPendingFile(null)}
+      />
+      {savedArtform ? (
+        <p className="text-xs text-patina" role="status">
+          Artform saved. Retry the cover upload, or cancel and assign it without a cover.
+        </p>
+      ) : null}
       {serverError ? <p className="text-xs text-error" role="alert">{serverError}</p> : null}
       <div className="flex flex-wrap gap-3">
         <button className="btn-primary" type="button" disabled={pending} onClick={onSubmit}>
-          {pending ? 'Saving…' : 'Save artform'}
+          {pending ? 'Saving…' : savedArtform ? 'Retry cover upload' : 'Save artform'}
         </button>
         <button className="btn-secondary" type="button" disabled={pending} onClick={onCancel}>
           Cancel

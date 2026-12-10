@@ -1,4 +1,5 @@
-import { PRICE_BANDS, exploreHref } from './explore-query.js';
+import { canonicalColourId } from './artwork-classification.js';
+import { PRICE_BANDS, exploreHref, parseArtformSlugs } from './explore-query.js';
 
 export const STOREFRONT_PRIMARY_LINKS = [
   { href: '/explore', label: 'Shop', panel: 'shop' },
@@ -31,6 +32,16 @@ export function featuredExploreHref() {
 
 export function categoryExploreHref(categoryId) {
   return exploreHref({ categoryId });
+}
+
+export function artformExploreHref(slug) {
+  const [parsed] = parseArtformSlugs(slug);
+  return parsed ? exploreHref({ artform: parsed }) : '/explore';
+}
+
+export function colourExploreHref(id) {
+  const parsed = canonicalColourId(id);
+  return parsed ? exploreHref({ colour: parsed }) : '/explore';
 }
 
 export function priceBandHref(band) {

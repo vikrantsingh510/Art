@@ -1,3 +1,5 @@
+export const HOMEPAGE_MASTER_ARTISTS_LIMIT = 16;
+
 export function publishedArtists(items) {
   return (Array.isArray(items) ? items : []).filter((artist) => (
     artist
@@ -5,6 +7,40 @@ export function publishedArtists(items) {
     && artist.slug
     && artist.status !== 'draft'
   ));
+}
+
+export function selectMasterArtists(items) {
+  return publishedArtists(items);
+}
+
+function firstCataloguePhrase(value) {
+  const text = String(value || '').trim();
+  if (!text) {
+    return '';
+  }
+  return text.split(/[.,;|/]| {2,}/)[0].replace(/\s+/g, ' ').trim();
+}
+
+export function artistTraditionRegionLabel(artist) {
+  const tradition = firstCataloguePhrase(artist?.artisticStyle) || firstCataloguePhrase(artist?.medium);
+  const region = firstCataloguePhrase(artist?.location);
+  if (tradition && region) {
+    return `${tradition} · ${region}`;
+  }
+  return tradition || region;
+}
+
+export function isArtistVerified(artist) {
+  if (!artist || typeof artist !== 'object') {
+    return false;
+  }
+  if (artist.verified === true || artist.isVerified === true) {
+    return true;
+  }
+  if (typeof artist.verifiedAt === 'string' && artist.verifiedAt.trim()) {
+    return true;
+  }
+  return artist.verifiedAt instanceof Date && !Number.isNaN(artist.verifiedAt.valueOf());
 }
 
 export function selectHomepageArtists(items, { knowLimit = 3, featuredArtist = null } = {}) {

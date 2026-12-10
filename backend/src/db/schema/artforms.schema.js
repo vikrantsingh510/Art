@@ -3,6 +3,7 @@ import {
   index,
   integer,
   pgTable,
+  text,
   timestamp,
   uuid,
   varchar,
@@ -19,6 +20,7 @@ export const artforms = pgTable(
     name: varchar('name', { length: 150 }).notNull(),
     slug: varchar('slug', { length: 255 }).notNull().unique(),
     exhibition: varchar('exhibition', { length: 80 }),
+    coverImagePath: text('cover_image_path'),
     sortOrder: integer('sort_order').notNull().default(0),
     isActive: boolean('is_active').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })

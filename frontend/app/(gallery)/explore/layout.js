@@ -7,18 +7,20 @@ import { api } from '@/lib/api';
 import { asEntityList } from '@/lib/storefront-nav';
 
 async function loadExploreTaxonomy() {
-  const [categoryList, collectionList] = await Promise.all([
+  const [categoryList, collectionList, artformList] = await Promise.all([
     api.listCategories().catch(() => []),
     api.listCollections().catch(() => []),
+    api.listArtforms().catch(() => []),
   ]);
   return {
     categories: asEntityList(categoryList),
     collections: asEntityList(collectionList),
+    artforms: asEntityList(artformList),
   };
 }
 
 export default async function ExploreLayout({ children }) {
-  const { categories, collections } = await loadExploreTaxonomy();
+  const { categories, collections, artforms } = await loadExploreTaxonomy();
 
   return (
     <div>
@@ -28,7 +30,7 @@ export default async function ExploreLayout({ children }) {
       <PageIntro
         eyebrow="The collection"
         title="Original works, on view."
-        description="Browse published one-of-one paintings. Refine by search, series, collection, budget or featured lots. Results are never invented."
+        description="Browse published one-of-one paintings. Refine by search, artform, colour, series, collection, budget or featured lots. Results are never invented."
       />
       <div className="page-shell pb-20">
         <ExplorePendingProvider>
@@ -39,7 +41,7 @@ export default async function ExploreLayout({ children }) {
               </ExploreFiltersFallback>
             )}
           >
-            <ExploreFilters categories={categories} collections={collections}>
+            <ExploreFilters categories={categories} collections={collections} artforms={artforms}>
               <ExploreResults>{children}</ExploreResults>
             </ExploreFilters>
           </Suspense>

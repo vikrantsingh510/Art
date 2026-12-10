@@ -2,6 +2,8 @@ import { ArtistInFocus } from '@/components/artist-in-focus';
 import { ArtistsToKnow } from '@/components/artists-to-know';
 import { ArtworkCard } from '@/components/artwork-card';
 import { HomepageAdvisory } from '@/components/homepage-advisory';
+import { HomepageArtformTiles } from '@/components/homepage-artform-tiles';
+import { HomepageShadeSwatches } from '@/components/homepage-shade-swatches';
 import { HomepageBudgetBands } from '@/components/homepage-budget-bands';
 import { HomepageCategoryTiles } from '@/components/homepage-category-tiles';
 import { HomepageCollectionShowcase } from '@/components/homepage-collection-showcase';
@@ -23,8 +25,14 @@ import {
   takeHomepageArtworkGrid,
   takeHomepageCuratorArtwork,
 } from '@/lib/homepage-artworks';
-import { hydrateHomepageFeaturedArtist, selectHomepageArtists } from '@/lib/homepage-artists';
+import {
+  HOMEPAGE_MASTER_ARTISTS_LIMIT,
+  hydrateHomepageFeaturedArtist,
+  selectHomepageArtists,
+  selectMasterArtists,
+} from '@/lib/homepage-artists';
 import { shouldRenderHomepageFaq } from '@/lib/homepage-faq';
+import { selectPublicArtforms } from '@/lib/homepage-artforms';
 import { selectHomepageJournal } from '@/lib/homepage-journal';
 
 export const metadata = {
@@ -33,15 +41,17 @@ export const metadata = {
 
 async function loadHome() {
   try {
-    const [featuredLots, latest, categories, collections, artistList, pinnedArtist] = await Promise.all([
+    const [featuredLots, latest, categories, collections, artistList, pinnedArtist, artformList] = await Promise.all([
       api.listArtworks({ featured: 'true', limit: 8 }),
       api.listArtworks({ limit: 8 }),
       api.listCategories(),
       api.listCollections(),
-      api.listArtists({ limit: 8 }),
+      api.listArtists({ limit: HOMEPAGE_MASTER_ARTISTS_LIMIT }),
       loadHomepageFeaturedArtist(),
+      api.listArtforms().catch(() => []),
     ]);
-    const { featured, known } = selectHomepageArtists(artistList?.items || [], {
+    const listedArtists = artistList?.items || [];
+    const { featured } = selectHomepageArtists(listedArtists, {
       featuredArtist: pinnedArtist,
     });
     const featuredArtist = await hydrateHomepageFeaturedArtist(
@@ -55,7 +65,8 @@ async function loadHome() {
       categories: Array.isArray(categories) ? categories : [],
       collections: Array.isArray(collections) ? collections : [],
       featuredArtist,
-      knownArtists: known,
+      knownArtists: selectMasterArtists(listedArtists),
+      artforms: selectPublicArtforms(artformList),
       error: null,
     };
   } catch (error) {
@@ -66,6 +77,7 @@ async function loadHome() {
       collections: [],
       featuredArtist: null,
       knownArtists: [],
+      artforms: [],
       error: error instanceof ApiClientError ? error : new ApiClientError(error.message),
     };
   }
@@ -93,7 +105,7 @@ async function loadSpotlightArtworks(artist) {
 }
 
 export default async function HomePage() {
-  const [{ artworks, total, categories, collections, featuredArtist, knownArtists, error }, hero, faq, journal] = await Promise.all([
+  const [{ artworks, total, categories, collections, featuredArtist, knownArtists, artforms, error }, hero, faq, journal] = await Promise.all([
     loadHome(),
     loadHomepageHero(),
     loadHomepageFaq(),
@@ -164,6 +176,8 @@ export default async function HomePage() {
 
       <ArtistInFocus artist={featuredArtist} works={spotlightWorks} />
       <ArtistsToKnow artists={knownArtists} />
+      <HomepageArtformTiles artforms={artforms} />
+      <HomepageShadeSwatches />
 
       <HomepageCategoryTiles categories={categories} />
       <HomepageBudgetBands />

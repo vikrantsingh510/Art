@@ -62,6 +62,40 @@ export const ARTWORK_COLOUR_IDS = [
   'noir',
 ];
 
+export const PROTOTYPE_COLOUR_ALIASES = {
+  red: 'vermilion',
+  green: 'emerald',
+  black: 'noir',
+};
+
+export function canonicalColourId(value) {
+  const raw = String(value ?? '').trim().toLowerCase();
+  if (!raw) {
+    return null;
+  }
+  if (ARTWORK_COLOUR_IDS.includes(raw)) {
+    return raw;
+  }
+  return PROTOTYPE_COLOUR_ALIASES[raw] || null;
+}
+
+export function parseColourQueryIds(value) {
+  const seen = new Set();
+  const values = Array.isArray(value) ? value : [value];
+  for (const item of values) {
+    if (item == null || item === '') {
+      continue;
+    }
+    for (const part of String(item).split(',')) {
+      const id = canonicalColourId(part);
+      if (id) {
+        seen.add(id);
+      }
+    }
+  }
+  return ARTWORK_COLOUR_IDS.filter((id) => seen.has(id));
+}
+
 export const ARTWORK_COLOUR_LABELS = {
   vermilion: 'Vermilion',
   indigo: 'Indigo',

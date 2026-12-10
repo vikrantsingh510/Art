@@ -187,7 +187,8 @@ test('editorial image hover is clipped and does not change artwork card dimensio
   const styles = read('app/globals.css');
 
   assert.match(focus, /editorial-image-hover/);
-  assert.match(know, /editorial-image-hover/);
+  assert.doesNotMatch(know, /editorial-image-hover/);
+  assert.match(know, /MasterArtistsCarousel/);
   assert.match(journal, /editorial-image-hover/);
   assert.match(artistCard, /editorial-image-hover/);
   assert.match(collections, /editorial-image-hover/);

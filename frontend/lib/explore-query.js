@@ -1,10 +1,31 @@
+import { ARTWORK_COLOUR_LABELS, parseColourQueryIds } from './artwork-classification.js';
+
 export const PRICE_BANDS = [
   { label: 'Under ₹1,00,000', minPricePaise: '', maxPricePaise: '10000000' },
   { label: '₹1,00,000 – ₹3,00,000', minPricePaise: '10000000', maxPricePaise: '30000000' },
   { label: '₹3,00,000+', minPricePaise: '30000000', maxPricePaise: '' },
 ];
 
-export const FILTER_KEYS = ['q', 'categoryId', 'collectionId', 'minPricePaise', 'maxPricePaise', 'featured'];
+export const FILTER_KEYS = ['q', 'artform', 'colour', 'categoryId', 'collectionId', 'minPricePaise', 'maxPricePaise', 'featured'];
+
+const ARTFORM_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export function parseArtformSlugs(value) {
+  const slugs = [];
+  const values = Array.isArray(value) ? value : [value];
+  for (const item of values) {
+    if (item == null || item === '') {
+      continue;
+    }
+    for (const part of String(item).split(',')) {
+      const slug = part.trim().toLowerCase();
+      if (slug && ARTFORM_SLUG_PATTERN.test(slug) && !slugs.includes(slug)) {
+        slugs.push(slug);
+      }
+    }
+  }
+  return slugs.slice(0, 20);
+}
 
 function isActiveFilterValue(key, query) {
   if (key === 'featured') {
@@ -16,6 +37,8 @@ function isActiveFilterValue(key, query) {
 export function parseExploreQuery(searchParams) {
   return {
     q: searchParams.q || '',
+    artform: parseArtformSlugs(searchParams.artform).join(','),
+    colour: parseColourQueryIds(searchParams.colour).join(','),
     categoryId: searchParams.categoryId || '',
     collectionId: searchParams.collectionId || '',
     minPricePaise: searchParams.minPricePaise || '',
@@ -30,6 +53,20 @@ export function exploreHref(query, page) {
   const params = new URLSearchParams();
   Object.entries({ ...query, page }).forEach(([key, value]) => {
     if (key === 'featured' && value !== 'true') {
+      return;
+    }
+    if (key === 'artform') {
+      const slugs = parseArtformSlugs(value);
+      if (slugs.length) {
+        params.set('artform', slugs.join(','));
+      }
+      return;
+    }
+    if (key === 'colour') {
+      const colours = parseColourQueryIds(value);
+      if (colours.length) {
+        params.set('colour', colours.join(','));
+      }
       return;
     }
     if (value) {
@@ -47,6 +84,8 @@ export function exploreHasActiveFilters(query) {
 export function clearedExploreQuery(query = {}) {
   return {
     q: '',
+    artform: '',
+    colour: '',
     categoryId: '',
     collectionId: '',
     minPricePaise: '',
@@ -66,7 +105,7 @@ export function priceBandLabel(minPricePaise, maxPricePaise) {
   return band?.label || null;
 }
 
-export function exploreFilterChips(query, { categories = [], collections = [] } = {}) {
+export function exploreFilterChips(query, { categories = [], collections = [], artforms = [] } = {}) {
   const chips = [];
   if (query?.q) {
     chips.push({
@@ -74,6 +113,33 @@ export function exploreFilterChips(query, { categories = [], collections = [] } 
       group: 'Search',
       label: query.q,
       clear: { q: '' },
+    });
+  }
+  const selectedArtforms = parseArtformSlugs(query?.artform);
+  if (selectedArtforms.length) {
+    selectedArtforms.forEach((slug) => {
+      const artform = artforms.find((item) => item.slug === slug);
+      chips.push({
+        id: `artform-${slug}`,
+        group: 'Artform',
+        label: artform?.name || slug,
+        clear: {
+          artform: selectedArtforms.filter((item) => item !== slug).join(','),
+        },
+      });
+    });
+  }
+  const selectedColours = parseColourQueryIds(query?.colour);
+  if (selectedColours.length) {
+    selectedColours.forEach((id) => {
+      chips.push({
+        id: `colour-${id}`,
+        group: 'Colour',
+        label: ARTWORK_COLOUR_LABELS[id] || id,
+        clear: {
+          colour: selectedColours.filter((item) => item !== id).join(','),
+        },
+      });
     });
   }
   if (query?.categoryId) {

@@ -8,12 +8,16 @@ import {
   isArtistFeaturedOnHomepage,
 } from '../lib/homepage-featured-artist.js';
 import {
+  HOMEPAGE_MASTER_ARTISTS_LIMIT,
   artistExcerpt,
   artistFocusCopy,
   artistStoryHref,
+  artistTraditionRegionLabel,
   artistWorksHref,
   hydrateHomepageFeaturedArtist,
+  isArtistVerified,
   selectHomepageArtists,
+  selectMasterArtists,
   shouldHydrateHomepageFeaturedArtist,
 } from '../lib/homepage-artists.js';
 import { selectHomepageArtworks } from '../lib/homepage-artworks.js';
@@ -281,7 +285,7 @@ test('homepage fetches published artists once and renders both editorial section
   const page = read('app/(gallery)/(salon)/page.js');
   const loaders = read('lib/gallery-entity-loaders.js');
   const focus = read('components/artist-in-focus.js');
-  assert.match(page, /listArtists\(\{ limit: 8 \}\)/);
+  assert.match(page, /listArtists\(\{ limit: HOMEPAGE_MASTER_ARTISTS_LIMIT \}\)/);
   assert.match(page, /selectHomepageArtists/);
   assert.match(page, /featuredArtist: pinnedArtist/);
   assert.match(page, /loadHomepageFeaturedArtist\(\)/);
@@ -290,6 +294,9 @@ test('homepage fetches published artists once and renders both editorial section
   assert.match(page, /selectHomepageArtworks/);
   assert.match(page, /<ArtistInFocus artist=\{featuredArtist\}/);
   assert.match(page, /ArtistsToKnow/);
+  assert.match(page, /selectMasterArtists/);
+  assert.equal(HOMEPAGE_MASTER_ARTISTS_LIMIT, 16);
+  assert.equal(HOMEPAGE_MASTER_ARTISTS_LIMIT < 100, true);
   assert.match(page, /listArtworks\(\{ featured: 'true', limit: 8 \}\)/);
   assert.match(page, /listArtworks\(\{ limit: 8 \}\)/);
   assert.doesNotMatch(page, /listArtists\(\{ limit: 100 \}\)/);
@@ -318,13 +325,58 @@ test('editorial sections match the split-screen and three-column structure', () 
   assert.match(css, /\.artist-in-focus-frame[\s\S]*height:\s*40rem/);
   assert.match(css, /\.artist-in-focus-portrait[\s\S]*height:\s*22rem/);
   assert.match(links, /Explore artist's works/);
-  assert.match(know, /lg:grid-cols-3/);
-  assert.match(know, /Artists to know/);
-  assert.match(know, /Meet the hands behind the work/);
-  assert.match(know, /from-charcoal\/90/);
+  assert.match(know, /MasterArtistsCarousel/);
+  assert.match(know, /selectMasterArtists/);
+  assert.doesNotMatch(know, /lg:grid-cols-3/);
+  assert.doesNotMatch(know, /Meera Joshi|Venkatesh Iyer|synthetic/);
   assert.match(helpers, /#works/);
   assert.match(helpers, /#story/);
   assert.doesNotMatch(focus, /rounded-|shadow-|border /);
+});
+
+test('master artists carousel uses published records and does not invent verification', () => {
+  const listed = [
+    { id: 'draft-1', slug: 'hidden', name: 'Hidden', status: 'draft', location: 'Goa' },
+    {
+      id: 'a1',
+      slug: 'rahul-subramaniam',
+      name: 'Rahul Subramaniam',
+      artisticStyle: 'Impressionism',
+      location: 'Jaipur',
+    },
+    { id: 'a2', slug: 'vishal-singh', name: 'Vishal Singh', medium: 'Oil on Canvas' },
+  ];
+  assert.deepEqual(selectMasterArtists(listed).map((item) => item.id), ['a1', 'a2']);
+  assert.equal(artistTraditionRegionLabel(listed[1]), 'Impressionism · Jaipur');
+  assert.equal(artistTraditionRegionLabel(listed[2]), 'Oil on Canvas');
+  assert.equal(
+    artistTraditionRegionLabel({
+      artisticStyle: 'Contemporary Realism  Abstract Expressionism',
+      location: 'Jaipur',
+    }),
+    'Contemporary Realism · Jaipur',
+  );
+  assert.equal(artistTraditionRegionLabel({ name: 'Unlabelled' }), '');
+  assert.equal(isArtistVerified(listed[1]), false);
+  assert.equal(isArtistVerified({ ...listed[1], verified: true }), true);
+  assert.equal(isArtistVerified({ ...listed[1], verifiedAt: '2026-01-01' }), true);
+
+  const carousel = read('components/master-artists-carousel.js');
+  const styles = read('app/globals.css');
+  assert.match(carousel, /The hands behind the work/);
+  assert.match(carousel, /Master artists/);
+  assert.match(carousel, /Previous artists/);
+  assert.match(carousel, /Next artists/);
+  assert.match(carousel, /href="\/artists"/);
+  assert.match(carousel, /`\/artists\/\$\{artist\.slug\}`/);
+  assert.match(carousel, /isArtistVerified\(artist\)/);
+  assert.match(carousel, /scrollBy/);
+  assert.match(carousel, /prefers-reduced-motion/);
+  assert.doesNotMatch(carousel, /Meera Joshi|Pichwai · Rajasthan|All artists are verified/);
+  assert.doesNotMatch(carousel, /verified:\s*true/);
+  assert.match(styles, /\.master-artists-pic[\s\S]*border-radius:\s*50%/);
+  assert.match(styles, /\.master-artists-row[\s\S]*scroll-snap-type:\s*x mandatory/);
+  assert.match(styles, /grid-auto-columns: minmax\(12rem, calc\(\(100% - 5\.6rem\) \/ 5\.15\)\)/);
 });
 
 test('artist profile exposes story and works anchors for homepage links', () => {

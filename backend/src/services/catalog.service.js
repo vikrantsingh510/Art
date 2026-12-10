@@ -1,14 +1,66 @@
-import { asc, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '../config/database.js';
-import { artforms, artworkImages, artworks, categories, collectionArtworks, collections } from '../db/schema/index.js';
-import { ARTFORM_EXHIBITION_IDS, mapPublicArtform } from '../lib/artwork-classification.js';
+import {
+  artforms,
+  artworkArtforms,
+  artworkImages,
+  artworks,
+  categories,
+  collectionArtworks,
+  collections,
+} from '../db/schema/index.js';
+import {
+  ARTFORM_EXHIBITION_IDS,
+  assignArtformCoverImages,
+  mapAdminArtform,
+  mapPublicArtform,
+} from '../lib/artwork-classification.js';
+import { assertCoverStoragePathForArtform } from '../lib/artform-cover.js';
 import { assertCoverStoragePathForCollection } from '../lib/collection-cover.js';
 import { ApiError } from '../utils/ApiError.js';
 import { isUniqueViolation } from '../utils/pg-error.js';
 import { slugify, uniqueSlug } from '../utils/slug.js';
 import { writeAuditLog } from './audit.service.js';
 
-export async function listArtforms({ activeOnly = true } = {}) {
+async function loadArtformCoverImages(artformIds) {
+  if (!artformIds.length) {
+    return new Map();
+  }
+
+  const candidates = await db
+    .select({
+      artformId: artworkArtforms.artformId,
+      artworkId: artworks.id,
+      storagePath: artworkImages.storagePath,
+      altText: artworkImages.altText,
+      isPrimary: artworkImages.isPrimary,
+      displayOrder: artworkImages.displayOrder,
+    })
+    .from(artworkArtforms)
+    .innerJoin(artworks, and(
+      eq(artworks.id, artworkArtforms.artworkId),
+      eq(artworks.status, 'published'),
+    ))
+    .innerJoin(artworkImages, eq(artworkImages.artworkId, artworks.id))
+    .where(inArray(artworkArtforms.artformId, artformIds))
+    .orderBy(
+      desc(artworkImages.isPrimary),
+      asc(artworkImages.displayOrder),
+      desc(artworks.createdAt),
+      asc(artworks.id),
+    );
+
+  return assignArtformCoverImages(artformIds, candidates);
+}
+
+function withArtworkCoverImage(item, covers) {
+  return {
+    ...item,
+    coverImage: covers.get(item.id) || null,
+  };
+}
+
+export async function listArtforms({ activeOnly = true, admin = false } = {}) {
   const query = db
     .select()
     .from(artforms)
@@ -16,10 +68,31 @@ export async function listArtforms({ activeOnly = true } = {}) {
   const rows = activeOnly
     ? await query.where(eq(artforms.isActive, true))
     : await query;
-  return rows.map(mapPublicArtform);
+  const mapper = admin ? mapAdminArtform : mapPublicArtform;
+  const mapped = rows.map(mapper).filter(Boolean);
+  const covers = await loadArtformCoverImages(mapped.map((item) => item.id));
+  return mapped.map((item) => withArtworkCoverImage(item, covers));
+}
+
+async function getArtformRow(artformId) {
+  const [row] = await db.select().from(artforms).where(eq(artforms.id, artformId)).limit(1);
+  if (!row) {
+    throw new ApiError(404, 'Artform not found');
+  }
+  return row;
+}
+
+export async function getArtformById(artformId, { admin = false } = {}) {
+  const row = await getArtformRow(artformId);
+  const mapper = admin ? mapAdminArtform : mapPublicArtform;
+  const covers = await loadArtformCoverImages([row.id]);
+  return withArtworkCoverImage(mapper(row), covers);
 }
 
 export async function createArtform(payload, actorUserId) {
+  if (payload.coverImagePath) {
+    throw new ApiError(400, 'Upload a cover after the artform is created.');
+  }
   const name = String(payload.name || '').trim();
   if (!name) {
     throw new ApiError(400, 'Artform name is required.');
@@ -64,13 +137,66 @@ export async function createArtform(payload, actorUserId) {
       entityId: created.id,
     });
 
-    return mapPublicArtform(created);
+    return withArtworkCoverImage(mapPublicArtform(created), new Map());
   } catch (error) {
     if (isUniqueViolation(error)) {
       throw new ApiError(409, 'An artform with this name or slug already exists.');
     }
     throw error;
   }
+}
+
+export async function updateArtform(artformId, payload, actorUserId) {
+  await getArtformRow(artformId);
+  const updates = {};
+  for (const [key, value] of Object.entries(payload || {})) {
+    if (value !== undefined) {
+      updates[key] = value;
+    }
+  }
+
+  if (Object.prototype.hasOwnProperty.call(updates, 'coverImagePath')) {
+    if (updates.coverImagePath) {
+      assertCoverStoragePathForArtform(artformId, updates.coverImagePath);
+    } else {
+      updates.coverImagePath = null;
+    }
+  }
+
+  if (updates.name) {
+    const name = String(updates.name).trim();
+    const [clash] = await db
+      .select({ id: artforms.id })
+      .from(artforms)
+      .where(and(
+        sql`lower(${artforms.name}) = ${name.toLowerCase()}`,
+        sql`${artforms.id} <> ${artformId}`,
+      ))
+      .limit(1);
+    if (clash) {
+      throw new ApiError(409, 'An artform with this name or slug already exists.');
+    }
+    updates.name = name;
+  }
+
+  if (updates.exhibition && !ARTFORM_EXHIBITION_IDS.includes(updates.exhibition)) {
+    throw new ApiError(400, 'Choose The Gilded Edit, Songs of the Forest, Temple and Scroll, or no exhibition.');
+  }
+
+  delete updates.slug;
+
+  if (Object.keys(updates).length === 0) {
+    return getArtformById(artformId, { admin: true });
+  }
+
+  const [updated] = await db.update(artforms).set(updates).where(eq(artforms.id, artformId)).returning();
+  await writeAuditLog({
+    actorUserId,
+    action: 'artform.update',
+    entityType: 'artform',
+    entityId: artformId,
+  });
+  return getArtformById(updated.id, { admin: true });
 }
 
 export async function listCategories({ activeOnly = true } = {}) {

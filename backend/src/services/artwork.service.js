@@ -15,7 +15,13 @@ import {
   orderItems,
   orders,
 } from '../db/schema/index.js';
-import { mapPublicArtform, uniqueArtformIds, uniqueColourTags } from '../lib/artwork-classification.js';
+import {
+  mapPublicArtform,
+  parseArtformQuerySlugs,
+  parseColourQueryIds,
+  uniqueArtformIds,
+  uniqueColourTags,
+} from '../lib/artwork-classification.js';
 import { mapArtistSummary, resolveArtworkArtistAssociation } from '../lib/artist-association.js';
 import {
   assertCanPublish,
@@ -267,6 +273,37 @@ export async function listArtworks(query, { publicOnly = true } = {}) {
 
   if (query.artistId) {
     filters.push(eq(artworks.artistId, query.artistId));
+  }
+
+  const artformSlugs = parseArtformQuerySlugs(query.artform);
+  if (artformSlugs.length > 0) {
+    filters.push(exists(
+      db.select({ one: sql`1` })
+        .from(artworkArtforms)
+        .innerJoin(artforms, eq(artforms.id, artworkArtforms.artformId))
+        .where(and(
+          eq(artworkArtforms.artworkId, artworks.id),
+          inArray(artforms.slug, artformSlugs),
+          eq(artforms.isActive, true),
+        )),
+    ));
+  }
+
+  const colourIds = parseColourQueryIds(query.colour);
+  const colourRequested = Array.isArray(query.colour)
+    ? query.colour.some((item) => String(item || '').trim())
+    : String(query.colour || '').trim().length > 0;
+  if (colourIds.length > 0) {
+    filters.push(exists(
+      db.select({ one: sql`1` })
+        .from(artworkColourTags)
+        .where(and(
+          eq(artworkColourTags.artworkId, artworks.id),
+          inArray(artworkColourTags.colour, colourIds),
+        )),
+    ));
+  } else if (colourRequested) {
+    filters.push(sql`false`);
   }
 
   if (!publicOnly && query.colourClassification === 'classified') {

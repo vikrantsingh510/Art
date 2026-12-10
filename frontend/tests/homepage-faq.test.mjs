@@ -329,6 +329,7 @@ test('homepage FAQ sits after taxonomy and never uses admin FAQ endpoints', () =
   const faqIndex = page.indexOf('<HomepageFaq faq={faq} />');
   const artistIndex = page.indexOf('<ArtistInFocus');
   const knowIndex = page.indexOf('<ArtistsToKnow');
+  const artformIndex = page.indexOf('<HomepageArtformTiles');
   const categories = read('components/homepage-category-tiles.js');
 
   assert.match(page, /loadHomepageFaq\(\)/);
@@ -337,9 +338,11 @@ test('homepage FAQ sits after taxonomy and never uses admin FAQ endpoints', () =
   assert.match(page, /Selected singular acquisitions/);
   assert.match(page, /ArtistInFocus/);
   assert.match(page, /ArtistsToKnow/);
+  assert.match(page, /HomepageArtformTiles/);
   assert.match(categories, /Explore by artform/);
   assert.ok(artistIndex > 0 && artistIndex < knowIndex);
-  assert.ok(knowIndex > 0 && knowIndex < categoryIndex);
+  assert.ok(knowIndex > 0 && knowIndex < artformIndex);
+  assert.ok(artformIndex > 0 && artformIndex < categoryIndex);
   assert.ok(categoryIndex > 0 && categoryIndex < budgetIndex);
   assert.ok(budgetIndex > 0 && budgetIndex < collectionsIndex);
   assert.ok(collectionsIndex > 0 && collectionsIndex < journalIndex);

@@ -7,6 +7,8 @@ import {
   ARTWORK_COLOUR_IDS,
   ARTWORK_COLOUR_LABELS,
   ARTWORK_COLOUR_OPTIONS,
+  canonicalColourId,
+  parseColourQueryIds,
   ARTWORK_MEDIUM_OPTIONS,
   ARTWORK_MEDIUM_OTHER,
   addArtformId,
@@ -119,6 +121,18 @@ test('artwork colour helpers add, reject duplicates, remove and hydrate selectio
   assert.deepEqual(removeColourTag(['vermilion', 'indigo'], 'vermilion'), ['indigo']);
   assert.deepEqual(initialColourTags({ colourTags: ['noir', 'ivory'] }), ['ivory', 'noir']);
   assert.deepEqual(initialColourTags({}), []);
+  assert.equal(canonicalColourId('red'), 'vermilion');
+  assert.equal(canonicalColourId('green'), 'emerald');
+  assert.equal(canonicalColourId('black'), 'noir');
+  assert.equal(canonicalColourId('vermilion'), 'vermilion');
+  assert.equal(canonicalColourId('cerulean'), null);
+  assert.deepEqual(parseColourQueryIds('red,indigo,green,black,vermilion'), [
+    'vermilion',
+    'indigo',
+    'emerald',
+    'noir',
+  ]);
+  assert.deepEqual(parseColourQueryIds(['gold', 'not-a-colour', 'GOLD']), ['gold']);
 });
 
 test('admin create/edit form saves classification from searchable dropdowns', () => {

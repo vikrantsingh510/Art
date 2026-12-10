@@ -18,6 +18,8 @@ export default async function ExplorePage({ searchParams }) {
   try {
     artworks = await api.listArtworks({
       q: params.q,
+      artform: params.artform,
+      colour: params.colour,
       categoryId: params.categoryId,
       collectionId: params.collectionId,
       minPricePaise: params.minPricePaise,

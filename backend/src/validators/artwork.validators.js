@@ -80,6 +80,26 @@ export const artworkListQuery = paginationQuery.extend({
   maxPricePaise: z.coerce.number().int().min(0).optional(),
   featured: z.enum(['true', 'false']).optional(),
   colourClassification: z.enum(['classified', 'unclassified']).optional(),
+  colour: z.preprocess((value) => {
+    if (value == null || value === '') {
+      return undefined;
+    }
+    if (Array.isArray(value)) {
+      const joined = value.filter(Boolean).join(',');
+      return joined || undefined;
+    }
+    return value;
+  }, z.string().trim().max(200).optional()),
+  artform: z.preprocess((value) => {
+    if (value == null || value === '') {
+      return undefined;
+    }
+    if (Array.isArray(value)) {
+      const joined = value.filter(Boolean).join(',');
+      return joined || undefined;
+    }
+    return value;
+  }, z.string().trim().max(400).optional()),
 });
 
 export const artworkImageBody = z.object({

@@ -4,11 +4,13 @@ import {
   createArtform,
   createCategory,
   createCollection,
+  getArtformById,
   getCollectionById,
   listArtforms,
   listCategories,
   listCollections,
   replaceCollectionArtworks,
+  updateArtform,
   updateCategory,
   updateCollection,
 } from '../services/catalog.service.js';
@@ -21,6 +23,21 @@ export async function listPublicArtforms(_req, res) {
 export async function createAdminArtform(req, res) {
   const data = await createArtform(req.body, req.user.id);
   return sendSuccess(res, { statusCode: 201, data });
+}
+
+export async function listAdminArtforms(_req, res) {
+  const data = await listArtforms({ activeOnly: false, admin: true });
+  return sendSuccess(res, { data });
+}
+
+export async function getAdminArtform(req, res) {
+  const data = await getArtformById(req.params.id, { admin: true });
+  return sendSuccess(res, { data });
+}
+
+export async function updateAdminArtform(req, res) {
+  const data = await updateArtform(req.params.id, req.body, req.user.id);
+  return sendSuccess(res, { data });
 }
 
 export async function listPublicCategories(_req, res) {

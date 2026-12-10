@@ -4,14 +4,17 @@ import {
   createAdminArtform,
   createAdminCategory,
   createAdminCollection,
+  getAdminArtform,
   getAdminCollection,
   getPublicCollection,
+  listAdminArtforms,
   listAdminCategories,
   listAdminCollections,
   listPublicArtforms,
   listPublicCategories,
   listPublicCollections,
   replaceAdminCollectionArtworks,
+  updateAdminArtform,
   updateAdminCategory,
   updateAdminCollection,
 } from '../controllers/catalog.controller.js';
@@ -19,6 +22,7 @@ import { validate } from '../middlewares/validate.middleware.js';
 import { asyncHandler } from '../utils/async-handler.js';
 import {
   artformBody,
+  artformUpdateBody,
   categoryBody,
   collectionArtworkBody,
   collectionArtworksBody,
@@ -35,7 +39,10 @@ export const categoryAdminRouter = Router();
 export const collectionAdminRouter = Router();
 
 artformPublicRouter.get('/', asyncHandler(listPublicArtforms));
+artformAdminRouter.get('/', asyncHandler(listAdminArtforms));
 artformAdminRouter.post('/', validate({ body: artformBody }), asyncHandler(createAdminArtform));
+artformAdminRouter.get('/:id', validate({ params: uuidParam }), asyncHandler(getAdminArtform));
+artformAdminRouter.patch('/:id', validate({ params: uuidParam, body: artformUpdateBody }), asyncHandler(updateAdminArtform));
 categoryPublicRouter.get('/', asyncHandler(listPublicCategories));
 collectionPublicRouter.get('/', asyncHandler(listPublicCollections));
 collectionPublicRouter.get('/:id', validate({ params: uuidParam }), asyncHandler(getPublicCollection));
