@@ -7,6 +7,7 @@ import { HomepageCategoryTiles } from '@/components/homepage-category-tiles';
 import { HomepageCollectionShowcase } from '@/components/homepage-collection-showcase';
 import { HomepageCuratorChoice } from '@/components/homepage-curator-choice';
 import { HomepageFaq } from '@/components/homepage-faq';
+import { HomepageGalleryTechnology } from '@/components/homepage-gallery-technology';
 import { HomepageHeroCarousel } from '@/components/homepage-hero-carousel';
 import { HomepageJournalTeaser } from '@/components/homepage-journal-teaser';
 import { HomepageSectionHeading } from '@/components/homepage-section-heading';
@@ -126,6 +127,8 @@ export default async function HomePage() {
           </Reveal>
         </div>
       </section>
+
+      <HomepageGalleryTechnology />
 
       <HomepageCuratorChoice artwork={curatorArtwork} />
 

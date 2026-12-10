@@ -96,3 +96,102 @@ export function IconWhatsapp({ className = 'h-6 w-6 shrink-0' }) {
     </svg>
   );
 }
+
+function StrokeIcon({ className, width = 40, height = 40, children }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      width={width}
+      height={height}
+      fill="none"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function IconMessage({ className = 'h-10 w-10 shrink-0' }) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M4 5h16v11H9l-5 4Z" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M8 9h8M8 12h5" stroke="currentColor" strokeWidth="1.4" />
+    </StrokeIcon>
+  );
+}
+
+export function IconLayoutGrid({ className = 'h-10 w-10 shrink-0' }) {
+  return (
+    <StrokeIcon className={className}>
+      <rect x="3" y="4" width="8" height="10" stroke="currentColor" strokeWidth="1.4" />
+      <rect x="13" y="4" width="8" height="6" stroke="currentColor" strokeWidth="1.4" />
+      <rect x="13" y="12" width="8" height="8" stroke="currentColor" strokeWidth="1.4" />
+      <rect x="3" y="16" width="8" height="4" stroke="currentColor" strokeWidth="1.4" />
+    </StrokeIcon>
+  );
+}
+
+export function IconPlayCircle({ className = 'h-10 w-10 shrink-0' }) {
+  return (
+    <StrokeIcon className={className}>
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M10 8l6 4-6 4Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+    </StrokeIcon>
+  );
+}
+
+export function IconScanFrame({ className = 'h-10 w-10 shrink-0' }) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M4 6h16v13H4Z" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M9 10h6v5H9Z" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M2 4V2h4M22 4V2h-4M2 20v2h4M22 20v2h-4" stroke="currentColor" strokeWidth="1.4" />
+    </StrokeIcon>
+  );
+}
+
+export function IconFoldedMap({ className = 'h-10 w-10 shrink-0' }) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M3 6l6 3v11l-6-3ZM9 9l6-3v11l-6 3M15 6l6 3v11l-6-3" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+    </StrokeIcon>
+  );
+}
+
+export function IconPalette({ className = 'h-10 w-10 shrink-0' }) {
+  return (
+    <StrokeIcon className={className}>
+      <circle cx="8" cy="9" r="3" stroke="currentColor" strokeWidth="1.4" />
+      <circle cx="16" cy="9" r="3" stroke="currentColor" strokeWidth="1.4" />
+      <circle cx="12" cy="16" r="3" stroke="currentColor" strokeWidth="1.4" />
+    </StrokeIcon>
+  );
+}
+
+export function IconSearchPlus({ className = 'h-10 w-10 shrink-0' }) {
+  return (
+    <StrokeIcon className={className}>
+      <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.4" />
+      <path d="m20 20-4-4M8 11h6M11 8v6" stroke="currentColor" strokeWidth="1.4" />
+    </StrokeIcon>
+  );
+}
+
+export function IconSearchMinus({ className = 'h-10 w-10 shrink-0' }) {
+  return (
+    <StrokeIcon className={className}>
+      <circle cx="10" cy="10" r="6" stroke="currentColor" strokeWidth="1.4" />
+      <path d="m20 20-5.5-5.5M7 10h6" stroke="currentColor" strokeWidth="1.4" />
+    </StrokeIcon>
+  );
+}
+
+export function IconShieldCheck({ className = 'h-10 w-10 shrink-0' }) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="m9 12 2 2 4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </StrokeIcon>
+  );
+}
