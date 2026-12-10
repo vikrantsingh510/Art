@@ -460,11 +460,12 @@ html.nz-dark .site-currency-menu {
   justify-content: center;
   gap: 4px;
   flex-wrap: wrap;
+  margin-top: -10px;
 }
 
 .site-mega-top {
   display: block;
-  padding: 12px 14px;
+  padding: 4px 14px 10px;
   font-size: 15px;
   font-weight: 500;
   border-bottom: 2px solid transparent;
