@@ -1,15 +1,27 @@
 import { sendSuccess } from '../utils/ApiResponse.js';
 import {
   addArtworkToCollection,
+  createArtform,
   createCategory,
   createCollection,
   getCollectionById,
+  listArtforms,
   listCategories,
   listCollections,
   replaceCollectionArtworks,
   updateCategory,
   updateCollection,
 } from '../services/catalog.service.js';
+
+export async function listPublicArtforms(_req, res) {
+  const data = await listArtforms({ activeOnly: true });
+  return sendSuccess(res, { data });
+}
+
+export async function createAdminArtform(req, res) {
+  const data = await createArtform(req.body, req.user.id);
+  return sendSuccess(res, { statusCode: 201, data });
+}
 
 export async function listPublicCategories(_req, res) {
   const data = await listCategories({ activeOnly: true });

@@ -1,0 +1,148 @@
+export const ARTWORK_MEDIUM_OPTIONS = [
+  'Oil on Canvas',
+  'Acrylic on Canvas',
+  'Watercolour on Paper',
+  'Gouache on Paper',
+  'Natural Pigments',
+  'Gold Foil',
+  'Mixed Media',
+  'Tempera',
+  'Ink on Paper',
+  'Other',
+];
+
+export const ARTWORK_MEDIUM_OTHER = 'Other';
+export const ARTWORK_MEDIUM_MAX_LENGTH = 150;
+export const ARTFORM_NAME_MAX_LENGTH = 150;
+
+export const ARTFORM_EXHIBITIONS = [
+  { id: 'gilded-edit', name: 'The Gilded Edit' },
+  { id: 'songs-of-the-forest', name: 'Songs of the Forest' },
+  { id: 'temple-and-scroll', name: 'Temple and Scroll' },
+];
+
+export function slugifyArtformName(value) {
+  const slug = String(value ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+  return slug;
+}
+
+export function validateNewArtform({ name, exhibition } = {}) {
+  const errors = {};
+  const trimmed = String(name || '').trim();
+  if (!trimmed) {
+    errors.name = 'Artform name is required.';
+  } else if (trimmed.length > ARTFORM_NAME_MAX_LENGTH) {
+    errors.name = `Artform name must be ${ARTFORM_NAME_MAX_LENGTH} characters or fewer.`;
+  }
+  const exhibitionId = exhibition || null;
+  if (exhibitionId && !ARTFORM_EXHIBITIONS.some((item) => item.id === exhibitionId)) {
+    errors.exhibition = 'Choose a valid exhibition, or No Exhibition.';
+  }
+  return {
+    errors,
+    name: trimmed,
+    slug: slugifyArtformName(trimmed),
+    exhibition: exhibitionId,
+  };
+}
+
+export function uniqueArtformIds(ids) {
+  return [...new Set((Array.isArray(ids) ? ids : []).filter(Boolean))];
+}
+
+export function initialArtformIds(artwork) {
+  if (Array.isArray(artwork?.artformIds) && artwork.artformIds.length > 0) {
+    return uniqueArtformIds(artwork.artformIds);
+  }
+  return uniqueArtformIds((artwork?.artforms || []).map((item) => item?.id));
+}
+
+export function canSelectArtform(selectedIds, id) {
+  return Boolean(id) && !uniqueArtformIds(selectedIds).includes(id);
+}
+
+export function addArtformId(selectedIds, id) {
+  if (!canSelectArtform(selectedIds, id)) {
+    return uniqueArtformIds(selectedIds);
+  }
+  return [...uniqueArtformIds(selectedIds), id];
+}
+
+export function removeArtformId(selectedIds, id) {
+  return uniqueArtformIds(selectedIds).filter((item) => item !== id);
+}
+
+export function artformOptionLabel(option) {
+  return String(option?.name || option?.label || '').trim();
+}
+
+export function mergeArtformOptions(artforms, artwork) {
+  const byId = new Map();
+  for (const item of [...(artforms || []), ...(artwork?.artforms || [])]) {
+    if (!item?.id || byId.has(item.id)) {
+      continue;
+    }
+    byId.set(item.id, {
+      id: item.id,
+      label: artformOptionLabel(item),
+      slug: item.slug || '',
+      name: artformOptionLabel(item),
+      exhibition: item.exhibition ?? null,
+    });
+  }
+  return [...byId.values()];
+}
+
+export function filterSelectOptions(options, query, excludeIds = []) {
+  const needle = String(query || '').trim().toLowerCase();
+  const excluded = new Set(excludeIds);
+  return (options || []).filter((option) => {
+    if (!option?.id || excluded.has(option.id)) {
+      return false;
+    }
+    if (!needle) {
+      return true;
+    }
+    const hay = `${option.label || ''} ${option.slug || ''}`.toLowerCase();
+    return hay.includes(needle);
+  });
+}
+
+export function resolveMediumSelection(value) {
+  const trimmed = String(value || '').trim();
+  if (!trimmed) {
+    return { option: '', custom: '' };
+  }
+  if (ARTWORK_MEDIUM_OPTIONS.includes(trimmed) && trimmed !== ARTWORK_MEDIUM_OTHER) {
+    return { option: trimmed, custom: '' };
+  }
+  return { option: ARTWORK_MEDIUM_OTHER, custom: trimmed };
+}
+
+export function serializeMedium(option, custom) {
+  if (!option) {
+    return '';
+  }
+  if (option === ARTWORK_MEDIUM_OTHER) {
+    return String(custom || '').trim();
+  }
+  return option;
+}
+
+export function validateArtworkClassification({ mediumOption, mediumCustom } = {}) {
+  const errors = {};
+  const medium = serializeMedium(mediumOption, mediumCustom);
+  if (mediumOption === ARTWORK_MEDIUM_OTHER && !medium) {
+    errors.medium = 'Enter a custom medium, or choose another option.';
+  }
+  if (medium.length > ARTWORK_MEDIUM_MAX_LENGTH) {
+    errors.medium = `Medium must be ${ARTWORK_MEDIUM_MAX_LENGTH} characters or fewer.`;
+  }
+  return errors;
+}

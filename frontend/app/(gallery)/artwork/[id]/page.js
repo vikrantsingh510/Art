@@ -5,6 +5,7 @@ import { ArtworkArPanel } from '@/components/artwork-ar-panel';
 import { ArtworkGallery } from '@/components/artwork-gallery';
 import { ArtworkSizeGuide } from '@/components/artwork-size-guide';
 import { AddToCartButton, AddToWishlistButton } from '@/components/collection-actions';
+import { GuidedLookLauncher } from '@/components/guided-look-launcher';
 import { SiteBreadcrumbs } from '@/components/site-breadcrumbs';
 import { Reveal } from '@/components/reveal';
 import { ErrorState } from '@/components/states';
@@ -115,6 +116,7 @@ export default async function ArtworkDetailPage({ params }) {
           <p className="text-sm text-patina">INR. Displayed from server paise. Acquisition does not include live payment in this release.</p>
           <AddToCartButton artworkId={artwork.id} purchasable={artwork.isPurchasable} nextPath={`/artwork/${artwork.id}`} />
           <AddToWishlistButton artworkId={artwork.id} saved={saved} nextPath={`/artwork/${artwork.id}`} />
+          <GuidedLookLauncher artwork={artwork} />
           {whatsappHref ? (
             <a
               className="btn-primary w-full"

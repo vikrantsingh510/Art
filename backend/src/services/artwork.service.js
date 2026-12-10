@@ -2,6 +2,8 @@ import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-o
 import { db } from '../config/database.js';
 import {
   artists,
+  artforms,
+  artworkArtforms,
   artworkCategories,
   artworkImages,
   artworkMedia,
@@ -12,6 +14,7 @@ import {
   orderItems,
   orders,
 } from '../db/schema/index.js';
+import { mapPublicArtform, uniqueArtformIds } from '../lib/artwork-classification.js';
 import { mapArtistSummary, resolveArtworkArtistAssociation } from '../lib/artist-association.js';
 import {
   assertCanPublish,
@@ -58,6 +61,7 @@ function mapArtworkRow(row) {
     inventoryQuantity: row.inventoryQuantity,
     status: row.status,
     isFeatured: row.isFeatured,
+    guidedLook: row.guidedLook ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -69,12 +73,23 @@ async function attachRelations(artworkRows, { includePrivateMedia = false } = {}
   }
 
   const artworkIds = artworkRows.map((row) => row.id);
-  const [reservedMap, images, media, categoryRows, collectionRows] = await Promise.all([
+  const [reservedMap, images, media, categoryRows, collectionRows, artformRows] = await Promise.all([
     getActiveReservedQuantities(artworkIds),
     db.select().from(artworkImages).where(inArray(artworkImages.artworkId, artworkIds)),
     db.select().from(artworkMedia).where(inArray(artworkMedia.artworkId, artworkIds)),
     db.select().from(artworkCategories).where(inArray(artworkCategories.artworkId, artworkIds)),
     db.select().from(collectionArtworks).where(inArray(collectionArtworks.artworkId, artworkIds)),
+    db.select({
+      artworkId: artworkArtforms.artworkId,
+      id: artforms.id,
+      slug: artforms.slug,
+      name: artforms.name,
+      exhibition: artforms.exhibition,
+      sortOrder: artforms.sortOrder,
+    }).from(artworkArtforms)
+      .innerJoin(artforms, eq(artworkArtforms.artformId, artforms.id))
+      .where(inArray(artworkArtforms.artworkId, artworkIds))
+      .orderBy(asc(artforms.sortOrder), asc(artforms.name)),
   ]);
 
   const artistIds = [...new Set(artworkRows.map((row) => row.artistId).filter(Boolean))];
@@ -104,11 +119,40 @@ async function attachRelations(artworkRows, { includePrivateMedia = false } = {}
     artwork.collectionIds = collectionRows
       .filter((item) => item.artworkId === row.id)
       .map((item) => item.collectionId);
+    const linkedArtforms = artformRows
+      .filter((item) => item.artworkId === row.id)
+      .map((item) => mapPublicArtform(item))
+      .filter(Boolean);
+    artwork.artforms = linkedArtforms;
+    artwork.artformIds = linkedArtforms.map((item) => item.id);
     return artwork;
   });
 }
 
-async function replaceArtworkLinks(artworkId, { categoryIds, collectionIds } = {}) {
+async function assertArtformsExist(artformIds) {
+  if (artformIds.length === 0) {
+    return;
+  }
+  const found = await db.select({ id: artforms.id }).from(artforms).where(inArray(artforms.id, artformIds));
+  if (found.length !== artformIds.length) {
+    throw new ApiError(400, 'One or more artforms are invalid.');
+  }
+}
+
+async function replaceArtworkLinks(artworkId, { categoryIds, collectionIds, artformIds } = {}) {
+  if (artformIds) {
+    const unique = uniqueArtformIds(artformIds);
+    await assertArtformsExist(unique);
+    await db.transaction(async (tx) => {
+      await tx.delete(artworkArtforms).where(eq(artworkArtforms.artworkId, artworkId));
+      if (unique.length > 0) {
+        await tx.insert(artworkArtforms).values(
+          unique.map((artformId) => ({ artworkId, artformId })),
+        );
+      }
+    });
+  }
+
   if (categoryIds) {
     await db.delete(artworkCategories).where(eq(artworkCategories.artworkId, artworkId));
     if (categoryIds.length > 0) {
@@ -340,6 +384,8 @@ async function assertArtworkCanBePublished(artworkId, status) {
 
 export async function createArtwork(payload, actorUserId) {
   assertCanPublish(payload.status || 'draft', 0);
+  const artformIds = uniqueArtformIds(payload.artformIds || []);
+  await assertArtformsExist(artformIds);
   const association = await resolveArtworkArtistAssociation(payload);
   const artistName = association.artistName || payload.artistName;
   if (!artistName) {
@@ -366,11 +412,13 @@ export async function createArtwork(payload, actorUserId) {
     inventoryQuantity: payload.inventoryQuantity ?? 1,
     status: payload.status || 'draft',
     isFeatured: payload.isFeatured ?? false,
+    guidedLook: payload.guidedLook ?? null,
   }).returning();
 
   await replaceArtworkLinks(created.id, {
     categoryIds: payload.categoryIds || [],
     collectionIds: payload.collectionIds || [],
+    artformIds,
   });
   await writeAuditLog({
     actorUserId,
@@ -391,6 +439,7 @@ export async function updateArtwork(artworkId, payload, actorUserId) {
   const updates = { ...payload };
   delete updates.categoryIds;
   delete updates.collectionIds;
+  delete updates.artformIds;
   if (Object.prototype.hasOwnProperty.call(payload, 'artistId')) {
     const association = await resolveArtworkArtistAssociation(payload, {
       existingArtistId: existing.artistId,
@@ -407,10 +456,11 @@ export async function updateArtwork(artworkId, payload, actorUserId) {
     await db.update(artworks).set(updates).where(eq(artworks.id, artworkId));
   }
 
-  if (payload.categoryIds || payload.collectionIds) {
+  if (payload.categoryIds || payload.collectionIds || payload.artformIds) {
     await replaceArtworkLinks(artworkId, {
       categoryIds: payload.categoryIds ?? undefined,
       collectionIds: payload.collectionIds ?? undefined,
+      artformIds: payload.artformIds ?? undefined,
     });
   }
 

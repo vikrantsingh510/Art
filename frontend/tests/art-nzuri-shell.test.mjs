@@ -90,14 +90,16 @@ test('storefront chrome uses Art Nzuri wordmark and live routes only', () => {
   assert.match(footer, /href="\/contact"/);
   assert.match(bottom, /href="\/"/);
   assert.match(bottom, /href="\/explore"/);
+  assert.match(bottom, /href="\/gallery"/);
   assert.match(bottom, /href="\/account\/wishlist"/);
   assert.match(bottom, /href="\/cart"/);
+  assert.match(mobile, /href="\/gallery"/);
 
   assert.doesNotMatch(chrome, /Maison d['’]Art/);
   assert.doesNotMatch(chrome, /href="#"/);
   assert.doesNotMatch(chrome, /98100 00000|919810000000/);
   assert.doesNotMatch(chrome, /localStorage/);
-  assert.doesNotMatch(chrome, /3D Gallery|Gift card|Workshops|Art DNA|Gallery Wall Planner/i);
+  assert.doesNotMatch(chrome, /Gift card|Workshops|Art DNA|Gallery Wall Planner/i);
   assert.doesNotMatch(footer, /PayPal|Visa|Mastercard|Amex/i);
 });
 

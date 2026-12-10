@@ -1,11 +1,77 @@
-import { asc, count, desc, eq, inArray } from 'drizzle-orm';
+import { asc, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '../config/database.js';
-import { artworkImages, artworks, categories, collectionArtworks, collections } from '../db/schema/index.js';
+import { artforms, artworkImages, artworks, categories, collectionArtworks, collections } from '../db/schema/index.js';
+import { ARTFORM_EXHIBITION_IDS, mapPublicArtform } from '../lib/artwork-classification.js';
 import { assertCoverStoragePathForCollection } from '../lib/collection-cover.js';
 import { ApiError } from '../utils/ApiError.js';
 import { isUniqueViolation } from '../utils/pg-error.js';
 import { slugify, uniqueSlug } from '../utils/slug.js';
 import { writeAuditLog } from './audit.service.js';
+
+export async function listArtforms({ activeOnly = true } = {}) {
+  const query = db
+    .select()
+    .from(artforms)
+    .orderBy(asc(artforms.sortOrder), asc(artforms.name));
+  const rows = activeOnly
+    ? await query.where(eq(artforms.isActive, true))
+    : await query;
+  return rows.map(mapPublicArtform);
+}
+
+export async function createArtform(payload, actorUserId) {
+  const name = String(payload.name || '').trim();
+  if (!name) {
+    throw new ApiError(400, 'Artform name is required.');
+  }
+  const slug = slugify(name);
+  const exhibition = payload.exhibition || null;
+  if (exhibition && !ARTFORM_EXHIBITION_IDS.includes(exhibition)) {
+    throw new ApiError(400, 'Choose The Gilded Edit, Songs of the Forest, Temple and Scroll, or no exhibition.');
+  }
+
+  const [clash] = await db
+    .select({ id: artforms.id, name: artforms.name, slug: artforms.slug })
+    .from(artforms)
+    .where(or(
+      eq(artforms.slug, slug),
+      sql`lower(${artforms.name}) = ${name.toLowerCase()}`,
+    ))
+    .limit(1);
+  if (clash) {
+    throw new ApiError(409, 'An artform with this name or slug already exists.');
+  }
+
+  const [maxRow] = await db
+    .select({
+      maxOrder: sql`coalesce(max(${artforms.sortOrder}), 0)::int`.as('maxOrder'),
+    })
+    .from(artforms);
+
+  try {
+    const [created] = await db.insert(artforms).values({
+      name,
+      slug,
+      exhibition,
+      sortOrder: Number(maxRow?.maxOrder ?? 0) + 1,
+      isActive: true,
+    }).returning();
+
+    await writeAuditLog({
+      actorUserId,
+      action: 'artform.create',
+      entityType: 'artform',
+      entityId: created.id,
+    });
+
+    return mapPublicArtform(created);
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new ApiError(409, 'An artform with this name or slug already exists.');
+    }
+    throw error;
+  }
+}
 
 export async function listCategories({ activeOnly = true } = {}) {
   const query = db.select().from(categories).orderBy(desc(categories.createdAt));

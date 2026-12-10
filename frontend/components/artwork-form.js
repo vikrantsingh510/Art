@@ -16,8 +16,20 @@ import {
   managerHasBlockingError,
 } from './artwork-image-manager';
 import { ArtworkArReadiness } from './artwork-ar-readiness';
+import { GuidedLookEditor } from './guided-look-editor';
 import { ActionStatus, ButtonLoader } from './loading';
 import { Field } from './ui';
+import { ArtformMultiSelect, MediumSelect } from './artwork-classification-fields';
+import {
+  ARTWORK_MEDIUM_OTHER,
+  addArtformId,
+  initialArtformIds,
+  mergeArtformOptions,
+  resolveMediumSelection,
+  serializeMedium,
+  uniqueArtformIds,
+  validateArtworkClassification,
+} from '@/lib/artwork-classification';
 
 const STATUSES = ['draft', 'published', 'reserved', 'sold', 'archived'];
 
@@ -43,7 +55,7 @@ async function createAdminDisplayDerivative(file, accessToken) {
   return new File([blob], 'display.webp', { type: 'image/webp' });
 }
 
-export function ArtworkForm({ artwork, categories, collections, artists = [], mode }) {
+export function ArtworkForm({ artwork, categories, collections, artists = [], artforms = [], mode }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -57,6 +69,22 @@ export function ArtworkForm({ artwork, categories, collections, artists = [], mo
   } = useArtworkImageConstraints();
   const [imageItems, setImageItems] = useState(() => createManagerItems(artwork));
   const [progress, setProgress] = useState(null);
+  const [guidedLook, setGuidedLook] = useState(() => artwork?.guidedLook ?? null);
+  const [selectedArtformIds, setSelectedArtformIds] = useState(() => initialArtformIds(artwork));
+  const [createdArtforms, setCreatedArtforms] = useState([]);
+  const [mediumSelection, setMediumSelection] = useState(() => resolveMediumSelection(artwork?.medium));
+  const [classificationErrors, setClassificationErrors] = useState({});
+  const artformOptions = mergeArtformOptions([...artforms, ...createdArtforms], artwork);
+
+  function onArtformCreated(artform) {
+    if (!artform?.id) {
+      return;
+    }
+    setCreatedArtforms((current) => (
+      current.some((item) => item.id === artform.id) ? current : [...current, artform]
+    ));
+    setSelectedArtformIds((current) => addArtformId(current, artform.id));
+  }
   const [physicalDraft, setPhysicalDraft] = useState({
     width: artwork?.width || '',
     height: artwork?.height || '',
@@ -182,7 +210,7 @@ export function ArtworkForm({ artwork, categories, collections, artists = [], mo
       description: String(formData.get('description') || '').trim() || null,
       story: String(formData.get('story') || '').trim() || null,
       technique: String(formData.get('technique') || '').trim() || null,
-      medium: String(formData.get('medium') || '').trim() || null,
+      medium: serializeMedium(mediumSelection.option, mediumSelection.custom) || null,
       material: String(formData.get('material') || '').trim() || null,
       artistId,
       ...(artistId ? {} : { artistName: artwork?.artistName || undefined }),
@@ -197,6 +225,8 @@ export function ArtworkForm({ artwork, categories, collections, artists = [], mo
       status: intendedStatus,
       isFeatured: formData.get('isFeatured') === 'on',
       categoryIds,
+      artformIds: uniqueArtformIds(selectedArtformIds),
+      guidedLook,
     };
     const shouldWriteCollections = !savedArtworkId
       ? true
@@ -204,6 +234,18 @@ export function ArtworkForm({ artwork, categories, collections, artists = [], mo
     if (shouldWriteCollections) {
       body.collectionIds = collectionIds;
     }
+
+    const nextClassificationErrors = validateArtworkClassification({
+      mediumOption: mediumSelection.option,
+      mediumCustom: mediumSelection.custom,
+    });
+    if (Object.keys(nextClassificationErrors).length > 0) {
+      setClassificationErrors(nextClassificationErrors);
+      setError(nextClassificationErrors.medium || 'Please correct the artwork classification.');
+      setPending(false);
+      return;
+    }
+    setClassificationErrors({});
 
     if (!body.title || (!body.artistId && !body.artistName) || !Number.isFinite(Number(rupees))) {
       setError('Title, a published artist and a numeric INR price are required.');
@@ -308,11 +350,39 @@ export function ArtworkForm({ artwork, categories, collections, artists = [], mo
         </Field>
       </section>
 
+      <section className="space-y-5" data-testid="artwork-classification">
+        <h2 className="font-display text-2xl">Artwork Classification</h2>
+        <ArtformMultiSelect
+          artforms={artformOptions}
+          value={selectedArtformIds}
+          onChange={setSelectedArtformIds}
+          onCreated={onArtformCreated}
+        />
+        <MediumSelect
+          option={mediumSelection.option}
+          custom={mediumSelection.custom}
+          onOptionChange={(option) => setMediumSelection((current) => ({
+            option,
+            custom: option === ARTWORK_MEDIUM_OTHER ? current.custom : '',
+          }))}
+          onCustomChange={(custom) => setMediumSelection((current) => ({ ...current, custom }))}
+          error={classificationErrors.medium}
+        />
+        <Field label="Technique">
+          <input className="field-input" name="technique" defaultValue={artwork?.technique || ''} />
+        </Field>
+        <Field label="Category">
+          <select className="field-input h-32" name="categoryIds" multiple defaultValue={artwork?.categoryIds || []}>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>{category.name}</option>
+            ))}
+          </select>
+        </Field>
+      </section>
+
       <section className="space-y-5">
         <h2 className="font-display text-2xl">Material ledger</h2>
-        <Field label="Medium"><input className="field-input" name="medium" defaultValue={artwork?.medium || ''} /></Field>
         <Field label="Material"><input className="field-input" name="material" defaultValue={artwork?.material || ''} /></Field>
-        <Field label="Technique"><input className="field-input" name="technique" defaultValue={artwork?.technique || ''} /></Field>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Field label="Width">
             <input
@@ -385,13 +455,6 @@ export function ArtworkForm({ artwork, categories, collections, artists = [], mo
 
       <section className="space-y-5">
         <h2 className="font-display text-2xl">Taxonomy</h2>
-        <Field label="Categories">
-          <select className="field-input h-32" name="categoryIds" multiple defaultValue={artwork?.categoryIds || []}>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>{category.name}</option>
-            ))}
-          </select>
-        </Field>
         <Field
           label="Collections"
           hint={collections.length === 0
@@ -405,6 +468,8 @@ export function ArtworkForm({ artwork, categories, collections, artists = [], mo
           </select>
         </Field>
       </section>
+
+      <GuidedLookEditor artwork={artwork} onChange={setGuidedLook} />
 
       <ArtworkImageManager
         constraints={constraints}

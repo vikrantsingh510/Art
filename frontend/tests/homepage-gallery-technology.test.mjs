@@ -84,6 +84,8 @@ test('gallery technology copy is the nine specified features', () => {
   for (const feature of HOMEPAGE_GALLERY_TECHNOLOGY_FEATURES) {
     if (feature.id === 'wall-planner') {
       assert.equal(feature.href, '/planner');
+    } else if (feature.id === 'virtual-gallery') {
+      assert.equal(feature.href, '/gallery');
     } else {
       assert.equal('href' in feature, false);
     }
@@ -104,6 +106,7 @@ test('gallery technology homepage section is presentational and uses local icons
   assert.match(component, /HOMEPAGE_GALLERY_TECHNOLOGY_FEATURES\.map/);
   assert.match(component, /data-gallery-tool=\{feature\.id\}/);
   assert.match(component, /<article/);
+  assert.match(component, /GuidedLookLauncher/);
   assert.match(component, /aria-hidden="true"/);
   assert.match(component, /IconMessage/);
   assert.match(component, /IconLayoutGrid/);

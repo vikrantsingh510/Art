@@ -5,6 +5,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   text,
@@ -46,6 +47,7 @@ export const artworks = pgTable(
     inventoryQuantity: integer('inventory_quantity').notNull().default(1),
     status: artworkStatusEnum('status').notNull().default('draft'),
     isFeatured: boolean('is_featured').notNull().default(false),
+    guidedLook: jsonb('guided_look'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),

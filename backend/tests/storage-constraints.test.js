@@ -150,7 +150,7 @@ test('Express reads artwork-images limits through the 0013 function, not storage
 
   const entry = journal.entries.find((item) => item.tag === '0013_artwork_images_bucket_constraints');
   assert.equal(entry?.idx, 13);
-  assert.equal(journal.entries.at(-1)?.tag, '0013_artwork_images_bucket_constraints');
+  assert.equal(journal.entries[13]?.tag, '0013_artwork_images_bucket_constraints');
   assert.equal(snapshot.prevId, previous.id);
 
   assert.match(sql, /CREATE OR REPLACE FUNCTION public\.artwork_images_bucket_constraints\(\)/);

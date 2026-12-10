@@ -1,5 +1,5 @@
 /**
- * Drizzle schema barrel — 28 tables (27 previous + app_settings).
+ * Drizzle schema barrel — 30 tables (28 previous + artforms + artwork_artforms).
  *
  * Identity provisioning:
  *   1. Supabase Auth creates `auth.users`.
@@ -50,6 +50,8 @@ export { userRoles } from './user-roles.schema.js';
 export { addresses } from './addresses.schema.js';
 export { artists } from './artists.schema.js';
 export { artworks } from './artworks.schema.js';
+export { artforms } from './artforms.schema.js';
+export { artworkArtforms } from './artwork-artforms.schema.js';
 export { categories } from './categories.schema.js';
 export { artworkCategories } from './artwork-categories.schema.js';
 export { collections } from './collections.schema.js';

@@ -42,6 +42,7 @@ const PUBLIC_LIST_FIELDS = [
   'inventoryQuantity',
   'status',
   'isFeatured',
+  'guidedLook',
   'createdAt',
   'updatedAt',
   'reservedQuantity',
@@ -52,6 +53,8 @@ const PUBLIC_LIST_FIELDS = [
   'media',
   'categoryIds',
   'collectionIds',
+  'artformIds',
+  'artforms',
 ];
 
 function mockIdentity(actorAdminId = adminId) {
@@ -86,6 +89,8 @@ function assertListContract(item) {
   assert.equal(Array.isArray(item.media), true);
   assert.equal(Array.isArray(item.categoryIds), true);
   assert.equal(Array.isArray(item.collectionIds), true);
+  assert.equal(Array.isArray(item.artformIds), true);
+  assert.equal(Array.isArray(item.artforms), true);
   assert.equal(typeof item.reservedQuantity, 'number');
   assert.equal(typeof item.availableQuantity, 'number');
   assert.equal(typeof item.isPurchasable, 'boolean');
@@ -137,6 +142,7 @@ test('attachRelations loads reserved quantities alongside independent relation q
   assert.match(attachSource, /from\(artworkMedia\)/);
   assert.match(attachSource, /from\(artworkCategories\)/);
   assert.match(attachSource, /from\(collectionArtworks\)/);
+  assert.match(attachSource, /from\(artworkArtforms\)/);
   assert.doesNotMatch(
     attachSource,
     /const reservedMap = await getActiveReservedQuantities\(artworkIds\);\s*const \[/,

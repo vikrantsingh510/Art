@@ -6,10 +6,11 @@ export const metadata = { title: 'Add artwork' };
 
 export default async function NewArtworkPage() {
   const { token } = await requireAdmin();
-  const [categories, collections, artists] = await Promise.all([
+  const [categories, collections, artists, artforms] = await Promise.all([
     api.adminCategories({ token }),
     api.adminCollections({ token }),
     api.adminArtists({ limit: 100 }, { token }),
+    api.listArtforms({ token }).catch(() => []),
   ]);
 
   return (
@@ -23,6 +24,7 @@ export default async function NewArtworkPage() {
         categories={Array.isArray(categories) ? categories : []}
         collections={Array.isArray(collections) ? collections : []}
         artists={Array.isArray(artists?.items) ? artists.items : []}
+        artforms={Array.isArray(artforms) ? artforms : []}
       />
     </div>
   );

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { IconBag, IconHeart, IconHome, IconSearch } from './icons';
+import { IconBag, IconFoldedMap, IconHeart, IconHome, IconSearch } from './icons';
 
 export function SiteBottomNav({ cartCount = 0, wishlistCount = 0 }) {
   return (
@@ -11,6 +11,10 @@ export function SiteBottomNav({ cartCount = 0, wishlistCount = 0 }) {
       <Link href="/explore" className="site-bottom-nav-link">
         <IconSearch />
         <span>Shop</span>
+      </Link>
+      <Link href="/gallery" className="site-bottom-nav-link">
+        <IconFoldedMap />
+        <span>3D gallery</span>
       </Link>
       <Link href="/account/wishlist" className="site-bottom-nav-link">
         <span className="relative">

@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import {
   addAdminCollectionArtwork,
+  createAdminArtform,
   createAdminCategory,
   createAdminCollection,
   getAdminCollection,
   getPublicCollection,
   listAdminCategories,
   listAdminCollections,
+  listPublicArtforms,
   listPublicCategories,
   listPublicCollections,
   replaceAdminCollectionArtworks,
@@ -16,6 +18,7 @@ import {
 import { validate } from '../middlewares/validate.middleware.js';
 import { asyncHandler } from '../utils/async-handler.js';
 import {
+  artformBody,
   categoryBody,
   collectionArtworkBody,
   collectionArtworksBody,
@@ -24,11 +27,15 @@ import {
 } from '../validators/catalog.validators.js';
 import { uuidParam } from '../validators/common.js';
 
+export const artformPublicRouter = Router();
+export const artformAdminRouter = Router();
 export const categoryPublicRouter = Router();
 export const collectionPublicRouter = Router();
 export const categoryAdminRouter = Router();
 export const collectionAdminRouter = Router();
 
+artformPublicRouter.get('/', asyncHandler(listPublicArtforms));
+artformAdminRouter.post('/', validate({ body: artformBody }), asyncHandler(createAdminArtform));
 categoryPublicRouter.get('/', asyncHandler(listPublicCategories));
 collectionPublicRouter.get('/', asyncHandler(listPublicCollections));
 collectionPublicRouter.get('/:id', validate({ params: uuidParam }), asyncHandler(getPublicCollection));

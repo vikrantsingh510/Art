@@ -36,6 +36,7 @@ export const HOMEPAGE_GALLERY_TECHNOLOGY_FEATURES = [
     id: 'virtual-gallery',
     icon: 'map',
     title: '3D virtual gallery',
+    href: '/gallery',
     description: 'Walk through our exhibitions room by room, on any device.',
   },
   {

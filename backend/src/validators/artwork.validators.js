@@ -3,13 +3,40 @@ import { paginationQuery } from './common.js';
 
 const artworkStatus = z.enum(['draft', 'published', 'reserved', 'sold', 'archived']);
 
+const guidedLookRegion = z.object({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  width: z.number().gt(0).max(1),
+  height: z.number().gt(0).max(1),
+}).superRefine((value, ctx) => {
+  if (value.x + value.width > 1.0001) {
+    ctx.addIssue({ code: 'custom', message: 'Guided Look region must stay inside the image.', path: ['x'] });
+  }
+  if (value.y + value.height > 1.0001) {
+    ctx.addIssue({ code: 'custom', message: 'Guided Look region must stay inside the image.', path: ['y'] });
+  }
+});
+
+const guidedLookStep = z.object({
+  id: z.string().trim().max(40).optional(),
+  title: z.string().trim().min(1).max(120),
+  description: z.string().trim().min(1).max(2000),
+  region: guidedLookRegion,
+  zoom: z.number().min(1).max(8).optional().nullable(),
+});
+
+export const guidedLookConfig = z.object({
+  enabled: z.boolean().optional(),
+  steps: z.array(guidedLookStep).max(8).optional(),
+}).nullable();
+
 export const artworkCreateBody = z.object({
   title: z.string().trim().min(1).max(255),
   slug: z.string().trim().min(1).max(255).optional(),
   description: z.string().trim().max(20_000).optional().nullable(),
   story: z.string().trim().max(20_000).optional().nullable(),
   technique: z.string().trim().max(150).optional().nullable(),
-  medium: z.string().trim().max(150).optional().nullable(),
+  medium: z.string().trim().max(150).optional().nullable().transform((value) => (value === '' ? null : value)),
   material: z.string().trim().max(150).optional().nullable(),
   artistName: z.string().trim().min(1).max(150).optional(),
   artistId: z.string().uuid().nullable().optional(),
@@ -23,12 +50,15 @@ export const artworkCreateBody = z.object({
   inventoryQuantity: z.number().int().min(0).default(1),
   status: artworkStatus.default('draft'),
   isFeatured: z.boolean().default(false),
+  guidedLook: guidedLookConfig.optional(),
   categoryIds: z.array(z.string().uuid()).default([]),
   collectionIds: z.array(z.string().uuid()).default([]),
+  artformIds: z.array(z.string().uuid()).default([]).transform((ids) => [...new Set(ids)]),
 });
 
 export const artworkUpdateBody = artworkCreateBody.partial().extend({
   collectionIds: z.array(z.string().uuid()).optional(),
+  artformIds: z.array(z.string().uuid()).optional(),
 });
 
 export const artworkListQuery = paginationQuery.extend({
@@ -83,6 +113,7 @@ export const artworkMediaBody = z.object({
 export default {
   artworkCreateBody,
   artworkUpdateBody,
+  guidedLookConfig,
   artworkListQuery,
   artworkImageBody,
   artworkImageReorderBody,

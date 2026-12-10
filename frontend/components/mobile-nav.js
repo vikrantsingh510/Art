@@ -160,6 +160,7 @@ export function MobileNav({
               <Link href="/artists" onClick={() => setOpen(false)}>View all artists</Link>
             </DrawerGroup>
             <Link href="/journal" className="site-drawer-link" onClick={() => setOpen(false)}>Journal</Link>
+            <Link href="/gallery" className="site-drawer-link" onClick={() => setOpen(false)}>3D virtual gallery</Link>
             <Link href="/about" className="site-drawer-link" onClick={() => setOpen(false)}>About</Link>
             <Link href="/contact" className="site-drawer-link" onClick={() => setOpen(false)}>Speak to an art advisor</Link>
             <Link href="/account/wishlist" className="site-drawer-link" onClick={() => setOpen(false)}>

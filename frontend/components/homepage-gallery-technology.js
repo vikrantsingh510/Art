@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { GuidedLookLauncher } from '@/components/guided-look-launcher';
 import {
   IconFoldedMap,
   IconLayoutGrid,
@@ -59,6 +60,13 @@ export function HomepageGalleryTechnology() {
                   <p>{feature.description}</p>
                 </>
               );
+              if (feature.id === 'guided-look') {
+                return (
+                  <GuidedLookLauncher key={feature.id} variant="tool">
+                    {body}
+                  </GuidedLookLauncher>
+                );
+              }
               if (feature.href) {
                 return (
                   <Link

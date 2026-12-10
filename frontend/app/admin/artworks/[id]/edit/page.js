@@ -22,10 +22,11 @@ export default async function EditArtworkPage({ params }) {
     return <ErrorState error={error} />;
   }
 
-  const [categories, collections, artists] = await Promise.all([
+  const [categories, collections, artists, artforms] = await Promise.all([
     api.adminCategories({ token }),
     api.adminCollections({ token }),
     api.adminArtists({ limit: 100 }, { token }),
+    api.listArtforms({ token }).catch(() => []),
   ]);
 
   return (
@@ -43,6 +44,7 @@ export default async function EditArtworkPage({ params }) {
         categories={Array.isArray(categories) ? categories : []}
         collections={Array.isArray(collections) ? collections : []}
         artists={Array.isArray(artists?.items) ? artists.items : []}
+        artforms={Array.isArray(artforms) ? artforms : []}
       />
       <DeleteArtworkButton artworkId={artwork.id} title={artwork.title} />
     </div>

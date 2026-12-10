@@ -1,5 +1,23 @@
 import { z } from 'zod';
 
+export const ARTFORM_EXHIBITION_VALUES = [
+  'gilded-edit',
+  'songs-of-the-forest',
+  'temple-and-scroll',
+];
+
+export const artformBody = z.object({
+  name: z.string().trim().min(1).max(150),
+  exhibition: z
+    .union([
+      z.enum(ARTFORM_EXHIBITION_VALUES),
+      z.literal(''),
+      z.null(),
+    ])
+    .optional()
+    .transform((value) => value || null),
+});
+
 export const categoryBody = z.object({
   name: z.string().trim().min(1).max(150),
   slug: z.string().trim().min(1).max(255).optional(),
@@ -37,6 +55,7 @@ export const collectionArtworksBody = z.object({
 });
 
 export default {
+  artformBody,
   categoryBody,
   collectionBody,
   collectionUpdateBody,
