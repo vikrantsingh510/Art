@@ -704,7 +704,7 @@ html.nz-dark .site-theme-toggle .moon {
 .site-search-panel {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 100;
   display: grid;
   place-items: center;
   padding: 16px;
@@ -723,17 +723,29 @@ html.nz-dark .site-theme-toggle .moon {
   color: var(--color-on-surface);
 }
 
+.site-search-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .site-search-heading {
-  margin: 0 36px 0 0;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
   font-size: 28px;
   font-weight: 500;
   line-height: 1.15;
 }
 
 .site-search-close {
-  position: absolute;
-  top: 16px;
-  right: 12px;
+  flex-shrink: 0;
+  margin: -10px -10px 0 0;
+}
+
+.site-search-close svg {
+  pointer-events: none;
 }
 
 .site-search-live {

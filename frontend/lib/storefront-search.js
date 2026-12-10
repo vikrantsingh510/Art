@@ -75,6 +75,7 @@ const overlayListeners = new Set();
 const SERVER_OVERLAY = { open: false, query: '' };
 let overlaySnapshot = SERVER_OVERLAY;
 let overlayTrigger = null;
+let restoringSearchTrigger = false;
 
 function emitOverlay() {
   overlayListeners.forEach((listener) => listener());
@@ -103,7 +104,33 @@ export function getSearchTrigger() {
   return overlayTrigger;
 }
 
+export function isRestoringSearchTrigger() {
+  return restoringSearchTrigger;
+}
+
+export function restoreSearchTriggerFocus() {
+  const trigger = overlayTrigger;
+  restoringSearchTrigger = true;
+  try {
+    if (trigger && typeof trigger.matches === 'function' && trigger.matches('input, textarea, select')) {
+      const icon = typeof document === 'undefined' ? null : document.querySelector('button.site-search-toggle');
+      if (icon && typeof icon.focus === 'function') {
+        icon.focus();
+        return;
+      }
+      trigger.blur?.();
+      return;
+    }
+    trigger?.focus?.();
+  } finally {
+    queueMicrotask(() => {
+      restoringSearchTrigger = false;
+    });
+  }
+}
+
 export function openSearchOverlay(query, trigger) {
+  restoringSearchTrigger = false;
   rememberSearchTrigger(trigger);
   overlaySnapshot = {
     open: true,

@@ -16,9 +16,11 @@ import {
   emptySearchPayload,
   flattenSearchHits,
   getSearchOverlay,
+  isRestoringSearchTrigger,
   isSearchAbortError,
   normalizeSearchQuery,
   openSearchOverlay,
+  restoreSearchTriggerFocus,
   searchExploreHref,
   searchHitKey,
   shouldSearchQuery,
@@ -159,6 +161,23 @@ test('search overlay store opens and closes without fabricated results', () => {
   assert.equal(getSearchOverlay().query, '');
 });
 
+test('restoring search trigger focus is flagged so the mast field cannot reopen the overlay', async () => {
+  let sawRestore = false;
+  const trigger = {
+    focus() {
+      sawRestore = isRestoringSearchTrigger();
+    },
+  };
+  closeSearchOverlay();
+  openSearchOverlay('lotus', trigger);
+  closeSearchOverlay();
+  restoreSearchTriggerFocus();
+  assert.equal(sawRestore, true);
+  await Promise.resolve();
+  assert.equal(isRestoringSearchTrigger(), false);
+  assert.equal(getSearchOverlay().open, false);
+});
+
 test('header search opens the live modal and keeps Explore as a fallback', () => {
   const search = read('components/header-search.js');
   const modal = read('components/storefront-search-modal.js');
@@ -166,9 +185,11 @@ test('header search opens the live modal and keeps Explore as a fallback', () =>
   const api = read('lib/api-client.js');
 
   assert.match(search, /openSearchOverlay/);
+  assert.match(search, /getSearchOverlay\(\)\.open/);
   assert.match(search, /StorefrontSearchModal/);
   assert.match(search, /action="\/explore"/);
   assert.match(modal, /createLiveSearch/);
+  assert.match(modal, /restoreSearchTriggerFocus/);
   assert.match(modal, /SEARCH_DEBOUNCE_MS/);
   assert.match(modal, /api\.search/);
   assert.match(modal, /signal/);
@@ -176,6 +197,8 @@ test('header search opens the live modal and keeps Explore as a fallback', () =>
   assert.match(modal, /ArrowDown/);
   assert.match(modal, /formatInrFromPaise/);
   assert.match(modal, /hit\.href/);
+  assert.match(modal, /site-search-dialog-head/);
+  assert.match(css, /\.site-search-dialog-head/);
   const helpers = read('lib/storefront-search.js');
   assert.match(helpers, /\/artists\/\$\{artist\.slug\}/);
   assert.match(helpers, /\/artwork\/\$\{artwork\.id\}/);

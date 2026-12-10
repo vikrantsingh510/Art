@@ -69,7 +69,12 @@ export function HeaderSearch({ variant = 'icon' }) {
             placeholder="Search artworks, artists, artforms"
             autoComplete="off"
             aria-label="Search artworks, artists, artforms"
-            onFocus={(event) => openFromControl(event, event.target.value)}
+            onFocus={(event) => {
+              if (getSearchOverlay().open) {
+                return;
+              }
+              openFromControl(event, event.target.value);
+            }}
             onInput={(event) => {
               if (event.target.value.trim().length >= SEARCH_MIN_QUERY_LENGTH) {
                 openFromControl(event, event.target.value);

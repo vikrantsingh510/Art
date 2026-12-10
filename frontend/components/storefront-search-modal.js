@@ -16,7 +16,7 @@ import {
   flattenSearchHits,
   getSearchOverlay,
   getSearchOverlayServer,
-  getSearchTrigger,
+  restoreSearchTriggerFocus,
   searchExploreHref,
   searchHitKey,
   setSearchOverlayQuery,
@@ -157,7 +157,7 @@ export function StorefrontSearchModal() {
       if (event.key === 'Escape') {
         event.preventDefault();
         closeSearchOverlay();
-        getSearchTrigger()?.focus?.();
+        restoreSearchTriggerFocus();
         return;
       }
 
@@ -219,9 +219,17 @@ export function StorefrontSearchModal() {
   const showHint = status === 'idle' && trimmed.length < 2;
 
   function close() {
-    const trigger = getSearchTrigger();
+    if (!getSearchOverlay().open) {
+      return;
+    }
     closeSearchOverlay();
-    trigger?.focus?.();
+    window.setTimeout(() => restoreSearchTriggerFocus(), 0);
+  }
+
+  function onCloseEvent(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    close();
   }
 
   return createPortal(
@@ -242,10 +250,19 @@ export function StorefrontSearchModal() {
         aria-labelledby={headingId}
         aria-busy={status === 'loading'}
       >
-        <button type="button" className="site-icon-btn site-search-close" aria-label="Close search" onClick={close}>
-          <IconClose />
-        </button>
-        <h3 id={headingId} className="serif site-search-heading">Search</h3>
+        <div className="site-search-dialog-head">
+          <h3 id={headingId} className="serif site-search-heading">Search</h3>
+          <button
+            type="button"
+            className="site-icon-btn site-search-close"
+            aria-label="Close search"
+            onPointerDown={onCloseEvent}
+            onMouseDown={onCloseEvent}
+            onClick={onCloseEvent}
+          >
+            <IconClose />
+          </button>
+        </div>
         <form
           className="site-search-live"
           role="search"
