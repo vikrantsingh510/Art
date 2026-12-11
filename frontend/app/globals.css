@@ -2205,14 +2205,14 @@ button.home-tool {
   min-width: 0;
 }
 
-.home-spotlight-card .artwork-card-media {
-  background: var(--color-ivory);
+.home-spotlight-card .artwork-card-media,
+.home-spotlight-card .artwork-image-frame {
+  background: transparent;
 }
 
 .home-spotlight-card .artwork-image-frame {
   width: 100%;
   aspect-ratio: 4 / 5;
-  background: var(--color-ivory);
 }
 
 .home-spotlight-card .artwork-image-frame img {
@@ -2952,6 +2952,11 @@ button.home-tool {
   .artwork-card-media:hover .artwork-image-frame {
     background-color: var(--color-surface-container);
     box-shadow: inset 0 0 0 1px var(--color-outline-variant);
+  }
+
+  .home-spotlight-card .artwork-card-media:hover .artwork-image-frame {
+    background-color: transparent;
+    box-shadow: none;
   }
 
   .artwork-card-media:hover .artwork-image-frame img {

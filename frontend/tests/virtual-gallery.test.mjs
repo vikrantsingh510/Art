@@ -345,6 +345,8 @@ test('virtual gallery uses CSS 3D, production images, and shared tanpura', () =>
   assert.match(component, /object-contain/);
   assert.match(component, /prefers-reduced-motion|g3d/);
   assert.match(component, /dragClickThreshold|movedRef/);
+  assert.match(component, /hasPointerCapture/);
+  assert.match(component, /releaseGalleryPointer/);
   assert.match(component, /galleryKeyboardAction/);
   assert.match(component, /Next room/);
   assert.match(component, /Look left/);

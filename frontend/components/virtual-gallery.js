@@ -180,6 +180,34 @@ export function VirtualGallery({ artworks = [], categories = [] }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [move]);
 
+  function captureGalleryPointer(event) {
+    const node = event.currentTarget;
+    const pointerId = event.pointerId;
+    if (!node || typeof pointerId !== 'number' || typeof node.setPointerCapture !== 'function') {
+      return;
+    }
+    try {
+      node.setPointerCapture(pointerId);
+    } catch {
+      /* Synthetic or already-released pointers cannot capture. */
+    }
+  }
+
+  function releaseGalleryPointer(event) {
+    const node = event.currentTarget;
+    const pointerId = event.pointerId;
+    if (!node || typeof pointerId !== 'number' || typeof node.releasePointerCapture !== 'function') {
+      return;
+    }
+    try {
+      if (typeof node.hasPointerCapture !== 'function' || node.hasPointerCapture(pointerId)) {
+        node.releasePointerCapture(pointerId);
+      }
+    } catch {
+      /* pointercancel or a follow-up mouseup can fire after capture is already gone. */
+    }
+  }
+
   function onPointerDown(event) {
     if (event.target.closest('.g3dui')) {
       return;
@@ -187,9 +215,7 @@ export function VirtualGallery({ artworks = [], categories = [] }) {
     if (dragRef.current) {
       return;
     }
-    if (event.pointerId != null) {
-      event.currentTarget.setPointerCapture?.(event.pointerId);
-    }
+    captureGalleryPointer(event);
     dragRef.current = {
       x: event.clientX,
       yaw: cameraRef.current.yaw,
@@ -217,7 +243,7 @@ export function VirtualGallery({ artworks = [], categories = [] }) {
   function onPointerUp(event) {
     dragRef.current = null;
     camElRef.current?.classList.remove('drag');
-    event.currentTarget.releasePointerCapture?.(event.pointerId);
+    releaseGalleryPointer(event);
   }
 
   function onClickCapture(event) {
