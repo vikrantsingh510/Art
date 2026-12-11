@@ -9,8 +9,11 @@ import {
   listAdminArtworks,
   listPublicArtworks,
   removeAdminArtworkImage,
+  removeAdminArtworkRakingImage,
   reorderAdminArtworkImages,
   updateAdminArtwork,
+  updateAdminArtworkRakingLightEnabled,
+  upsertAdminArtworkRakingImage,
 } from '../controllers/artwork.controller.js';
 import {
   adminArtworkCertificate,
@@ -27,6 +30,9 @@ import {
   artworkImageReorderBody,
   artworkListQuery,
   artworkMediaBody,
+  artworkRakingLightBody,
+  artworkRakingLightEnabledBody,
+  artworkRakingLightParam,
   artworkUpdateBody,
 } from '../validators/artwork.validators.js';
 import { artworkIdParam, uuidParam } from '../validators/common.js';
@@ -69,6 +75,21 @@ adminRouter.delete(
   '/:id/images/:imageId',
   validate({ params: artworkImageParam }),
   asyncHandler(removeAdminArtworkImage),
+);
+adminRouter.patch(
+  '/:id/raking-light',
+  validate({ params: uuidParam, body: artworkRakingLightEnabledBody }),
+  asyncHandler(updateAdminArtworkRakingLightEnabled),
+);
+adminRouter.put(
+  '/:id/raking-light/:angle',
+  validate({ params: artworkRakingLightParam, body: artworkRakingLightBody }),
+  asyncHandler(upsertAdminArtworkRakingImage),
+);
+adminRouter.delete(
+  '/:id/raking-light/:angle',
+  validate({ params: artworkRakingLightParam }),
+  asyncHandler(removeAdminArtworkRakingImage),
 );
 adminRouter.post(
   '/:id/media',

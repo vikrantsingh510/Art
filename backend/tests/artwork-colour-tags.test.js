@@ -77,7 +77,8 @@ test('colour-tag migration adds a constrained join table without tagging existin
   assert.equal(journal.entries[16]?.tag, '0016_artwork_colour_tags');
   assert.equal(journal.entries[17]?.tag, '0017_artform_cover_images');
   assert.equal(journal.entries[18]?.tag, '0018_certificates');
-  assert.equal(journal.entries.at(-1).tag, '0018_certificates');
+  assert.equal(journal.entries[19]?.tag, '0019_artwork_raking_images');
+  assert.equal(journal.entries.at(-1).tag, '0020_artwork_raking_light_enabled');
   assert.equal(Boolean(snapshot.tables['public.artwork_colour_tags']), true);
 });
 

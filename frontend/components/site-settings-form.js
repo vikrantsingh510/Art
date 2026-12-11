@@ -22,6 +22,7 @@ function fieldsFromSettings(settings) {
     hours: settings?.hours || '',
     social: Object.fromEntries(SOCIAL_KEYS.map((key) => [key, social[key] || ''])),
     featuredArtworkId: settings?.featuredArtworkId || settings?.featuredArtwork?.id || '',
+    rakingLightHomepageVisible: settings?.rakingLightHomepageVisible === true,
   };
 }
 
@@ -68,6 +69,7 @@ export function SiteSettingsForm({ settings = null, artworks = [] }) {
           SOCIAL_KEYS.map((key) => [key, fields.social[key].trim() || null]),
         ),
         featuredArtworkId: fields.featuredArtworkId || null,
+        rakingLightHomepageVisible: fields.rakingLightHomepageVisible === true,
       });
       setFields(fieldsFromSettings(saved));
       const nextMessage = 'Site settings saved.';
@@ -184,6 +186,22 @@ export function SiteSettingsForm({ settings = null, artworks = [] }) {
           ))}
         </select>
       </Field>
+
+      <label className="flex items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          className="mt-0.5 h-3.5 w-3.5 accent-charcoal"
+          name="rakingLightHomepageVisible"
+          checked={fields.rakingLightHomepageVisible === true}
+          onChange={(event) => updateField('rakingLightHomepageVisible', event.target.checked)}
+        />
+        <span>
+          Show the Raking Light tile on the Buy with Confidence homepage.
+          <span className="block text-on-surface-variant mt-1">
+            Off by default. The tile stays hidden until this is on and a published artwork has Raking Light enabled with left, centre and right photographs. It never claims gold-leaf detection.
+          </span>
+        </span>
+      </label>
 
       <ActionStatus pending={pending} pendingLabel="Saving site settings" message={message} error={error} />
 

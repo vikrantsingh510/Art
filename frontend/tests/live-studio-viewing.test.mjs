@@ -1,0 +1,207 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { AUTHENTICITY_LEDGER_ROUTE } from '../lib/authenticity-ledger.js';
+import { HANDMADE_ROUTE } from '../lib/handmade.js';
+import {
+  BUY_WITH_CONFIDENCE_FEATURES,
+  liveBuyWithConfidenceFeatures,
+} from '../lib/homepage-buy-with-confidence.js';
+import {
+  BLOCKED_PUBLIC_CONTACT_EMAILS,
+  buildLiveStudioViewingMailtoHref,
+  buildLiveStudioViewingRequestMessage,
+  buildLiveStudioViewingWhatsappHref,
+  hasLiveStudioViewingContactChannel,
+  isGenuinePublicContactEmail,
+  isLiveStudioViewingArtworkId,
+  isLiveStudioViewingWhatsappAvailable,
+  LIVE_STUDIO_VIEWING_COPY,
+  LIVE_STUDIO_VIEWING_EMAIL_CTA,
+  LIVE_STUDIO_VIEWING_EXPERIENCE,
+  LIVE_STUDIO_VIEWING_FEATURE_ID,
+  LIVE_STUDIO_VIEWING_ROUTE,
+  LIVE_STUDIO_VIEWING_WHATSAPP_CTA,
+  resolveLiveStudioViewingChannels,
+  viewingArtworkContext,
+} from '../lib/live-studio-viewing.js';
+import { SIGNS_OF_THE_HAND_ROUTE } from '../lib/signs-of-the-hand.js';
+import { WHATSAPP_ME_HOST } from '../lib/whatsapp-enquiry.js';
+
+const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+function read(relativePath) {
+  return fs.readFileSync(path.join(frontendRoot, relativePath), 'utf8');
+}
+
+const publishedWithoutViewing = [
+  ['signs-of-the-hand', SIGNS_OF_THE_HAND_ROUTE, 'See the signs'],
+  ['authenticity-ledger', AUTHENTICITY_LEDGER_ROUTE, 'Inspect a ledger'],
+  ['original-or-print', HANDMADE_ROUTE, 'Learn the signs'],
+];
+
+const publishedWithViewing = [
+  ['signs-of-the-hand', SIGNS_OF_THE_HAND_ROUTE, 'See the signs'],
+  ['authenticity-ledger', AUTHENTICITY_LEDGER_ROUTE, 'Inspect a ledger'],
+  ['live-studio-viewing', LIVE_STUDIO_VIEWING_ROUTE, 'Book a viewing'],
+  ['original-or-print', HANDMADE_ROUTE, 'Learn the signs'],
+];
+
+test('live studio viewing route is a public request explainer, not a booking page', () => {
+  assert.equal(LIVE_STUDIO_VIEWING_ROUTE, '/live-studio-viewing');
+  assert.equal(LIVE_STUDIO_VIEWING_WHATSAPP_CTA, 'Request a viewing');
+  assert.equal(LIVE_STUDIO_VIEWING_EMAIL_CTA, 'Contact the salon');
+  assert.equal(fs.existsSync(path.join(frontendRoot, 'app/(gallery)/live-studio-viewing/page.js')), true);
+  assert.equal(fs.existsSync(path.join(frontendRoot, 'app/(gallery)/live-studio-viewing/loading.js')), true);
+
+  const page = read('app/(gallery)/live-studio-viewing/page.js');
+  const lib = read('lib/live-studio-viewing.js');
+  assert.match(page, /title: 'Live studio viewing'/);
+  assert.match(page, /SiteBreadcrumbs/);
+  assert.match(page, /handmade-intro/);
+  assert.match(page, /data-testid="live-studio-viewing-page"/);
+  assert.match(page, /LIVE_STUDIO_VIEWING_COPY\.disclosure/);
+  assert.match(page, /loadWhatsappEnquiry/);
+  assert.match(page, /loadSiteSettings/);
+  assert.match(page, /canonicalFor\('\/live-studio-viewing'\)/);
+  assert.doesNotMatch(page, /requireAuth|getCurrentUser|notFound\(/);
+  assert.doesNotMatch(page, /atelier@maisondart\.example/);
+  assert.doesNotMatch(page, /href="\/contact"/);
+  assert.doesNotMatch(page, /Select an available slot|Your booking is confirmed|Book your confirmed appointment/);
+  assert.doesNotMatch(page, /vwslot|vwday|11:00 IST|:00 IST/);
+  assert.doesNotMatch(lib, /Your booking is confirmed|Select an available slot|Book your confirmed appointment/);
+  assert.equal(
+    LIVE_STUDIO_VIEWING_COPY.disclosure,
+    'Viewing requests are arranged personally by the Art Nzuri team. This website does not provide live availability, reserve appointment slots, or start video calls. The salon will confirm the arrangements with you.',
+  );
+  assert.equal(LIVE_STUDIO_VIEWING_EXPERIENCE.length, 5);
+  assert.match(LIVE_STUDIO_VIEWING_COPY.description, /does not book a slot or start a video call/);
+});
+
+test('contact email is used only when it is a genuine configured public address', () => {
+  assert.equal(BLOCKED_PUBLIC_CONTACT_EMAILS.has('atelier@maisondart.example'), true);
+  assert.equal(isGenuinePublicContactEmail('atelier@maisondart.example'), false);
+  assert.equal(isGenuinePublicContactEmail('concierge@artnzuri.com'), false);
+  assert.equal(isGenuinePublicContactEmail('salon@example.com'), false);
+  assert.equal(isGenuinePublicContactEmail('hello@example.org'), false);
+  assert.equal(isGenuinePublicContactEmail('not-an-email'), false);
+  assert.equal(isGenuinePublicContactEmail(''), false);
+  assert.equal(isGenuinePublicContactEmail(null), false);
+  assert.equal(isGenuinePublicContactEmail('salon@artnzuri.com'), true);
+
+  assert.equal(buildLiveStudioViewingMailtoHref('atelier@maisondart.example'), null);
+  const mailto = buildLiveStudioViewingMailtoHref('salon@artnzuri.com');
+  assert.match(mailto, /^mailto:salon@artnzuri.com\?subject=/);
+  assert.match(mailto, /Private%20viewing%20request/);
+  assert.doesNotMatch(mailto, /maisondart\.example/);
+});
+
+test('WhatsApp CTA is built only from the public enquiry snapshot', () => {
+  assert.equal(isLiveStudioViewingWhatsappAvailable({ enabled: false, e164: '919876543210' }), false);
+  assert.equal(isLiveStudioViewingWhatsappAvailable({ enabled: true }), false);
+  assert.equal(isLiveStudioViewingWhatsappAvailable({ enabled: true, e164: 'not-a-number' }), false);
+  assert.equal(isLiveStudioViewingWhatsappAvailable({ enabled: true, e164: '919876543210' }), true);
+
+  const href = buildLiveStudioViewingWhatsappHref({ e164: '+91 98765 43210' });
+  assert.match(href, new RegExp(`^${WHATSAPP_ME_HOST.replace('.', '\\.')}/919876543210\\?text=`));
+  assert.match(decodeURIComponent(href), /I would like to request a private viewing of an artwork\./);
+  assert.match(decodeURIComponent(href), /does not reserve slots or start video calls/);
+  assert.doesNotMatch(href, /Untitled|Reference: $/);
+
+  const withWork = buildLiveStudioViewingWhatsappHref({
+    e164: '919876543210',
+    artwork: { id: '8f3171f4-acbf-4024-a8d8-c7471b3644d5', title: 'Lotus Pond' },
+    pageUrl: 'https://artnzuri.example/live-studio-viewing',
+  });
+  const message = decodeURIComponent(withWork.split('text=')[1]);
+  assert.match(message, /Lotus Pond/);
+  assert.match(message, /8f3171f4-acbf-4024-a8d8-c7471b3644d5/);
+  assert.equal(viewingArtworkContext({ id: 'not-a-uuid', title: 'Lotus Pond' }), null);
+  assert.equal(isLiveStudioViewingArtworkId('8f3171f4-acbf-4024-a8d8-c7471b3644d5'), true);
+});
+
+test('fallback applies when both public channels are missing', () => {
+  assert.equal(hasLiveStudioViewingContactChannel({}), false);
+  assert.equal(hasLiveStudioViewingContactChannel({
+    enquiry: { enabled: false },
+    contactEmail: 'atelier@maisondart.example',
+  }), false);
+  assert.equal(hasLiveStudioViewingContactChannel({
+    enquiry: { enabled: true, e164: '919876543210' },
+  }), true);
+  assert.equal(hasLiveStudioViewingContactChannel({
+    contactEmail: 'salon@artnzuri.com',
+  }), true);
+
+  const none = resolveLiveStudioViewingChannels({
+    enquiry: { enabled: false },
+    contactEmail: 'atelier@maisondart.example',
+  });
+  assert.equal(none.available, false);
+  assert.equal(none.whatsappHref, null);
+  assert.equal(none.mailtoHref, null);
+
+  const page = read('app/(gallery)/live-studio-viewing/page.js');
+  assert.match(page, /channels\.available/);
+  assert.match(page, /data-testid="live-studio-viewing-fallback"/);
+  assert.match(page, /data-testid="live-studio-viewing-actions"/);
+  assert.match(page, /channels\.whatsappHref/);
+  assert.match(page, /channels\.mailtoHref/);
+  assert.equal(
+    buildLiveStudioViewingRequestMessage().includes('Hello Art Nzuri'),
+    true,
+  );
+});
+
+test('page never posts bookings, certificates or enquiries', () => {
+  const page = read('app/(gallery)/live-studio-viewing/page.js');
+  const lib = read('lib/live-studio-viewing.js');
+  assert.doesNotMatch(page, /client\.post|api\.post|fetch\(|issueCertificate|revokeCertificate/);
+  assert.doesNotMatch(page, /\/api\/v1\/enquiry(?!\/whatsapp)/);
+  assert.match(page, /loadWhatsappEnquiry/);
+  assert.match(page, /getWhatsappEnquiry|loadSiteSettings/);
+  assert.doesNotMatch(lib, /\/api\/v1\/certificates|fingerprintPayload|meetingUrl|zoom\.us/);
+  assert.doesNotMatch(lib, /viewing_slots|scheduledAt|calendar/);
+  assert.doesNotMatch(page, /<video|iframe|daily\.co|meet\.google/);
+});
+
+test('homepage publishes Live studio viewing only when a contact channel is available', () => {
+  assert.deepEqual(
+    liveBuyWithConfidenceFeatures().map((item) => [item.id, item.href, item.cta]),
+    publishedWithoutViewing,
+  );
+  assert.deepEqual(
+    liveBuyWithConfidenceFeatures({ viewingRequestAvailable: true }).map((item) => [item.id, item.href, item.cta]),
+    publishedWithViewing,
+  );
+
+  const live = BUY_WITH_CONFIDENCE_FEATURES.find((item) => item.id === LIVE_STUDIO_VIEWING_FEATURE_ID);
+  assert.equal(live.href, LIVE_STUDIO_VIEWING_ROUTE);
+  for (const feature of BUY_WITH_CONFIDENCE_FEATURES) {
+    if (
+      feature.id === 'signs-of-the-hand'
+      || feature.id === 'authenticity-ledger'
+      || feature.id === 'live-studio-viewing'
+      || feature.id === 'original-or-print'
+    ) {
+      continue;
+    }
+    assert.equal('href' in feature, false);
+  }
+
+  const data = read('lib/homepage-buy-with-confidence.js');
+  const section = read('components/homepage-buy-with-confidence.js');
+  const home = read('app/(gallery)/(salon)/page.js');
+  const gallery = read('components/homepage-gallery-technology.js');
+  const styles = read('app/globals.css');
+  assert.match(data, /href: LIVE_STUDIO_VIEWING_ROUTE/);
+  assert.match(section, /liveBuyWithConfidenceFeatures\(\{/);
+  assert.match(home, /hasLiveStudioViewingContactChannel/);
+  assert.match(home, /viewingRequestAvailable=/);
+  assert.match(home, /HomepageGalleryTechnology/);
+  assert.doesNotMatch(gallery, /live-studio-viewing|LIVE_STUDIO_VIEWING_ROUTE/);
+  assert.match(styles, /\.home-confidence-grid\[data-count="4"\]/);
+  assert.match(styles, /prefers-reduced-motion: reduce[\s\S]*\.viewing-fallback/);
+});

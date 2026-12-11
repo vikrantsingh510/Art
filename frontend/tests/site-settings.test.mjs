@@ -51,6 +51,7 @@ test('admin site settings page is protected and saves through the real API', () 
   assert.match(form, /studioAddress/);
   assert.match(form, /hours/);
   assert.match(form, /featuredArtworkId/);
+  assert.match(form, /rakingLightHomepageVisible/);
   assert.match(form, /showToast/);
   assert.match(form, /Site settings could not be saved/);
   assert.doesNotMatch(form, /concierge@artnzuri\.com|98100 00000/);

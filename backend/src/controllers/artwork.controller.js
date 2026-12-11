@@ -8,8 +8,11 @@ import {
   getArtworkById,
   listArtworks,
   removeArtworkImage,
+  removeArtworkRakingImage,
   reorderArtworkImages,
   updateArtwork,
+  updateArtworkRakingLightEnabled,
+  upsertArtworkRakingImage,
   userHasPurchasedArtwork,
 } from '../services/artwork.service.js';
 
@@ -68,6 +71,21 @@ export async function reorderAdminArtworkImages(req, res) {
   return sendSuccess(res, { data });
 }
 
+export async function updateAdminArtworkRakingLightEnabled(req, res) {
+  const data = await updateArtworkRakingLightEnabled(req.params.id, req.body.enabled, req.user.id);
+  return sendSuccess(res, { data });
+}
+
+export async function upsertAdminArtworkRakingImage(req, res) {
+  const data = await upsertArtworkRakingImage(req.params.id, req.params.angle, req.body, req.user.id);
+  return sendSuccess(res, { data });
+}
+
+export async function removeAdminArtworkRakingImage(req, res) {
+  const data = await removeArtworkRakingImage(req.params.id, req.params.angle, req.user.id);
+  return sendSuccess(res, { data });
+}
+
 export async function addAdminArtworkMedia(req, res) {
   const data = await addArtworkMedia(req.params.id, req.body, req.user.id);
   return sendSuccess(res, { statusCode: 201, data });
@@ -84,5 +102,8 @@ export default {
   addAdminArtworkImage,
   removeAdminArtworkImage,
   reorderAdminArtworkImages,
+  updateAdminArtworkRakingLightEnabled,
+  upsertAdminArtworkRakingImage,
+  removeAdminArtworkRakingImage,
   addAdminArtworkMedia,
 };

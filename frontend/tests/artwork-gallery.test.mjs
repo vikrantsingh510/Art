@@ -479,6 +479,7 @@ test('detail gallery constrains the main artwork to the first viewport without c
   assert.match(page, /ArtworkArPanel/);
   assert.match(page, /ArViewer/);
   assert.match(page, /ArtworkGallery/);
+  assert.match(page, /ArtworkRakingLight/);
 });
 
 test('detail artwork max-height leaves the full painting in the first desktop viewport', () => {
@@ -555,6 +556,7 @@ test('artwork gallery lightbox fades without changing swipe, keyboard or physica
   assert.match(css, /prefers-reduced-motion:\s*reduce[\s\S]*\.artwork-lightbox-backdrop/);
   assert.match(css, /\.artwork-detail-frame img\s*\{[^}]*object-fit:\s*contain/);
   assert.match(page, /ArtworkGallery/);
+  assert.match(page, /ArtworkRakingLight/);
   assert.match(page, /ArtworkSizeGuide/);
   assert.match(page, /ArViewer/);
 });

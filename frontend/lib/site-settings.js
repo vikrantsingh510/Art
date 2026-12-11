@@ -7,6 +7,7 @@ export const EMPTY_SITE_SETTINGS = {
   hours: null,
   social: {},
   featuredArtwork: null,
+  rakingLightHomepageVisible: false,
 };
 
 export const DEFAULT_ANNOUNCEMENT_LINES = [
@@ -55,6 +56,7 @@ export function resolveSiteSettings(value) {
     featuredArtwork: source.featuredArtwork && source.featuredArtwork.id
       ? source.featuredArtwork
       : null,
+    rakingLightHomepageVisible: source.rakingLightHomepageVisible === true,
   };
 }
 

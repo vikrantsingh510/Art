@@ -79,6 +79,7 @@ export const artworkListQuery = paginationQuery.extend({
   minPricePaise: z.coerce.number().int().min(0).optional(),
   maxPricePaise: z.coerce.number().int().min(0).optional(),
   featured: z.enum(['true', 'false']).optional(),
+  rakingLight: z.enum(['available']).optional(),
   colourClassification: z.enum(['classified', 'unclassified']).optional(),
   colour: z.preprocess((value) => {
     if (value == null || value === '') {
@@ -121,6 +122,27 @@ export const artworkImageParam = z.object({
   imageId: z.string().uuid(),
 });
 
+export const artworkRakingLightAngles = z.enum(['left', 'center', 'right']);
+
+export const artworkRakingLightBody = z.object({
+  storagePath: z.string().trim().min(1).max(1000).refine(
+    (value) => !/^https?:\/\//i.test(value),
+    { message: 'Raking-light photographs must be stored as Storage object paths, not URLs.' },
+  ),
+  altText: z.string().trim().max(500).optional().nullable(),
+  mimeType: z.string().trim().max(100).optional().nullable(),
+  fileSizeBytes: z.number().int().min(0).optional().nullable(),
+});
+
+export const artworkRakingLightParam = z.object({
+  id: z.string().uuid(),
+  angle: artworkRakingLightAngles,
+});
+
+export const artworkRakingLightEnabledBody = z.object({
+  enabled: z.boolean(),
+});
+
 export const artworkMediaBody = z.object({
   mediaType: z.enum(['video', 'certificate', 'document']),
   storageBucket: z.string().trim().min(1).max(100),
@@ -148,5 +170,8 @@ export default {
   artworkImageBody,
   artworkImageReorderBody,
   artworkImageParam,
+  artworkRakingLightBody,
+  artworkRakingLightEnabledBody,
+  artworkRakingLightParam,
   artworkMediaBody,
 };

@@ -9,6 +9,7 @@ import {
   artworkImages,
   artworkMedia,
   artworkPreviews,
+  artworkRakingImages,
   artworks,
   collectionArtworks,
   inventoryReservations,
@@ -25,16 +26,21 @@ import {
 import { mapArtistSummary, resolveArtworkArtistAssociation } from '../lib/artist-association.js';
 import {
   assertCanPublish,
+  assertCatalogueImageStoragePath,
   assertImageCapacity,
   assertImageFileAgainstConstraints,
   assertPrimaryBelongsToArtwork,
   assertReorderPayload,
-  assertStoragePathForArtwork,
   nextDisplayOrder,
   replacementPrimaryId,
   sortArtworkImages,
 } from '../lib/artwork-images.js';
 import { ARTWORK_DELETE_BLOCKED_MESSAGE } from '../lib/artwork-owned-paths.js';
+import {
+  adminRakingLight,
+  assertRakingLightStoragePath,
+  publicRakingLight,
+} from '../lib/artwork-raking-light.js';
 import { ApiError } from '../utils/ApiError.js';
 import { isForeignKeyViolation } from '../utils/pg-error.js';
 import { uniqueSlug } from '../utils/slug.js';
@@ -68,22 +74,24 @@ function mapArtworkRow(row) {
     inventoryQuantity: row.inventoryQuantity,
     status: row.status,
     isFeatured: row.isFeatured,
+    rakingLightEnabled: row.rakingLightEnabled === true,
     guidedLook: row.guidedLook ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
 }
 
-async function attachRelations(artworkRows, { includePrivateMedia = false } = {}) {
+async function attachRelations(artworkRows, { includePrivateMedia = false, publicOnly = true } = {}) {
   if (artworkRows.length === 0) {
     return [];
   }
 
   const artworkIds = artworkRows.map((row) => row.id);
-  const [reservedMap, images, media, categoryRows, collectionRows, artformRows, colourRows] = await Promise.all([
+  const [reservedMap, images, media, rakingImages, categoryRows, collectionRows, artformRows, colourRows] = await Promise.all([
     getActiveReservedQuantities(artworkIds),
     db.select().from(artworkImages).where(inArray(artworkImages.artworkId, artworkIds)),
     db.select().from(artworkMedia).where(inArray(artworkMedia.artworkId, artworkIds)),
+    db.select().from(artworkRakingImages).where(inArray(artworkRakingImages.artworkId, artworkIds)),
     db.select().from(artworkCategories).where(inArray(artworkCategories.artworkId, artworkIds)),
     db.select().from(collectionArtworks).where(inArray(collectionArtworks.artworkId, artworkIds)),
     db.select({
@@ -105,7 +113,6 @@ async function attachRelations(artworkRows, { includePrivateMedia = false } = {}
     ? await db.select().from(artists).where(inArray(artists.id, artistIds))
     : [];
   const artistsById = new Map(artistRows.map((row) => [row.id, row]));
-
   return artworkRows.map((row) => {
     const artwork = withAvailability(mapArtworkRow(row), reservedMap.get(row.id) || 0);
     artwork.artist = mapArtistSummary(artistsById.get(row.artistId), {
@@ -117,6 +124,12 @@ async function attachRelations(artworkRows, { includePrivateMedia = false } = {}
     artwork.images = sortArtworkImages(
       images.filter((image) => image.artworkId === row.id),
     );
+    const rakingForArtwork = rakingImages.filter((image) => image.artworkId === row.id);
+    artwork.rakingLight = publicOnly
+      ? publicRakingLight(rakingForArtwork, { enabled: artwork.rakingLightEnabled })
+      : adminRakingLight(rakingForArtwork, {
+        enabled: artwork.rakingLightEnabled,
+      });
     artwork.media = media
       .filter((item) => item.artworkId === row.id)
       .filter((item) => includePrivateMedia || item.accessLevel === 'public')
@@ -138,6 +151,9 @@ async function attachRelations(artworkRows, { includePrivateMedia = false } = {}
         .filter((item) => item.artworkId === row.id)
         .map((item) => item.colour),
     );
+    if (publicOnly) {
+      delete artwork.rakingLightEnabled;
+    }
     return artwork;
   });
 }
@@ -306,6 +322,20 @@ export async function listArtworks(query, { publicOnly = true } = {}) {
     filters.push(sql`false`);
   }
 
+  if (query.rakingLight === 'available') {
+    filters.push(eq(artworks.rakingLightEnabled, true));
+    for (const angle of ['left', 'center', 'right']) {
+      filters.push(exists(
+        db.select({ one: sql`1` })
+          .from(artworkRakingImages)
+          .where(and(
+            eq(artworkRakingImages.artworkId, artworks.id),
+            eq(artworkRakingImages.lightingAngle, angle),
+          )),
+      ));
+    }
+  }
+
   if (!publicOnly && query.colourClassification === 'classified') {
     filters.push(exists(
       db.select({ one: sql`1` })
@@ -365,7 +395,10 @@ export async function listArtworks(query, { publicOnly = true } = {}) {
     }
   }
 
-  const items = await attachRelations(uniqueArtworks, { includePrivateMedia: !publicOnly });
+  const items = await attachRelations(uniqueArtworks, {
+    includePrivateMedia: !publicOnly,
+    publicOnly,
+  });
 
   return {
     items,
@@ -387,6 +420,7 @@ export async function getArtworksByIds(artworkIds, { publicOnly = true, includeP
     : rows;
   const hydrated = await attachRelations(visible, {
     includePrivateMedia: includePrivateMedia || !publicOnly,
+    publicOnly,
   });
   return new Map(hydrated.map((artwork) => [artwork.id, artwork]));
 }
@@ -397,7 +431,10 @@ export async function getArtworkById(artworkId, { publicOnly = true, includePriv
     throw new ApiError(404, 'Artwork not found');
   }
 
-  const [item] = await attachRelations([row], { includePrivateMedia: includePrivateMedia || !publicOnly });
+  const [item] = await attachRelations([row], {
+    includePrivateMedia: includePrivateMedia || !publicOnly,
+    publicOnly,
+  });
   return item;
 }
 
@@ -419,6 +456,11 @@ export async function userHasPurchasedArtwork(userId, artworkId) {
 async function listArtworkImageRows(artworkId) {
   return db.select().from(artworkImages).where(eq(artworkImages.artworkId, artworkId));
 }
+
+async function listArtworkRakingImageRows(artworkId) {
+  return db.select().from(artworkRakingImages).where(eq(artworkRakingImages.artworkId, artworkId));
+}
+
 
 async function compactArtworkImageOrder(artworkId, images) {
   const ordered = sortArtworkImages(images);
@@ -595,12 +637,13 @@ export async function deleteArtworkPermanently(artworkId, actorUserId, {
       throw new ApiError(409, ARTWORK_DELETE_BLOCKED_MESSAGE);
     }
 
-    const [images, media, previews] = await Promise.all([
+    const [images, media, previews, rakingImages] = await Promise.all([
       tx.select().from(artworkImages).where(eq(artworkImages.artworkId, artworkId)),
       tx.select().from(artworkMedia).where(eq(artworkMedia.artworkId, artworkId)),
       tx.select().from(artworkPreviews).where(eq(artworkPreviews.artworkId, artworkId)),
+      tx.select().from(artworkRakingImages).where(eq(artworkRakingImages.artworkId, artworkId)),
     ]);
-    storageRefs = { images, media, previews };
+    storageRefs = { images: [...images, ...rakingImages], media, previews };
 
     try {
       await tx.delete(artworks).where(eq(artworks.id, artworkId));
@@ -647,7 +690,7 @@ export async function deleteArtworkPermanently(artworkId, actorUserId, {
 }
 
 export async function addArtworkImage(artworkId, payload, actorUserId) {
-  assertStoragePathForArtwork(artworkId, payload.storagePath);
+  assertCatalogueImageStoragePath(artworkId, payload.storagePath);
   const constraints = await getArtworkImagesUploadConstraints();
   assertImageFileAgainstConstraints(payload, constraints);
 
@@ -762,6 +805,99 @@ export async function reorderArtworkImages(artworkId, payload, actorUserId) {
   return sortArtworkImages(await listArtworkImageRows(artworkId));
 }
 
+export async function updateArtworkRakingLightEnabled(artworkId, enabled, actorUserId) {
+  await getArtworkById(artworkId, { publicOnly: false, includePrivateMedia: true });
+  await db.update(artworks)
+    .set({ rakingLightEnabled: enabled === true })
+    .where(eq(artworks.id, artworkId));
+
+  await writeAuditLog({
+    actorUserId,
+    action: 'artwork.raking-light.enabled',
+    entityType: 'artwork',
+    entityId: artworkId,
+    metadata: { enabled: enabled === true },
+  });
+
+  return getArtworkById(artworkId, { publicOnly: false, includePrivateMedia: true });
+}
+
+export async function upsertArtworkRakingImage(artworkId, angle, payload, actorUserId) {
+  assertRakingLightStoragePath(artworkId, angle, payload.storagePath);
+  const constraints = await getArtworkImagesUploadConstraints();
+  assertImageFileAgainstConstraints(payload, constraints);
+  await getArtworkById(artworkId, { publicOnly: false, includePrivateMedia: true });
+
+  const existing = await listArtworkRakingImageRows(artworkId);
+  const current = existing.find((row) => row.lightingAngle === angle) || null;
+  let saved;
+  if (current) {
+    const [updated] = await db.update(artworkRakingImages)
+      .set({
+        storagePath: payload.storagePath,
+        altText: payload.altText ?? current.altText,
+        updatedAt: new Date(),
+      })
+      .where(eq(artworkRakingImages.id, current.id))
+      .returning();
+    saved = updated;
+  } else {
+    const [created] = await db.insert(artworkRakingImages).values({
+      artworkId,
+      lightingAngle: angle,
+      storagePath: payload.storagePath,
+      altText: payload.altText ?? null,
+    }).returning();
+    saved = created;
+  }
+
+  await writeAuditLog({
+    actorUserId,
+    action: current ? 'artwork.raking-light.replace' : 'artwork.raking-light.add',
+    entityType: 'artwork',
+    entityId: artworkId,
+    metadata: {
+      imageId: saved.id,
+      lightingAngle: angle,
+      previousStoragePath: current?.storagePath || null,
+    },
+  });
+
+  return {
+    image: saved,
+    previousStoragePath: current && current.storagePath !== saved.storagePath
+      ? current.storagePath
+      : null,
+    rakingLight: (await getArtworkById(artworkId, { publicOnly: false, includePrivateMedia: true })).rakingLight,
+  };
+}
+
+export async function removeArtworkRakingImage(artworkId, angle, actorUserId) {
+  await getArtworkById(artworkId, { publicOnly: false, includePrivateMedia: true });
+  const existing = await listArtworkRakingImageRows(artworkId);
+  const target = existing.find((row) => row.lightingAngle === angle);
+  if (!target) {
+    throw new ApiError(404, 'Raking-light photograph not found');
+  }
+
+  await db.delete(artworkRakingImages).where(eq(artworkRakingImages.id, target.id));
+
+  await writeAuditLog({
+    actorUserId,
+    action: 'artwork.raking-light.remove',
+    entityType: 'artwork',
+    entityId: artworkId,
+    metadata: { imageId: target.id, lightingAngle: angle, storagePath: target.storagePath },
+  });
+
+  return {
+    removedId: target.id,
+    lightingAngle: angle,
+    storagePath: target.storagePath,
+    rakingLight: (await getArtworkById(artworkId, { publicOnly: false, includePrivateMedia: true })).rakingLight,
+  };
+}
+
 export async function addArtworkMedia(artworkId, payload, actorUserId) {
   await getArtworkById(artworkId, { publicOnly: false, includePrivateMedia: true });
 
@@ -800,5 +936,8 @@ export default {
   addArtworkImage,
   removeArtworkImage,
   reorderArtworkImages,
+  updateArtworkRakingLightEnabled,
+  upsertArtworkRakingImage,
+  removeArtworkRakingImage,
   addArtworkMedia,
 };

@@ -1,6 +1,12 @@
+import { AUTHENTICITY_LEDGER_ROUTE } from './authenticity-ledger.js';
 import { HANDMADE_ROUTE } from './handmade.js';
+import { LIVE_STUDIO_VIEWING_FEATURE_ID, LIVE_STUDIO_VIEWING_ROUTE } from './live-studio-viewing.js';
 import { artworkStorefrontImageUrl } from './media.js';
+import { completeRakingLight } from './raking-light.js';
 import { SIGNS_OF_THE_HAND_ROUTE } from './signs-of-the-hand.js';
+
+export const RAKING_LIGHT_FEATURE_ID = 'raking-light';
+export const RAKING_LIGHT_HOMEPAGE_FRAGMENT = 'raking-light';
 
 export const HOMEPAGE_BUY_WITH_CONFIDENCE = {
   kick: 'Buy with confidence',
@@ -22,12 +28,14 @@ export const BUY_WITH_CONFIDENCE_FEATURES = [
     title: 'Authenticity ledger',
     description: 'Each work’s history is sealed with digital fingerprints. Change one detail and the chain shows it.',
     cta: 'Inspect a ledger',
+    href: AUTHENTICITY_LEDGER_ROUTE,
   },
   {
     id: 'live-studio-viewing',
     title: 'Live studio viewing',
     description: 'See the actual work on a private video call: in daylight, under raking light, front and back.',
     cta: 'Book a viewing',
+    href: LIVE_STUDIO_VIEWING_ROUTE,
   },
   {
     id: 'original-or-print',
@@ -37,9 +45,9 @@ export const BUY_WITH_CONFIDENCE_FEATURES = [
     href: HANDMADE_ROUTE,
   },
   {
-    id: 'raking-light',
+    id: RAKING_LIGHT_FEATURE_ID,
     title: 'Raking light',
-    description: 'Light the surface from the side, as conservators do, to reveal relief, brush ridges and real gold leaf.',
+    description: 'Compare studio photographs of a work taken under low-angle lighting from the left, the front and the right. This does not detect gold leaf automatically.',
     cta: 'Try raking light',
   },
   {
@@ -62,8 +70,33 @@ export const BUY_WITH_CONFIDENCE_FEATURES = [
   },
 ];
 
-export function liveBuyWithConfidenceFeatures() {
-  return BUY_WITH_CONFIDENCE_FEATURES.filter((feature) => feature.href);
+export function rakingLightHomepageHref(artwork) {
+  if (!artwork?.id || !completeRakingLight(artwork)) {
+    return null;
+  }
+  return `/artwork/${artwork.id}#${RAKING_LIGHT_HOMEPAGE_FRAGMENT}`;
+}
+
+export function liveBuyWithConfidenceFeatures({
+  viewingRequestAvailable = false,
+  rakingLightHomepageVisible = false,
+  rakingLightArtworkHref = null,
+} = {}) {
+  return BUY_WITH_CONFIDENCE_FEATURES.flatMap((feature) => {
+    if (feature.id === LIVE_STUDIO_VIEWING_FEATURE_ID) {
+      return viewingRequestAvailable === true ? [feature] : [];
+    }
+    if (feature.id === RAKING_LIGHT_FEATURE_ID) {
+      if (rakingLightHomepageVisible !== true || !rakingLightArtworkHref) {
+        return [];
+      }
+      return [{ ...feature, href: rakingLightArtworkHref }];
+    }
+    if (!feature.href) {
+      return [];
+    }
+    return [feature];
+  });
 }
 
 export function selectBuyWithConfidenceIllustration(artworks) {

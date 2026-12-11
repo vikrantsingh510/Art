@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ArViewer } from '@/components/ar-viewer';
 import { ArtworkArPanel } from '@/components/artwork-ar-panel';
 import { ArtworkGallery } from '@/components/artwork-gallery';
+import { ArtworkRakingLight } from '@/components/artwork-raking-light';
 import { ArtworkSizeGuide } from '@/components/artwork-size-guide';
 import { AddToCartButton, AddToWishlistButton } from '@/components/collection-actions';
 import { GuidedLookLauncher } from '@/components/guided-look-launcher';
@@ -89,7 +90,9 @@ export default async function ArtworkDetailPage({ params }) {
       </p>
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10 md:items-start">
         <div className="md:col-span-7 space-y-5">
-          <ArtworkGallery key={artwork.id} artwork={artwork} />
+          <ArtworkRakingLight artwork={artwork}>
+            <ArtworkGallery key={artwork.id} artwork={artwork} />
+          </ArtworkRakingLight>
           {dimensions ? (
             <p className="text-sm text-patina">
               Actual size {dimensions}. The on-screen photograph is illustrative and is not centimetre-accurate.

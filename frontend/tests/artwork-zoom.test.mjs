@@ -215,6 +215,10 @@ test('lens hover capability and overlay blockers', () => {
   }), true);
   assert.equal(isMagnifierBlocked({ querySelector: () => null }), false);
   assert.ok(MAGNIFIER_BLOCKING_SELECTORS.includes('.hands'));
+  assert.ok(MAGNIFIER_BLOCKING_SELECTORS.includes('.raking-light-stage'));
+  assert.equal(isMagnifierBlocked({
+    querySelector: (selector) => (selector === '.raking-light-stage' ? {} : null),
+  }), true);
   assert.equal(MAGNIFIER_HOVER_QUERY, '(hover: hover)');
 });
 

@@ -62,7 +62,9 @@ test('site settings defaults omit contact, social and featured artwork', () => {
   assert.equal(empty.contactEmail, null);
   assert.equal(empty.contactPhone, null);
   assert.equal(empty.featuredArtworkId, null);
+  assert.equal(empty.rakingLightHomepageVisible, false);
   const publicSettings = toPublicSiteSettings(null, null);
+  assert.equal(publicSettings.rakingLightHomepageVisible, false);
   assert.deepEqual(publicSettings.social, {});
   assert.equal(publicSettings.featuredArtwork, null);
   assert.equal('e164' in publicSettings, false);
@@ -195,6 +197,7 @@ test('admin site settings validate, persist, stay public-safe and audit', async 
         hours: 'Tue–Sat, 11:00–18:00 IST',
         social: { instagram: null, pinterest: null, facebook: null, youtube: null, linkedin: null },
         featuredArtworkId: null,
+        rakingLightHomepageVisible: false,
       },
     });
     assert.equal(saved.status, 200);
@@ -202,6 +205,7 @@ test('admin site settings validate, persist, stay public-safe and audit', async 
     assert.equal(saved.json.data.contactEmail, 'salon@example.com');
     assert.equal(saved.json.data.studioCity, 'Jaipur');
     assert.equal(saved.json.data.featuredArtworkId, null);
+    assert.equal(saved.json.data.rakingLightHomepageVisible, false);
 
     const publicSettings = await api('/api/v1/settings/site');
     assert.equal(publicSettings.status, 200);
@@ -209,6 +213,7 @@ test('admin site settings validate, persist, stay public-safe and audit', async 
     assert.equal(publicSettings.json.data.contactEmail, 'salon@example.com');
     assert.equal(publicSettings.json.data.studioCity, 'Jaipur');
     assert.equal(publicSettings.json.data.featuredArtwork, null);
+    assert.equal(publicSettings.json.data.rakingLightHomepageVisible, false);
     assert.equal('updatedBy' in publicSettings.json.data, false);
 
     const [audit] = await db
@@ -232,6 +237,7 @@ test('admin site settings validate, persist, stay public-safe and audit', async 
         hours: previousBody.hours,
         social: previousBody.social,
         featuredArtworkId: previousBody.featuredArtworkId,
+        rakingLightHomepageVisible: previousBody.rakingLightHomepageVisible === true,
       },
     });
   }

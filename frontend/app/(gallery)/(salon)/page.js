@@ -19,7 +19,15 @@ import { Reveal } from '@/components/reveal';
 import { ErrorState, EmptyState } from '@/components/states';
 import { Button } from '@/components/ui';
 import { api, ApiClientError } from '@/lib/api';
-import { loadArtistBySlug, loadHomepageFaq, loadHomepageFeaturedArtist, loadHomepageHero } from '@/lib/gallery-entity-loaders';
+import {
+  loadArtistBySlug,
+  loadHomepageFaq,
+  loadHomepageFeaturedArtist,
+  loadHomepageHero,
+  loadSiteSettings,
+  loadWhatsappEnquiry,
+} from '@/lib/gallery-entity-loaders';
+import { hasLiveStudioViewingContactChannel } from '@/lib/live-studio-viewing';
 import {
   selectHomepageArtworks,
   selectSpotlightArtworks,
@@ -33,7 +41,10 @@ import {
   selectMasterArtists,
 } from '@/lib/homepage-artists';
 import { shouldRenderHomepageFaq } from '@/lib/homepage-faq';
-import { selectBuyWithConfidenceIllustration } from '@/lib/homepage-buy-with-confidence';
+import {
+  rakingLightHomepageHref,
+  selectBuyWithConfidenceIllustration,
+} from '@/lib/homepage-buy-with-confidence';
 import {
   deepZoomArtworkHref,
   selectDeepZoomArtwork,
@@ -47,7 +58,7 @@ export const metadata = {
 
 async function loadHome() {
   try {
-    const [featuredLots, latest, categories, collections, artistList, pinnedArtist, artformList] = await Promise.all([
+    const [featuredLots, latest, categories, collections, artistList, pinnedArtist, artformList, rakingLots] = await Promise.all([
       api.listArtworks({ featured: 'true', limit: 8 }),
       api.listArtworks({ limit: 8 }),
       api.listCategories(),
@@ -55,6 +66,7 @@ async function loadHome() {
       api.listArtists({ limit: HOMEPAGE_MASTER_ARTISTS_LIMIT }),
       loadHomepageFeaturedArtist(),
       api.listArtforms().catch(() => []),
+      api.listArtworks({ rakingLight: 'available', limit: 1 }).catch(() => ({ items: [] })),
     ]);
     const listedArtists = artistList?.items || [];
     const { featured } = selectHomepageArtists(listedArtists, {
@@ -73,6 +85,7 @@ async function loadHome() {
       featuredArtist,
       knownArtists: selectMasterArtists(listedArtists),
       artforms: selectPublicArtforms(artformList),
+      rakingLightArtwork: Array.isArray(rakingLots?.items) ? rakingLots.items[0] || null : null,
       error: null,
     };
   } catch (error) {
@@ -84,6 +97,7 @@ async function loadHome() {
       featuredArtist: null,
       knownArtists: [],
       artforms: [],
+      rakingLightArtwork: null,
       error: error instanceof ApiClientError ? error : new ApiClientError(error.message),
     };
   }
@@ -111,11 +125,13 @@ async function loadSpotlightArtworks(artist) {
 }
 
 export default async function HomePage() {
-  const [{ artworks, total, categories, collections, featuredArtist, knownArtists, artforms, error }, hero, faq, journal] = await Promise.all([
+  const [{ artworks, total, categories, collections, featuredArtist, knownArtists, artforms, rakingLightArtwork, error }, hero, faq, journal, enquiry, settings] = await Promise.all([
     loadHome(),
     loadHomepageHero(),
     loadHomepageFaq(),
     loadHomeJournal(),
+    loadWhatsappEnquiry(),
+    loadSiteSettings(),
   ]);
   const spotlightWorks = await loadSpotlightArtworks(featuredArtist);
   const curatorArtwork = takeHomepageCuratorArtwork(artworks);
@@ -148,7 +164,15 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <HomepageBuyWithConfidence illustrationArtwork={confidenceArtwork} />
+      <HomepageBuyWithConfidence
+        illustrationArtwork={confidenceArtwork}
+        viewingRequestAvailable={hasLiveStudioViewingContactChannel({
+          enquiry,
+          contactEmail: settings.contactEmail,
+        })}
+        rakingLightHomepageVisible={settings.rakingLightHomepageVisible === true}
+        rakingLightArtworkHref={rakingLightHomepageHref(rakingLightArtwork)}
+      />
 
       <HomepageGalleryTechnology deepZoomHref={deepZoomHref} />
 

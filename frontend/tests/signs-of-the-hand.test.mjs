@@ -131,10 +131,14 @@ test('stage opens a zoom lightbox on click and has no hover magnifier', () => {
   assert.doesNotMatch(stage, /svg|art\(P\[/);
 });
 
-test('homepage publishes Signs of the Hand beside Original or print only', () => {
+test('homepage publishes Signs of the Hand with the other live Buy with Confidence tiles', () => {
   assert.deepEqual(
     liveBuyWithConfidenceFeatures().map((item) => item.id),
-    ['signs-of-the-hand', 'original-or-print'],
+    ['signs-of-the-hand', 'authenticity-ledger', 'original-or-print'],
+  );
+  assert.deepEqual(
+    liveBuyWithConfidenceFeatures({ viewingRequestAvailable: true }).map((item) => item.id),
+    ['signs-of-the-hand', 'authenticity-ledger', 'live-studio-viewing', 'original-or-print'],
   );
   assert.equal(
     BUY_WITH_CONFIDENCE_FEATURES.find((item) => item.id === 'signs-of-the-hand').href,
@@ -145,7 +149,12 @@ test('homepage publishes Signs of the Hand beside Original or print only', () =>
     HANDMADE_ROUTE,
   );
   for (const feature of BUY_WITH_CONFIDENCE_FEATURES) {
-    if (feature.id === 'signs-of-the-hand' || feature.id === 'original-or-print') {
+    if (
+      feature.id === 'signs-of-the-hand'
+      || feature.id === 'authenticity-ledger'
+      || feature.id === 'live-studio-viewing'
+      || feature.id === 'original-or-print'
+    ) {
       continue;
     }
     assert.equal('href' in feature, false);

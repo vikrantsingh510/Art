@@ -1,3 +1,4 @@
+import { isCatalogueRakingLightPath } from './artwork-raking-light.js';
 import { ApiError } from '../utils/ApiError.js';
 
 export const MAX_ARTWORK_IMAGES = 5;
@@ -46,6 +47,13 @@ export function assertStoragePathForArtwork(artworkId, storagePath) {
   const prefix = `${artworkId}/`;
   if (!String(storagePath || '').startsWith(prefix)) {
     throw new ApiError(400, 'Image storage path must be stored under this artwork’s identifier.');
+  }
+}
+
+export function assertCatalogueImageStoragePath(artworkId, storagePath) {
+  assertStoragePathForArtwork(artworkId, storagePath);
+  if (isCatalogueRakingLightPath(storagePath)) {
+    throw new ApiError(400, 'Raking-light photographs cannot be registered as catalogue images.');
   }
 }
 
@@ -122,6 +130,7 @@ export default {
   replacementPrimaryId,
   assertCanPublish,
   assertStoragePathForArtwork,
+  assertCatalogueImageStoragePath,
   assertReorderPayload,
   assertPrimaryBelongsToArtwork,
   assertImageFileAgainstConstraints,

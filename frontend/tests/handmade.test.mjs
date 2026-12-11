@@ -103,7 +103,7 @@ test('handmade illustration uses catalogue photography when a storefront image e
   assert.doesNotMatch(page, /pichwai-0|tanjore-1|#product-/);
 });
 
-test('Buy with Confidence homepage section shows only live Signs of the Hand and Original or print tiles', () => {
+test('Buy with Confidence homepage section shows only the live tiles in product order', () => {
   assert.equal(HOMEPAGE_BUY_WITH_CONFIDENCE.kick, 'Buy with confidence');
   assert.equal(HOMEPAGE_BUY_WITH_CONFIDENCE.title, 'Technology that proves every work is handmade');
   assert.equal(
@@ -115,6 +115,16 @@ test('Buy with Confidence homepage section shows only live Signs of the Hand and
     liveBuyWithConfidenceFeatures().map((item) => [item.id, item.href, item.cta]),
     [
       ['signs-of-the-hand', '/signs-of-the-hand', 'See the signs'],
+      ['authenticity-ledger', '/authenticity-ledger', 'Inspect a ledger'],
+      ['original-or-print', '/handmade', 'Learn the signs'],
+    ],
+  );
+  assert.deepEqual(
+    liveBuyWithConfidenceFeatures({ viewingRequestAvailable: true }).map((item) => [item.id, item.href, item.cta]),
+    [
+      ['signs-of-the-hand', '/signs-of-the-hand', 'See the signs'],
+      ['authenticity-ledger', '/authenticity-ledger', 'Inspect a ledger'],
+      ['live-studio-viewing', '/live-studio-viewing', 'Book a viewing'],
       ['original-or-print', '/handmade', 'Learn the signs'],
     ],
   );
@@ -123,6 +133,10 @@ test('Buy with Confidence homepage section shows only live Signs of the Hand and
       assert.equal(feature.href, HANDMADE_ROUTE);
     } else if (feature.id === 'signs-of-the-hand') {
       assert.equal(feature.href, '/signs-of-the-hand');
+    } else if (feature.id === 'authenticity-ledger') {
+      assert.equal(feature.href, '/authenticity-ledger');
+    } else if (feature.id === 'live-studio-viewing') {
+      assert.equal(feature.href, '/live-studio-viewing');
     } else {
       assert.equal('href' in feature, false);
     }
@@ -132,7 +146,7 @@ test('Buy with Confidence homepage section shows only live Signs of the Hand and
   const data = read('lib/homepage-buy-with-confidence.js');
   const home = read('app/(gallery)/(salon)/page.js');
   const gallery = read('components/homepage-gallery-technology.js');
-  assert.match(section, /liveBuyWithConfidenceFeatures\(\)/);
+  assert.match(section, /liveBuyWithConfidenceFeatures\(\{/);
   assert.match(section, /data-count=\{features\.length\}/);
   assert.match(section, /data-confidence-feature=\{feature\.id\}/);
   assert.match(section, /Proof of the hand/);

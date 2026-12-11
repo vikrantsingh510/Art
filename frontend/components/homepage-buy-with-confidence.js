@@ -8,8 +8,17 @@ import {
 } from '@/lib/homepage-buy-with-confidence';
 import { artworkStorefrontImageUrl, primaryArtworkImage } from '@/lib/media';
 
-export function HomepageBuyWithConfidence({ illustrationArtwork = null } = {}) {
-  const features = liveBuyWithConfidenceFeatures();
+export function HomepageBuyWithConfidence({
+  illustrationArtwork = null,
+  viewingRequestAvailable = false,
+  rakingLightHomepageVisible = false,
+  rakingLightArtworkHref = null,
+} = {}) {
+  const features = liveBuyWithConfidenceFeatures({
+    viewingRequestAvailable,
+    rakingLightHomepageVisible,
+    rakingLightArtworkHref,
+  });
   if (features.length === 0) {
     return null;
   }

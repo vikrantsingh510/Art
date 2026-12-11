@@ -14,6 +14,7 @@ export const MAGNIFIER_BLOCKING_SELECTORS = [
   '[aria-label="Preview in a room photo"][aria-modal="true"]',
   '.tiltzone',
   '.hands',
+  '.raking-light-stage',
 ];
 
 export function createZoomState() {

@@ -55,7 +55,7 @@ test('journal teaser loads independently so a blog failure cannot hide the catal
   assert.match(page, /loadHomeJournal\(\)/);
   assert.doesNotMatch(home, /listBlogs/);
   assert.doesNotMatch(home, /loadHomeJournal/);
-  assert.match(page, /Promise\.all\(\[\s*loadHome\(\),\s*loadHomepageHero\(\),\s*loadHomepageFaq\(\),\s*loadHomeJournal\(\),\s*\]\)/);
+  assert.match(page, /Promise\.all\(\[\s*loadHome\(\),\s*loadHomepageHero\(\),\s*loadHomepageFaq\(\),\s*loadHomeJournal\(\),\s*loadWhatsappEnquiry\(\),\s*loadSiteSettings\(\),\s*\]\)/);
 
   const empty = selectHomepageJournal(null);
   assert.deepEqual(empty, []);

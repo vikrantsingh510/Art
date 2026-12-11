@@ -50,6 +50,7 @@ const PUBLIC_LIST_FIELDS = [
   'isPurchasable',
   'artist',
   'images',
+  'rakingLight',
   'media',
   'categoryIds',
   'collectionIds',
@@ -141,6 +142,7 @@ test('attachRelations loads reserved quantities alongside independent relation q
   assert.match(attachSource, /Promise\.all\(\[/);
   assert.match(attachSource, /getActiveReservedQuantities\(artworkIds\)/);
   assert.match(attachSource, /from\(artworkImages\)/);
+  assert.match(attachSource, /from\(artworkRakingImages\)/);
   assert.match(attachSource, /from\(artworkMedia\)/);
   assert.match(attachSource, /from\(artworkCategories\)/);
   assert.match(attachSource, /from\(collectionArtworks\)/);

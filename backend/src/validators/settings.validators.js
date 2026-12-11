@@ -90,6 +90,7 @@ export const siteSettingsBody = z.object({
   hours: z.string().trim().max(240).nullable().optional(),
   social: siteSocialBody,
   featuredArtworkId: z.union([z.string().uuid(), z.null()]).optional(),
+  rakingLightHomepageVisible: z.boolean().optional(),
 });
 
 export default {

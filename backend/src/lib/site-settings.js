@@ -46,6 +46,7 @@ export function emptySiteSettings() {
       linkedin: null,
     },
     featuredArtworkId: null,
+    rakingLightHomepageVisible: false,
   };
 }
 
@@ -179,6 +180,7 @@ export function normalizeSiteSettingsInput(payload) {
     hours: normalizeOptionalText(source.hours, SITE_HOURS_MAX_LENGTH),
     social,
     featuredArtworkId: featuredArtworkId === undefined ? null : featuredArtworkId,
+    rakingLightHomepageVisible: source.rakingLightHomepageVisible === true,
   };
 }
 
@@ -216,6 +218,7 @@ export function toStoredSiteSettings(normalized) {
       linkedin: normalized.social.linkedin || null,
     },
     featuredArtworkId: normalized.featuredArtworkId,
+    rakingLightHomepageVisible: normalized.rakingLightHomepageVisible === true,
   };
 }
 
@@ -238,6 +241,7 @@ export function readStoredSiteSettings(value) {
       linkedin: typeof socialSource.linkedin === 'string' ? socialSource.linkedin : null,
     },
     featuredArtworkId: readFeaturedArtworkId(source),
+    rakingLightHomepageVisible: source.rakingLightHomepageVisible === true,
   };
 }
 
@@ -283,6 +287,7 @@ export function toPublicSiteSettings(stored, featuredArtwork = null) {
     hours: value.hours,
     social: toPublicSocial(value.social),
     featuredArtwork: featuredArtwork,
+    rakingLightHomepageVisible: value.rakingLightHomepageVisible === true,
   };
 }
 
