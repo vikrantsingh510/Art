@@ -70,7 +70,9 @@ test('live studio viewing route is a public booking page with real availability'
   assert.match(page, /LIVE_STUDIO_VIEWING_COPY\.disclosure/);
   assert.match(page, /LiveStudioViewingBooking/);
   assert.match(page, /canonicalFor\('\/live-studio-viewing'\)/);
-  assert.doesNotMatch(page, /requireAuth|getCurrentUser|notFound\(/);
+  assert.doesNotMatch(page, /requireAuth|notFound\(/);
+  assert.match(page, /getCurrentUser/);
+  assert.match(page, /initialCustomer/);
   assert.doesNotMatch(page, /atelier@maisondart\.example/);
   assert.doesNotMatch(page, /href="\/contact"/);
   assert.doesNotMatch(page, /vwslot|vwday|:00 IST/);
@@ -79,7 +81,9 @@ test('live studio viewing route is a public booking page with real availability'
   assert.match(LIVE_STUDIO_VIEWING_COPY.disclosure, /not confirmed until you receive confirmation/);
   assert.match(booking, /Any work, or several/);
   assert.match(booking, /getViewingAvailability/);
+  assert.match(booking, /createBrowserArtApi/);
   assert.match(booking, /createViewingBooking/);
+  assert.match(booking, /initialCustomer/);
   assert.match(booking, /VIEWING_MODES/);
   assert.match(lib, /artist_studio/);
   assert.match(lib, /in_person/);
@@ -174,6 +178,7 @@ test('booking client posts only viewing APIs and never embeds a video iframe', (
   assert.doesNotMatch(page, /issueCertificate|revokeCertificate/);
   assert.doesNotMatch(page, /\/api\/v1\/enquiry(?!\/whatsapp)/);
   assert.match(page, /loadWhatsappEnquiry/);
+  assert.match(booking, /createBrowserArtApi/);
   assert.match(booking, /createViewingBooking/);
   assert.doesNotMatch(lib, /\/api\/v1\/certificates|fingerprintPayload|zoom\.us/);
   assert.doesNotMatch(page, /<video|iframe|daily\.co|meet\.google/);

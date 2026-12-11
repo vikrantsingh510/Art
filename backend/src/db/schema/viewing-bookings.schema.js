@@ -26,6 +26,7 @@ export const viewingBookings = pgTable(
     resourceId: uuid('resource_id').references(() => viewingResources.id, { onDelete: 'restrict' }),
     startsAt: timestamp('starts_at', { withTimezone: true, mode: 'date' }).notNull(),
     endsAt: timestamp('ends_at', { withTimezone: true, mode: 'date' }).notNull(),
+    customerUserId: uuid('customer_user_id').references(() => profiles.id, { onDelete: 'set null' }),
     customerName: varchar('customer_name', { length: 150 }).notNull(),
     customerEmail: varchar('customer_email', { length: 255 }).notNull(),
     customerPhone: varchar('customer_phone', { length: 40 }).notNull(),
@@ -55,6 +56,7 @@ export const viewingBookings = pgTable(
     index('viewing_bookings_status_starts_at_idx').on(table.status, table.startsAt),
     index('viewing_bookings_resource_starts_at_idx').on(table.resourceId, table.startsAt),
     index('viewing_bookings_customer_email_idx').on(table.customerEmail),
+    index('viewing_bookings_customer_user_id_idx').on(table.customerUserId),
     check(
       'viewing_bookings_session_duration',
       sql`${table.endsAt} - ${table.startsAt} = interval '30 minutes'`,

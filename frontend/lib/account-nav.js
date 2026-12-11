@@ -6,6 +6,7 @@ export const ACCOUNT_NAV_LINKS = [
   { href: '/account/addresses', label: 'Addresses' },
   { href: '/account/wishlist', label: 'Wishlist' },
   { href: '/cart', label: 'Bag' },
+  { href: '/account/viewings', label: 'Studio viewings' },
   { href: '/account/orders', label: 'Orders' },
 ];
 

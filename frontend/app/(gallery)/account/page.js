@@ -1,10 +1,19 @@
 import Link from 'next/link';
+import { partitionCustomerViewings } from '@/lib/account-viewings';
+import { api } from '@/lib/api';
 import { requireUser } from '@/lib/session';
 
 export const metadata = { title: 'Account' };
 
 export default async function AccountPage() {
-  const { user } = await requireUser();
+  const { user, token } = await requireUser();
+  let upcomingCount = null;
+  try {
+    const data = await api.listMyViewings({ token });
+    upcomingCount = partitionCustomerViewings(data?.items || []).upcoming.length;
+  } catch {
+    upcomingCount = null;
+  }
 
   return (
     <div className="space-y-6">
@@ -13,6 +22,16 @@ export default async function AccountPage() {
         {user.isAdmin ? 'You have curatorial console access.' : 'You are signed in as a collector.'}
       </p>
       <div className="grid md:grid-cols-2 gap-6">
+        <Link href="/account/viewings" className="editorial-card-link border border-fillet p-6">
+          <p className="label-md text-patina">Studio viewings</p>
+          <p className="editorial-card-title font-display text-2xl mt-2">Private appointments</p>
+          <p className="text-sm text-on-surface-variant mt-3">
+            Manage upcoming live studio viewings, confirmation status, and meeting details.
+            {typeof upcomingCount === 'number'
+              ? ` ${upcomingCount} upcoming viewing${upcomingCount === 1 ? '' : 's'}.`
+              : ''}
+          </p>
+        </Link>
         <Link href="/account/orders" className="editorial-card-link border border-fillet p-6">
           <p className="label-md text-patina">Orders</p>
           <p className="editorial-card-title font-display text-2xl mt-2">Reservation history</p>

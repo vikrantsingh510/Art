@@ -28,9 +28,13 @@ import { api, stopTestServer } from './helpers/http.js';
 
 const backendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-test('0022 viewing migration remains the latest viewing schema', () => {
+test('0023 viewing customer identity is the latest viewing schema', () => {
   const sql = fs.readFileSync(
     path.join(backendRoot, 'src/db/migrations/0022_live_studio_viewings.sql'),
+    'utf8',
+  );
+  const identity = fs.readFileSync(
+    path.join(backendRoot, 'src/db/migrations/0023_viewing_customer_user.sql'),
     'utf8',
   );
   const journal = fs.readFileSync(
@@ -41,10 +45,13 @@ test('0022 viewing migration remains the latest viewing schema', () => {
   assert.match(sql, /pending_approval/);
   assert.match(sql, /viewing_bookings_resource_slot_active_unique/);
   assert.match(sql, /interval '30 minutes'/);
+  assert.match(identity, /customer_user_id/);
+  assert.doesNotMatch(identity, /DELETE FROM/);
   assert.match(journal, /0022_live_studio_viewings/);
+  assert.match(journal, /0023_viewing_customer_user/);
   assert.equal(fs.existsSync(path.join(backendRoot, 'src/db/migrations/0023_viewing_mode_slot_unique.sql')), false);
   const parsed = JSON.parse(journal);
-  assert.equal(parsed.entries.at(-1).tag, '0022_live_studio_viewings');
+  assert.equal(parsed.entries.at(-1).tag, '0023_viewing_customer_user');
 });
 
 test('session rules: 30 minutes, 24h advance, 12h change cutoff, pending age', () => {
@@ -333,6 +340,13 @@ test('public booking lifecycle works without hosts; confirmed reschedule stays c
     return;
   }
   mockIdentity(adminRow.user_id);
+  setViewingCalendarAdapter({
+    authorizationUrl() { throw new Error('not used'); },
+    parseState() { throw new Error('not used'); },
+    async createEvent() { throw new Error('Google Calendar is not connected'); },
+    async updateEvent() { throw new Error('Google Calendar is not connected'); },
+    async deleteEvent() { return { deleted: true }; },
+  });
   const headers = { Authorization: 'Bearer admin-token' };
   const stamp = Date.now();
   const from = '2027-03-01';

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { api, ApiClientError } from '@/lib/api';
+import { createBrowserArtApi } from '@/lib/browser-api';
 import { LIVE_STUDIO_VIEWING_COPY, VIEWING_MODES } from '@/lib/live-studio-viewing';
 
 function customerTimezone() {
@@ -26,8 +27,10 @@ function formatZoned(iso, timeZone, options = {}) {
 export function LiveStudioViewingBooking({
   initialArtwork = null,
   artworks = [],
+  initialCustomer = null,
 }) {
   const timezone = useMemo(() => customerTimezone(), []);
+  const signedInEmail = String(initialCustomer?.email || '').trim();
   const [artworkId, setArtworkId] = useState(initialArtwork?.id || '');
   const [mode, setMode] = useState('curator_video');
   const [days, setDays] = useState([]);
@@ -36,9 +39,9 @@ export function LiveStudioViewingBooking({
   const [availabilityMeta, setAvailabilityMeta] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  const [name, setName] = useState(initialCustomer?.fullName || '');
+  const [email, setEmail] = useState(signedInEmail);
+  const [phone, setPhone] = useState(initialCustomer?.phone || '');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
@@ -92,7 +95,8 @@ export function LiveStudioViewingBooking({
     }
     setSubmitting(true);
     try {
-      const data = await api.createViewingBooking({
+      const client = await createBrowserArtApi();
+      const data = await client.createViewingBooking({
         mode,
         startsAt: selectedSlot.startsAt,
         artworkIds: artworkId ? [artworkId] : [],
@@ -260,7 +264,15 @@ export function LiveStudioViewingBooking({
           </label>
           <label htmlFor="vw-email">
             Email
-            <input id="vw-email" className="field-input" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" />
+            <input
+              id="vw-email"
+              className="field-input"
+              type="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="email"
+            />
           </label>
           <label htmlFor="vw-phone">
             WhatsApp / contact number

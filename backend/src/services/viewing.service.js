@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { env } from '../config/env.js';
 import { db } from '../config/database.js';
 import {
@@ -84,6 +84,53 @@ function rethrowViewingSlotConflict(error, message) {
   throw error;
 }
 
+function emailsMatch(left, right) {
+  return String(left || '').trim().toLowerCase() === String(right || '').trim().toLowerCase();
+}
+
+function associatedCustomerUserId(actor, bookingEmail) {
+  if (!actor?.userId || !emailsMatch(actor.email, bookingEmail)) {
+    return null;
+  }
+  return actor.userId;
+}
+
+function customerOwnsBooking(booking, user) {
+  if (!booking || !user?.id) {
+    return false;
+  }
+  if (booking.customerUserId) {
+    return booking.customerUserId === user.id;
+  }
+  return emailsMatch(booking.customerEmail, user.email);
+}
+
+function customerOwnershipWhere(user) {
+  const email = String(user?.email || '').trim().toLowerCase();
+  const clauses = [eq(viewingBookings.customerUserId, user.id)];
+  if (email) {
+    clauses.push(and(
+      isNull(viewingBookings.customerUserId),
+      sql`lower(${viewingBookings.customerEmail}) = ${email}`,
+    ));
+  }
+  return or(...clauses);
+}
+
+async function claimLegacyOwnership(booking, user) {
+  if (!booking || booking.customerUserId || !user?.id || !emailsMatch(booking.customerEmail, user.email)) {
+    return booking;
+  }
+  const [updated] = await db.update(viewingBookings).set({
+    customerUserId: user.id,
+    updatedAt: new Date(),
+  }).where(and(
+    eq(viewingBookings.id, booking.id),
+    isNull(viewingBookings.customerUserId),
+  )).returning();
+  return updated || booking;
+}
+
 function uniqueArtworkIds(values) {
   return [...new Set((values || []).map((id) => String(id || '').trim()).filter(Boolean))];
 }
@@ -111,7 +158,7 @@ export function toPublicBooking(booking, {
   const video = modeUsesMeet(booking.mode);
   const canChange = ['pending_approval', 'approved', 'confirmed', 'calendar_failed'].includes(booking.status)
     && withinChangeCutoff(booking.startsAt, now);
-  return {
+  const payload = {
     reference: booking.reference,
     status: booking.status,
     mode: booking.mode,
@@ -125,9 +172,12 @@ export function toPublicBooking(booking, {
     awaitingConfirmation: booking.status === 'pending_approval' || booking.status === 'approved' || booking.status === 'calendar_failed',
     canCancel: canChange,
     canReschedule: canChange,
-    manageUrl: includeToken ? manageUrl(booking.reference, booking.manageToken) : undefined,
-    manageToken: includeToken ? booking.manageToken : undefined,
   };
+  if (includeToken) {
+    payload.manageUrl = manageUrl(booking.reference, booking.manageToken);
+    payload.manageToken = booking.manageToken;
+  }
+  return payload;
 }
 
 function toAdminBooking(booking, extras = {}) {
@@ -464,7 +514,7 @@ async function slotIsOpenForMode({
     && slot.endsAt.getTime() === endsAt.getTime());
 }
 
-export async function createPublicBooking(input, { now = new Date(), ipAddress } = {}) {
+export async function createPublicBooking(input, { now = new Date(), ipAddress, actor } = {}) {
   const startsAt = new Date(input.startsAt);
   const endsAt = sessionEnd(startsAt);
   if (!isExactSessionDuration(startsAt, endsAt)) {
@@ -474,6 +524,8 @@ export async function createPublicBooking(input, { now = new Date(), ipAddress }
     throw new ApiError(400, 'Viewings must be requested at least 24 hours in advance');
   }
   const timezone = parseTimeZone(input.customerTimezone);
+  const customerEmail = input.customerEmail.trim().toLowerCase();
+  const customerUserId = associatedCustomerUserId(actor, customerEmail);
   const artworkRows = await assertEligibleArtworks(input.artworkIds);
 
   let created;
@@ -498,8 +550,9 @@ export async function createPublicBooking(input, { now = new Date(), ipAddress }
         resourceId: schedule?.id || null,
         startsAt,
         endsAt,
+        customerUserId,
         customerName: input.customerName.trim(),
-        customerEmail: input.customerEmail.trim().toLowerCase(),
+        customerEmail,
         customerPhone: input.customerPhone.trim(),
         customerTimezone: timezone,
         customerNotes: input.notes || null,
@@ -514,6 +567,7 @@ export async function createPublicBooking(input, { now = new Date(), ipAddress }
         bookingId: booking.id,
         eventType: 'booking_requested',
         actorType: 'customer',
+        actorUserId: customerUserId,
         payload: { startsAt: startsAt.toISOString(), mode: input.mode },
       });
       return booking;
@@ -583,7 +637,7 @@ export async function getPublicBooking(reference, token, { now = new Date() } = 
   return toPublicBooking(booking, { artworks: artworkRows, now });
 }
 
-export async function cancelPublicBooking(reference, token, { reason, now = new Date(), ipAddress } = {}) {
+export async function cancelPublicBooking(reference, token, { reason, now = new Date(), ipAddress, actorUserId = null } = {}) {
   const booking = await bookingByReference(reference);
   assertManageToken(booking, token);
   if (['cancelled', 'rejected', 'completed'].includes(booking.status)) {
@@ -596,14 +650,14 @@ export async function cancelPublicBooking(reference, token, { reason, now = new 
     status: 'cancelled',
     reason,
     actorType: 'customer',
-    actorUserId: null,
+    actorUserId: actorUserId || null,
     ipAddress,
     now,
   });
   return toPublicBooking(updated.booking, { artworks: updated.artworks, now });
 }
 
-export async function reschedulePublicBooking(reference, token, { startsAt, now = new Date(), ipAddress } = {}) {
+export async function reschedulePublicBooking(reference, token, { startsAt, now = new Date(), ipAddress, actorUserId = null } = {}) {
   const booking = await bookingByReference(reference);
   assertManageToken(booking, token);
   if (!['pending_approval', 'approved', 'confirmed', 'calendar_failed'].includes(booking.status)) {
@@ -619,12 +673,74 @@ export async function reschedulePublicBooking(reference, token, { startsAt, now 
   const updated = await moveBooking(booking, {
     startsAt: nextStart,
     actorType: 'customer',
-    actorUserId: null,
+    actorUserId: actorUserId || null,
     requireReapproval: true,
     ipAddress,
     now,
   });
   return toPublicBooking(updated.booking, { artworks: updated.artworks, now });
+}
+
+async function loadOwnedCustomerBooking(user, reference) {
+  const booking = await bookingByReference(reference);
+  if (!booking || !customerOwnsBooking(booking, user)) {
+    throw new ApiError(404, 'Viewing booking not found');
+  }
+  return claimLegacyOwnership(booking, user);
+}
+
+async function toCustomerBookingPayload(booking, { now = new Date() } = {}) {
+  const artworkRows = await bookingArtworksFor(booking.id);
+  return toPublicBooking(booking, { artworks: artworkRows, now });
+}
+
+async function claimLegacyMatchesForUser(user) {
+  const email = String(user?.email || '').trim().toLowerCase();
+  if (!user?.id || !email) {
+    return;
+  }
+  await db.update(viewingBookings).set({
+    customerUserId: user.id,
+    updatedAt: new Date(),
+  }).where(and(
+    isNull(viewingBookings.customerUserId),
+    sql`lower(${viewingBookings.customerEmail}) = ${email}`,
+  ));
+}
+
+export async function listMineBookings(user, { now = new Date() } = {}) {
+  await claimLegacyMatchesForUser(user);
+  const rows = await db
+    .select()
+    .from(viewingBookings)
+    .where(customerOwnershipWhere(user))
+    .orderBy(desc(viewingBookings.startsAt));
+  const items = [];
+  for (const booking of rows) {
+    items.push(await toCustomerBookingPayload(booking, { now }));
+  }
+  return { items };
+}
+
+export async function getMineBooking(user, reference, { now = new Date() } = {}) {
+  const booking = await loadOwnedCustomerBooking(user, reference);
+  return toCustomerBookingPayload(booking, { now });
+}
+
+export async function cancelMineBooking(user, reference, extras = {}) {
+  const booking = await loadOwnedCustomerBooking(user, reference);
+  return cancelPublicBooking(reference, booking.manageToken, {
+    ...extras,
+    actorUserId: user.id,
+  });
+}
+
+export async function rescheduleMineBooking(user, reference, extras = {}) {
+  const booking = await loadOwnedCustomerBooking(user, reference);
+  return reschedulePublicBooking(reference, booking.manageToken, {
+    ...extras,
+    actorUserId: user.id,
+  });
 }
 
 async function loadAdminBooking(id, executor = db) {
@@ -1214,6 +1330,10 @@ export default {
   getPublicAvailability,
   createPublicBooking,
   getPublicBooking,
+  listMineBookings,
+  getMineBooking,
+  cancelMineBooking,
+  rescheduleMineBooking,
   cancelPublicBooking,
   reschedulePublicBooking,
   listAdminBookings,

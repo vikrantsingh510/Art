@@ -13,6 +13,10 @@ import {
   adminReplaceHours,
   adminRescheduleBooking,
   googleCallback,
+  mineCancelBooking,
+  mineGetBooking,
+  mineListBookings,
+  mineRescheduleBooking,
   publicAvailability,
   publicCancelBooking,
   publicCreateBooking,
@@ -20,6 +24,7 @@ import {
   publicRescheduleBooking,
 } from '../controllers/viewing.controller.js';
 import { viewingRateLimit } from '../middlewares/viewing-rate-limit.middleware.js';
+import { optionalAuth, requireAuth } from '../middlewares/auth.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import { asyncHandler } from '../utils/async-handler.js';
 import { uuidParam } from '../validators/common.js';
@@ -32,6 +37,7 @@ import {
   viewingManageQuery,
   viewingModeQuery,
   viewingReferenceParam,
+  viewingMineRescheduleBody,
   viewingPublicCancelBody,
   viewingPublicRescheduleBody,
   viewingRejectBody,
@@ -57,8 +63,33 @@ viewingPublicRouter.get(
 viewingPublicRouter.post(
   '/bookings',
   viewingRateLimit({ windowMs: 60_000, max: 8 }),
+  optionalAuth,
   validate({ body: viewingBookingCreateBody }),
   asyncHandler(publicCreateBooking),
+);
+
+viewingPublicRouter.get(
+  '/mine',
+  requireAuth,
+  asyncHandler(mineListBookings),
+);
+viewingPublicRouter.get(
+  '/mine/:reference',
+  requireAuth,
+  validate({ params: viewingReferenceParam }),
+  asyncHandler(mineGetBooking),
+);
+viewingPublicRouter.post(
+  '/mine/:reference/cancel',
+  requireAuth,
+  validate({ params: viewingReferenceParam }),
+  asyncHandler(mineCancelBooking),
+);
+viewingPublicRouter.post(
+  '/mine/:reference/reschedule',
+  requireAuth,
+  validate({ params: viewingReferenceParam, body: viewingMineRescheduleBody }),
+  asyncHandler(mineRescheduleBooking),
 );
 
 viewingPublicRouter.get(

@@ -50,6 +50,14 @@ export const viewingPublicCancelBody = z.object({
   reason: z.string().trim().max(500).optional().nullable(),
 });
 
+export const viewingMineCancelBody = z.object({
+  reason: z.string().trim().max(500).optional().nullable(),
+});
+
+export const viewingMineRescheduleBody = z.object({
+  startsAt: z.string().datetime({ offset: true }),
+});
+
 export const viewingAdminListQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
@@ -109,4 +117,6 @@ export default {
   viewingAvailabilityPutBody,
   viewingExceptionBody,
   viewingGoogleCallbackQuery,
+  viewingMineCancelBody,
+  viewingMineRescheduleBody,
 };

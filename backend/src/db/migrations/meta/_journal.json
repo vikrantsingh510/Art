@@ -162,6 +162,13 @@
       "when": 1794710000022,
       "tag": "0022_live_studio_viewings",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794720000023,
+      "tag": "0023_viewing_customer_user",
+      "breakpoints": true
     }
   ]
 }

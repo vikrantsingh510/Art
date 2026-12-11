@@ -7,6 +7,7 @@ import { AUTHENTICITY_LEDGER_ROUTE } from '@/lib/authenticity-ledger';
 import { loadArtworkById, loadSiteSettings, loadWhatsappEnquiry } from '@/lib/gallery-entity-loaders';
 import { HANDMADE_ROUTE } from '@/lib/handmade';
 import { canonicalFor } from '@/lib/journal-origin';
+import { getCurrentUser } from '@/lib/session';
 import {
   isLiveStudioViewingArtworkId,
   LIVE_STUDIO_VIEWING_COPY,
@@ -50,13 +51,19 @@ async function loadPublishedArtworks() {
 
 export default async function LiveStudioViewingPage({ searchParams }) {
   const params = searchParams ? await searchParams : {};
-  const [enquiry, settings, artwork, artworks, pageUrl] = await Promise.all([
+  const [enquiry, settings, artwork, artworks, pageUrl, current] = await Promise.all([
     loadWhatsappEnquiry(),
     loadSiteSettings(),
     loadViewingArtwork(params.artwork),
     loadPublishedArtworks(),
     canonicalFor('/live-studio-viewing'),
+    getCurrentUser().catch(() => ({ user: null })),
   ]);
+  const initialCustomer = current?.user ? {
+    fullName: current.user.fullName || current.user.profile?.fullName || '',
+    email: current.user.email || '',
+    phone: current.user.profile?.phone || '',
+  } : null;
   const channels = resolveLiveStudioViewingChannels({
     enquiry,
     contactEmail: settings.contactEmail,
@@ -104,7 +111,11 @@ export default async function LiveStudioViewingPage({ searchParams }) {
               {LIVE_STUDIO_VIEWING_COPY.disclosure}
             </p>
           </Reveal>
-          <LiveStudioViewingBooking initialArtwork={artwork} artworks={artworks} />
+          <LiveStudioViewingBooking
+            initialArtwork={artwork}
+            artworks={artworks}
+            initialCustomer={initialCustomer}
+          />
           {channels.available ? (
             <div className="ledger-actions" data-testid="live-studio-viewing-actions">
               {channels.whatsappHref ? (

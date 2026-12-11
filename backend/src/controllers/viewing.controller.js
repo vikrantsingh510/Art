@@ -2,14 +2,17 @@ import { sendSuccess } from '../utils/ApiResponse.js';
 import {
   approveAdminBooking,
   cancelAdminBooking,
+  cancelMineBooking,
   cancelPublicBooking,
   completeAdminBooking,
   createAdminException,
   createPublicBooking,
   deleteAdminException,
   getAdminBooking,
+  getMineBooking,
   getPublicAvailability,
   getPublicBooking,
+  listMineBookings,
   googleConnectUrl,
   googleOAuthCallback,
   listAdminAvailability,
@@ -17,6 +20,7 @@ import {
   rejectAdminBooking,
   replaceAdminHours,
   rescheduleAdminBooking,
+  rescheduleMineBooking,
   reschedulePublicBooking,
 } from '../services/viewing.service.js';
 import { env } from '../config/env.js';
@@ -34,7 +38,10 @@ export async function publicAvailability(req, res) {
 }
 
 export async function publicCreateBooking(req, res) {
-  const data = await createPublicBooking(req.body, { ipAddress: req.ip });
+  const data = await createPublicBooking(req.body, {
+    ipAddress: req.ip,
+    actor: req.user ? { userId: req.user.id, email: req.user.email } : null,
+  });
   return sendSuccess(res, { statusCode: 201, data });
 }
 
@@ -56,6 +63,32 @@ export async function publicCancelBooking(req, res) {
 export async function publicRescheduleBooking(req, res) {
   const token = req.body.token || req.query.token;
   const data = await reschedulePublicBooking(req.params.reference, token, {
+    startsAt: req.body.startsAt,
+    ipAddress: req.ip,
+  });
+  return sendSuccess(res, { data });
+}
+
+export async function mineListBookings(req, res) {
+  const data = await listMineBookings(req.user);
+  return sendSuccess(res, { data });
+}
+
+export async function mineGetBooking(req, res) {
+  const data = await getMineBooking(req.user, req.params.reference);
+  return sendSuccess(res, { data });
+}
+
+export async function mineCancelBooking(req, res) {
+  const data = await cancelMineBooking(req.user, req.params.reference, {
+    reason: req.body.reason,
+    ipAddress: req.ip,
+  });
+  return sendSuccess(res, { data });
+}
+
+export async function mineRescheduleBooking(req, res) {
+  const data = await rescheduleMineBooking(req.user, req.params.reference, {
     startsAt: req.body.startsAt,
     ipAddress: req.ip,
   });

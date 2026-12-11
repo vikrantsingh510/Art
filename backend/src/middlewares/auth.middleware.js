@@ -125,6 +125,7 @@ export function requireAdmin(req, _res, next) {
 
 export default {
   requireAuth,
+  optionalAuth,
   requireAdmin,
   setAuthDependencies,
   resetAuthDependencies,
