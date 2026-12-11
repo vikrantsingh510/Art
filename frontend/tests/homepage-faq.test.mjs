@@ -316,6 +316,7 @@ test('homepage FAQ does not stack section bottom padding on top of footer margin
   assert.match(component, /py-4 text-left font-display/);
   assert.match(footer, /className="site-footer w-full mt-20"/);
   assert.match(footer, /page-shell pt-16 md:pt-20 pb-12/);
+  assert.match(read('app/globals.css'), /\.site-main:has\(\.home-advisory\) \+ \.site-footer \{[\s\S]*margin-top:\s*0/);
   assert.match(page, /<Reveal>\s*<HomepageFaq faq=\{faq\} \/>\s*<\/Reveal>/);
 });
 
@@ -345,9 +346,9 @@ test('homepage FAQ sits after taxonomy and never uses admin FAQ endpoints', () =
   assert.ok(artformIndex > 0 && artformIndex < categoryIndex);
   assert.ok(categoryIndex > 0 && categoryIndex < budgetIndex);
   assert.ok(budgetIndex > 0 && budgetIndex < collectionsIndex);
-  assert.ok(collectionsIndex > 0 && collectionsIndex < advisoryIndex);
-  assert.ok(advisoryIndex > 0 && advisoryIndex < journalIndex);
+  assert.ok(collectionsIndex > 0 && collectionsIndex < journalIndex);
   assert.ok(journalIndex > 0 && journalIndex < faqIndex);
+  assert.ok(faqIndex > 0 && faqIndex < advisoryIndex);
   assert.doesNotMatch(page, /adminHomepageFaqSettings|admin\/settings\/homepage-faq/);
   assert.doesNotMatch(page, /getHomepageFaq/);
 });

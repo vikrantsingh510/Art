@@ -1033,6 +1033,10 @@ html.nz-dark .site-theme-toggle .moon {
   color: #f5ede6;
 }
 
+.site-main:has(.home-advisory) + .site-footer {
+  margin-top: 0;
+}
+
 .site-fgrid {
   display: grid;
   grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr));

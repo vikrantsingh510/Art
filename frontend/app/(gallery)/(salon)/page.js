@@ -199,7 +199,6 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      <HomepageAdvisory />
       <HomepageJournalTeaser blogs={journal} />
 
       {shouldRenderHomepageFaq(faq) ? (
@@ -207,6 +206,8 @@ export default async function HomePage() {
           <HomepageFaq faq={faq} />
         </Reveal>
       ) : null}
+
+      <HomepageAdvisory />
     </div>
   );
 }

@@ -65,11 +65,11 @@ test('homepage journal teaser uses compact 16:10 cards without changing the list
   assert.match(listing, /<JournalCard key=\{blog\.id\} blog=\{blog\} \/>/);
   assert.doesNotMatch(listing, /variant="homepage"/);
   assert.doesNotMatch(page, /#journal/);
-  const advisoryIndex = page.indexOf('<HomepageAdvisory');
   const journalIndex = page.indexOf('<HomepageJournalTeaser');
   const faqIndex = page.indexOf('<HomepageFaq faq={faq} />');
-  assert.ok(advisoryIndex > 0 && advisoryIndex < journalIndex);
+  const advisoryIndex = page.indexOf('<HomepageAdvisory');
   assert.ok(journalIndex > 0 && journalIndex < faqIndex);
+  assert.ok(faqIndex > 0 && faqIndex < advisoryIndex);
 });
 
 test('journal detail links related artworks to /artwork/{id}', () => {
