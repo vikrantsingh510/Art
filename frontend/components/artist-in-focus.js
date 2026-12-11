@@ -20,6 +20,8 @@ export function ArtistInFocus({ artist, works = [] }) {
   const meta = artistSpotlightMeta(artist, works);
   const ctaLabel = artistSpotlightCtaLabel(artist);
   const eligibleWorks = Array.isArray(works) ? works.filter((artwork) => artwork?.id) : [];
+  const workCount = eligibleWorks.length;
+  const singleWork = workCount === 1;
 
   return (
     <section
@@ -39,7 +41,7 @@ export function ArtistInFocus({ artist, works = [] }) {
                     alt={artist.profileImageAlt || `Portrait of ${artist.name}`}
                     fill
                     unoptimized
-                    sizes="160px"
+                    sizes="180px"
                     className="object-cover object-[center_18%]"
                   />
                 ) : (
@@ -58,15 +60,19 @@ export function ArtistInFocus({ artist, works = [] }) {
               <Button href={artistSpotlightHref(artist)}>{ctaLabel}</Button>
             </div>
           </div>
-          <div className="home-spotlight-works" data-count={String(eligibleWorks.length)}>
-            {eligibleWorks.length > 0 ? (
+          <div className="home-spotlight-works" data-count={String(workCount)}>
+            {workCount > 0 ? (
               eligibleWorks.map((artwork) => (
                 <ArtworkCard
                   key={artwork.id}
                   artwork={artwork}
-                  fit="salon"
+                  fit={singleWork ? 'physical' : 'salon'}
                   className="home-spotlight-card"
-                  sizes="(min-width: 1024px) 18vw, (min-width: 640px) 40vw, 46vw"
+                  sizes={
+                    singleWork
+                      ? '(min-width: 1200px) 52vw, (min-width: 768px) 54vw, 92vw'
+                      : '(min-width: 1200px) 18vw, (min-width: 768px) 26vw, 92vw'
+                  }
                 />
               ))
             ) : (

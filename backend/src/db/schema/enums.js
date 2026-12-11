@@ -85,3 +85,32 @@ export const notificationStatusEnum = pgEnum('notification_status', [
   'sent',
   'failed',
 ]);
+
+export const viewingResourceTypeEnum = pgEnum('viewing_resource_type', [
+  'curator',
+  'artist',
+  'location',
+]);
+
+export const viewingModeEnum = pgEnum('viewing_mode', [
+  'curator_video',
+  'artist_studio',
+  'in_person',
+]);
+
+export const viewingBookingStatusEnum = pgEnum('viewing_booking_status', [
+  'pending_approval',
+  'approved',
+  'confirmed',
+  'rejected',
+  'cancelled',
+  'rescheduled',
+  'completed',
+  'calendar_failed',
+]);
+
+export const viewingExceptionTypeEnum = pgEnum('viewing_exception_type', [
+  'holiday',
+  'blocked',
+  'unavailability',
+]);

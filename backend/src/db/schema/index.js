@@ -1,5 +1,6 @@
 /**
- * Drizzle schema barrel — 35 tables (34 previous + artwork_raking_images).
+ * Drizzle schema barrel — 43 tables (37 previous + viewing resources, hours,
+ * exceptions, bookings, booking artworks, booking events).
  *
  * Identity provisioning:
  *   1. Supabase Auth creates `auth.users`.
@@ -35,6 +36,10 @@ export {
   reservationStatusEnum,
   shipmentStatusEnum,
   userRoleEnum,
+  viewingBookingStatusEnum,
+  viewingExceptionTypeEnum,
+  viewingModeEnum,
+  viewingResourceTypeEnum,
   webhookProcessingStatusEnum,
 } from './enums.js';
 export {
@@ -61,6 +66,10 @@ export { blogs } from './blogs.schema.js';
 export { blogArtworks } from './blog-artworks.schema.js';
 export { artworkImages } from './artwork-images.schema.js';
 export { artworkRakingImages } from './artwork-raking-images.schema.js';
+export {
+  artworkMasterpieceStories,
+  artworkMasterpieceStorySteps,
+} from './artwork-masterpiece-stories.schema.js';
 export { artworkMedia } from './artwork-media.schema.js';
 export { wishlists } from './wishlists.schema.js';
 export { wishlistItems } from './wishlist-items.schema.js';
@@ -76,6 +85,16 @@ export { shipments } from './shipments.schema.js';
 export { webhookEvents } from './webhook-events.schema.js';
 export { notificationOutbox } from './notification-outbox.schema.js';
 export { auditLogs } from './audit-logs.schema.js';
+export {
+  viewingResourceExceptions,
+  viewingResourceHours,
+  viewingResources,
+} from './viewing-resources.schema.js';
+export {
+  viewingBookingArtworks,
+  viewingBookingEvents,
+  viewingBookings,
+} from './viewing-bookings.schema.js';
 export {
   certificateEvents,
   certificateVerifyAttempts,

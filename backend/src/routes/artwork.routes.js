@@ -16,6 +16,16 @@ import {
   upsertAdminArtworkRakingImage,
 } from '../controllers/artwork.controller.js';
 import {
+  deleteAdminArtworkMasterpieceStoryStep,
+  getAdminArtworkMasterpieceStory,
+  getPublicArtworkMasterpieceStory,
+  patchAdminArtworkMasterpieceStory,
+  patchAdminArtworkMasterpieceStoryStep,
+  postAdminArtworkMasterpieceStoryStep,
+  putAdminArtworkMasterpieceStory,
+  putAdminArtworkMasterpieceStoryOrder,
+} from '../controllers/artwork-masterpiece-story.controller.js';
+import {
   adminArtworkCertificate,
   adminIssueArtworkCertificate,
 } from '../controllers/certificate.controller.js';
@@ -35,6 +45,14 @@ import {
   artworkRakingLightParam,
   artworkUpdateBody,
 } from '../validators/artwork.validators.js';
+import {
+  masterpieceStoryPatchBody,
+  masterpieceStoryPutBody,
+  masterpieceStoryReorderBody,
+  masterpieceStoryStepBody,
+  masterpieceStoryStepParam,
+  masterpieceStoryStepPatchBody,
+} from '../validators/artwork-masterpiece-story.validators.js';
 import { artworkIdParam, uuidParam } from '../validators/common.js';
 import { previewCreateBody } from '../validators/preview.validators.js';
 
@@ -42,6 +60,11 @@ const publicRouter = Router();
 const adminRouter = Router();
 
 publicRouter.get('/', validate({ query: artworkListQuery }), asyncHandler(listPublicArtworks));
+publicRouter.get(
+  '/:id/masterpiece-story',
+  validate({ params: uuidParam }),
+  asyncHandler(getPublicArtworkMasterpieceStory),
+);
 publicRouter.get('/:id', optionalAuth, validate({ params: uuidParam }), asyncHandler(getPublicArtwork));
 publicRouter.get(
   '/:artworkId/previews',
@@ -90,6 +113,41 @@ adminRouter.delete(
   '/:id/raking-light/:angle',
   validate({ params: artworkRakingLightParam }),
   asyncHandler(removeAdminArtworkRakingImage),
+);
+adminRouter.get(
+  '/:id/masterpiece-story',
+  validate({ params: uuidParam }),
+  asyncHandler(getAdminArtworkMasterpieceStory),
+);
+adminRouter.put(
+  '/:id/masterpiece-story',
+  validate({ params: uuidParam, body: masterpieceStoryPutBody }),
+  asyncHandler(putAdminArtworkMasterpieceStory),
+);
+adminRouter.patch(
+  '/:id/masterpiece-story',
+  validate({ params: uuidParam, body: masterpieceStoryPatchBody }),
+  asyncHandler(patchAdminArtworkMasterpieceStory),
+);
+adminRouter.post(
+  '/:id/masterpiece-story/steps',
+  validate({ params: uuidParam, body: masterpieceStoryStepBody }),
+  asyncHandler(postAdminArtworkMasterpieceStoryStep),
+);
+adminRouter.put(
+  '/:id/masterpiece-story/steps/order',
+  validate({ params: uuidParam, body: masterpieceStoryReorderBody }),
+  asyncHandler(putAdminArtworkMasterpieceStoryOrder),
+);
+adminRouter.patch(
+  '/:id/masterpiece-story/steps/:stepId',
+  validate({ params: masterpieceStoryStepParam, body: masterpieceStoryStepPatchBody }),
+  asyncHandler(patchAdminArtworkMasterpieceStoryStep),
+);
+adminRouter.delete(
+  '/:id/masterpiece-story/steps/:stepId',
+  validate({ params: masterpieceStoryStepParam }),
+  asyncHandler(deleteAdminArtworkMasterpieceStoryStep),
 );
 adminRouter.post(
   '/:id/media',

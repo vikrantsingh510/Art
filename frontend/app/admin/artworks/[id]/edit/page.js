@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { ArtworkCertificatePanel } from '@/components/artwork-certificate-panel';
 import { ArtworkForm } from '@/components/artwork-form';
+import { ArtworkMasterpieceStoryManager } from '@/components/artwork-masterpiece-story-manager';
 import { ArtworkRakingLightManager } from '@/components/artwork-raking-light-manager';
 import { DeleteArtworkButton } from '@/components/delete-artwork-button';
 import { ErrorState } from '@/components/states';
@@ -55,6 +56,7 @@ export default async function EditArtworkPage({ params }) {
         artforms={Array.isArray(artforms) ? artforms : []}
       />
       <ArtworkRakingLightManager artwork={artwork} />
+      <ArtworkMasterpieceStoryManager artwork={artwork} />
       <ArtworkCertificatePanel
         artworkId={artwork.id}
         initialState={certificateState}

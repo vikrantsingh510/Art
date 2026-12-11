@@ -198,7 +198,7 @@ export function SiteSettingsForm({ settings = null, artworks = [] }) {
         <span>
           Show the Raking Light tile on the Buy with Confidence homepage.
           <span className="block text-on-surface-variant mt-1">
-            Off by default. The tile stays hidden until this is on and a published artwork has Raking Light enabled with left, centre and right photographs. It never claims gold-leaf detection.
+            The homepage already shows this tile when a published artwork has Raking Light enabled with left, centre and right photographs. This checkbox is kept for records and does not hide that tile. It never claims gold-leaf detection.
           </span>
         </span>
       </label>

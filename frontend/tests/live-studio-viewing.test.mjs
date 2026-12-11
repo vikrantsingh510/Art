@@ -49,35 +49,47 @@ const publishedWithViewing = [
   ['original-or-print', HANDMADE_ROUTE, 'Learn the signs'],
 ];
 
-test('live studio viewing route is a public request explainer, not a booking page', () => {
+test('live studio viewing route is a public booking page with real availability', () => {
   assert.equal(LIVE_STUDIO_VIEWING_ROUTE, '/live-studio-viewing');
   assert.equal(LIVE_STUDIO_VIEWING_WHATSAPP_CTA, 'Request a viewing');
   assert.equal(LIVE_STUDIO_VIEWING_EMAIL_CTA, 'Contact the salon');
   assert.equal(fs.existsSync(path.join(frontendRoot, 'app/(gallery)/live-studio-viewing/page.js')), true);
   assert.equal(fs.existsSync(path.join(frontendRoot, 'app/(gallery)/live-studio-viewing/loading.js')), true);
+  assert.equal(fs.existsSync(path.join(frontendRoot, 'components/live-studio-viewing-booking.js')), true);
+  assert.equal(fs.existsSync(path.join(frontendRoot, 'app/(gallery)/live-studio-viewing/bookings/[reference]/page.js')), true);
 
   const page = read('app/(gallery)/live-studio-viewing/page.js');
   const lib = read('lib/live-studio-viewing.js');
+  const booking = read('components/live-studio-viewing-booking.js');
+  const manage = read('components/live-studio-viewing-manage.js');
+  const pdp = read('app/(gallery)/artwork/[id]/page.js');
   assert.match(page, /title: 'Live studio viewing'/);
   assert.match(page, /SiteBreadcrumbs/);
   assert.match(page, /handmade-intro/);
   assert.match(page, /data-testid="live-studio-viewing-page"/);
   assert.match(page, /LIVE_STUDIO_VIEWING_COPY\.disclosure/);
-  assert.match(page, /loadWhatsappEnquiry/);
-  assert.match(page, /loadSiteSettings/);
+  assert.match(page, /LiveStudioViewingBooking/);
   assert.match(page, /canonicalFor\('\/live-studio-viewing'\)/);
   assert.doesNotMatch(page, /requireAuth|getCurrentUser|notFound\(/);
   assert.doesNotMatch(page, /atelier@maisondart\.example/);
   assert.doesNotMatch(page, /href="\/contact"/);
-  assert.doesNotMatch(page, /Select an available slot|Your booking is confirmed|Book your confirmed appointment/);
-  assert.doesNotMatch(page, /vwslot|vwday|11:00 IST|:00 IST/);
-  assert.doesNotMatch(lib, /Your booking is confirmed|Select an available slot|Book your confirmed appointment/);
-  assert.equal(
-    LIVE_STUDIO_VIEWING_COPY.disclosure,
-    'Viewing requests are arranged personally by the Art Nzuri team. This website does not provide live availability, reserve appointment slots, or start video calls. The salon will confirm the arrangements with you.',
-  );
+  assert.doesNotMatch(page, /vwslot|vwday|:00 IST/);
   assert.equal(LIVE_STUDIO_VIEWING_EXPERIENCE.length, 5);
-  assert.match(LIVE_STUDIO_VIEWING_COPY.description, /does not book a slot or start a video call/);
+  assert.match(LIVE_STUDIO_VIEWING_COPY.description, /30-minute viewing/);
+  assert.match(LIVE_STUDIO_VIEWING_COPY.disclosure, /not confirmed until you receive confirmation/);
+  assert.match(booking, /Any work, or several/);
+  assert.match(booking, /getViewingAvailability/);
+  assert.match(booking, /createViewingBooking/);
+  assert.match(booking, /VIEWING_MODES/);
+  assert.match(lib, /artist_studio/);
+  assert.match(lib, /in_person/);
+  assert.match(lib, /curator_video/);
+  assert.match(booking, /awaiting confirmation/);
+  assert.match(booking, /customerTimezone/);
+  assert.match(manage, /Join Google Meet/);
+  assert.match(pdp, /Book a live viewing/);
+  assert.match(pdp, /LIVE_STUDIO_VIEWING_ROUTE\}\?artwork=/);
+  assert.match(lib, /VIEWING_MODES/);
 });
 
 test('contact email is used only when it is a genuine configured public address', () => {
@@ -155,16 +167,17 @@ test('fallback applies when both public channels are missing', () => {
   );
 });
 
-test('page never posts bookings, certificates or enquiries', () => {
+test('booking client posts only viewing APIs and never embeds a video iframe', () => {
   const page = read('app/(gallery)/live-studio-viewing/page.js');
+  const booking = read('components/live-studio-viewing-booking.js');
   const lib = read('lib/live-studio-viewing.js');
-  assert.doesNotMatch(page, /client\.post|api\.post|fetch\(|issueCertificate|revokeCertificate/);
+  assert.doesNotMatch(page, /issueCertificate|revokeCertificate/);
   assert.doesNotMatch(page, /\/api\/v1\/enquiry(?!\/whatsapp)/);
   assert.match(page, /loadWhatsappEnquiry/);
-  assert.match(page, /getWhatsappEnquiry|loadSiteSettings/);
-  assert.doesNotMatch(lib, /\/api\/v1\/certificates|fingerprintPayload|meetingUrl|zoom\.us/);
-  assert.doesNotMatch(lib, /viewing_slots|scheduledAt|calendar/);
+  assert.match(booking, /createViewingBooking/);
+  assert.doesNotMatch(lib, /\/api\/v1\/certificates|fingerprintPayload|zoom\.us/);
   assert.doesNotMatch(page, /<video|iframe|daily\.co|meet\.google/);
+  assert.doesNotMatch(booking, /<video|iframe|daily\.co/);
 });
 
 test('homepage publishes Live studio viewing only when a contact channel is available', () => {
@@ -204,4 +217,40 @@ test('homepage publishes Live studio viewing only when a contact channel is avai
   assert.doesNotMatch(gallery, /live-studio-viewing|LIVE_STUDIO_VIEWING_ROUTE/);
   assert.match(styles, /\.home-confidence-grid\[data-count="4"\]/);
   assert.match(styles, /prefers-reduced-motion: reduce[\s\S]*\.viewing-fallback/);
+});
+
+test('admin viewing UI has no host management and keeps actions clickable', () => {
+  const actions = read('components/admin-viewing-actions.js');
+  const detail = read('app/admin/viewings/[id]/page.js');
+  const availability = read('components/admin-viewing-availability.js');
+  const availabilityPage = read('app/admin/viewings/availability/page.js');
+  const shell = read('components/admin-shell.js');
+  const styles = read('app/globals.css');
+  const client = read('lib/api-client.js');
+
+  assert.doesNotMatch(actions, /Change host|Assigned host|hostId|changeViewingHost/);
+  assert.doesNotMatch(detail, /Host|adminViewingResources|resources=\{/);
+  assert.match(detail, /AdminViewingActions booking=\{booking\} token=\{token\}/);
+  assert.match(detail, /admin-viewing-detail/);
+  assert.match(actions, /admin-viewing-actions/);
+  assert.match(actions, /Approve and confirm/);
+  assert.match(actions, /Retry calendar confirmation/);
+  assert.match(actions, /Reject and release slot/);
+  assert.match(actions, /rescheduleAdminViewingBooking/);
+  assert.match(detail, /The booking stays confirmed/);
+
+  assert.doesNotMatch(availability, /Add host|New host|per host|Assigned host|Change host/);
+  assert.match(availability, /Connect salon Google Calendar/);
+  assert.doesNotMatch(availabilityPage, /Hosts and hours|per host/);
+  assert.match(availability, /replaceViewingAvailability/);
+  assert.match(availability, /mode: schedule\.mode/);
+  assert.match(availabilityPage, /does not assign hosts/);
+
+  assert.match(shell, /admin-shell-header/);
+  assert.match(shell, /admin-shell-content/);
+  assert.match(styles, /\.admin-viewing-actions/);
+  assert.match(styles, /\.admin-shell-content/);
+  assert.match(styles, /pointer-events: auto/);
+  assert.doesNotMatch(client, /changeViewingHost|createViewingResource|adminViewingResources/);
+  assert.match(client, /adminViewingAvailability/);
 });

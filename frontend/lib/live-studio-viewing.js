@@ -15,22 +15,29 @@ const EXAMPLE_EMAIL_HOSTS = new Set(['example.com', 'example.net', 'example.org'
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ARTWORK_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+export const VIEWING_MODES = [
+  { id: 'curator_video', label: 'Video call with a curator' },
+  { id: 'artist_studio', label: 'Video call from the artist’s studio' },
+  { id: 'in_person', label: 'In person in Gurugram' },
+];
+
 export const LIVE_STUDIO_VIEWING_COPY = {
   breadcrumb: 'Live studio viewing',
   kick: 'Buy with confidence',
-  title: 'A private viewing, arranged with you',
+  title: 'See it live before you buy',
   description:
-    'The salon can show you a work from the front and back, talk through it in daylight, and answer your questions. A time is confirmed by the Art Nzuri team after you write. This page does not book a slot or start a video call.',
-  experienceTitle: 'What a private viewing can include',
+    'Join a private 30-minute viewing. Choose a published work or any work, pick a time at least 24 hours ahead, and the salon will confirm. The slot is held while we review your request. A Google Meet link is sent only after confirmation.',
+  experienceTitle: 'On the call you will see',
   disclosure:
-    'Viewing requests are arranged personally by the Art Nzuri team. This website does not provide live availability, reserve appointment slots, or start video calls. The salon will confirm the arrangements with you.',
+    'Submitting a request reserves the selected 30-minute slot while the salon reviews it. It is not confirmed until you receive confirmation. Video links are not issued before then. Pending holds are released only when the salon approves, rejects or cancels the request.',
   fallback:
-    'Viewing requests are not currently available online. The salon has not published a WhatsApp or email channel for this page.',
+    'No times are published yet. You can still write to the salon if a contact channel is available.',
   whatsappCta: LIVE_STUDIO_VIEWING_WHATSAPP_CTA,
   emailCta: LIVE_STUDIO_VIEWING_EMAIL_CTA,
   handmadeCta: 'Original or print?',
   signsCta: 'Signs of the hand',
   ledgerCta: 'Authenticity ledger',
+  bookCta: 'Request this viewing',
 };
 
 export const LIVE_STUDIO_VIEWING_EXPERIENCE = [
@@ -110,7 +117,7 @@ export function buildLiveStudioViewingRequestMessage({ artwork = null, pageUrl =
 
   lines.push(
     '',
-    'Please confirm a time with me. I understand this website does not reserve slots or start video calls.',
+    'I am writing instead of using the booking form. Please confirm a time with me. This message does not reserve slots or start video calls.',
   );
   return lines.join('\n');
 }

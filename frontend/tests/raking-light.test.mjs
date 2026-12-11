@@ -207,14 +207,13 @@ test('PDP inspector uses a labelled slider and honest photographed copy', () => 
   assert.ok(MAGNIFIER_BLOCKING_SELECTORS.includes('.raking-light-stage'));
 });
 
-test('homepage raking-light tile stays unpublished until the setting is on and an eligible artwork exists', () => {
+test('homepage raking-light tile appears when a published artwork has a complete enabled set', () => {
   const tile = BUY_WITH_CONFIDENCE_FEATURES.find((item) => item.id === 'raking-light');
   assert.equal(tile.title, 'Raking light');
   assert.equal(tile.href, undefined);
   assert.match(tile.description, /does not detect gold leaf automatically/);
   const homepage = read('lib/homepage-buy-with-confidence.js');
   const home = read('app/(gallery)/(salon)/page.js');
-  const form = read('components/site-settings-form.js');
   assert.doesNotMatch(homepage, /id: RAKING_LIGHT_FEATURE_ID[\s\S]{0,240}href:/);
   assert.equal(liveBuyWithConfidenceFeatures().some((item) => item.id === 'raking-light'), false);
   assert.equal(liveBuyWithConfidenceFeatures({
@@ -224,14 +223,12 @@ test('homepage raking-light tile stays unpublished until the setting is on and a
   assert.equal(href, `/artwork/${artworkId}#raking-light`);
   assert.equal(rakingLightHomepageHref({ id: artworkId, rakingLight: { available: true } }), null);
   const published = liveBuyWithConfidenceFeatures({
-    rakingLightHomepageVisible: true,
     rakingLightArtworkHref: href,
   }).find((item) => item.id === 'raking-light');
   assert.equal(published.href, href);
   assert.equal(published.cta, 'Try raking light');
-  assert.match(home, /rakingLightHomepageVisible/);
+  assert.doesNotMatch(home, /rakingLightHomepageVisible/);
   assert.match(home, /rakingLight: 'available'/);
-  assert.match(form, /rakingLightHomepageVisible/);
   assert.doesNotMatch(homepage, /reveal relief, brush ridges and real gold leaf/);
   assert.match(read('app/globals.css'), /\.home-confidence-grid\[data-count="5"\]/);
 });

@@ -9,7 +9,7 @@ export function createDrizzleOutboxStore(executor = db) {
   return {
     async enqueue(record, transaction = executor) {
       try {
-        const [created] = await transaction.insert(notificationOutbox).values({
+        const values = {
           userId: record.userId || null,
           orderId: record.orderId || null,
           eventType: record.eventType,
@@ -17,7 +17,11 @@ export function createDrizzleOutboxStore(executor = db) {
           recipientEmail: record.recipientEmail,
           payload: record.payload || {},
           status: 'pending',
-        }).onConflictDoNothing({ target: notificationOutbox.idempotencyKey }).returning();
+        };
+        if (record.scheduledAt) {
+          values.scheduledAt = record.scheduledAt;
+        }
+        const [created] = await transaction.insert(notificationOutbox).values(values).onConflictDoNothing({ target: notificationOutbox.idempotencyKey }).returning();
 
         return {
           duplicate: !created,

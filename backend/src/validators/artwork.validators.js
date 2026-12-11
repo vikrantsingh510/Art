@@ -80,6 +80,7 @@ export const artworkListQuery = paginationQuery.extend({
   maxPricePaise: z.coerce.number().int().min(0).optional(),
   featured: z.enum(['true', 'false']).optional(),
   rakingLight: z.enum(['available']).optional(),
+  masterpieceStory: z.enum(['available']).optional(),
   colourClassification: z.enum(['classified', 'unclassified']).optional(),
   colour: z.preprocess((value) => {
     if (value == null || value === '') {

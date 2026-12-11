@@ -44,6 +44,10 @@ import {
 import { ApiError } from '../utils/ApiError.js';
 import { isForeignKeyViolation } from '../utils/pg-error.js';
 import { uniqueSlug } from '../utils/slug.js';
+import {
+  masterpieceAvailabilityByArtworkIds,
+  masterpieceStoryAvailableFilter,
+} from './artwork-masterpiece-story.service.js';
 import { writeAuditLog } from './audit.service.js';
 import { cleanupArtworkStorage } from './artwork-storage-cleanup.js';
 import { getActiveReservedQuantities, withAvailability } from './inventory.service.js';
@@ -87,11 +91,12 @@ async function attachRelations(artworkRows, { includePrivateMedia = false, publi
   }
 
   const artworkIds = artworkRows.map((row) => row.id);
-  const [reservedMap, images, media, rakingImages, categoryRows, collectionRows, artformRows, colourRows] = await Promise.all([
+  const [reservedMap, images, media, rakingImages, masterpieceAvailability, categoryRows, collectionRows, artformRows, colourRows] = await Promise.all([
     getActiveReservedQuantities(artworkIds),
     db.select().from(artworkImages).where(inArray(artworkImages.artworkId, artworkIds)),
     db.select().from(artworkMedia).where(inArray(artworkMedia.artworkId, artworkIds)),
     db.select().from(artworkRakingImages).where(inArray(artworkRakingImages.artworkId, artworkIds)),
+    masterpieceAvailabilityByArtworkIds(artworkIds),
     db.select().from(artworkCategories).where(inArray(artworkCategories.artworkId, artworkIds)),
     db.select().from(collectionArtworks).where(inArray(collectionArtworks.artworkId, artworkIds)),
     db.select({
@@ -151,6 +156,8 @@ async function attachRelations(artworkRows, { includePrivateMedia = false, publi
         .filter((item) => item.artworkId === row.id)
         .map((item) => item.colour),
     );
+    artwork.masterpieceStoryAvailable = masterpieceAvailability.get(row.id) === true
+      && (publicOnly ? artwork.status === 'published' : true);
     if (publicOnly) {
       delete artwork.rakingLightEnabled;
     }
@@ -334,6 +341,10 @@ export async function listArtworks(query, { publicOnly = true } = {}) {
           )),
       ));
     }
+  }
+
+  if (query.masterpieceStory === 'available') {
+    filters.push(masterpieceStoryAvailableFilter());
   }
 
   if (!publicOnly && query.colourClassification === 'classified') {

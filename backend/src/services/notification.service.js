@@ -98,6 +98,8 @@ export async function enqueueNotification({
   payload = {},
   store = outboxStore,
   executor,
+  idempotencyKey,
+  scheduledAt,
 } = {}) {
   const email = recipientEmail || payload.email;
   if (!isDeliverableEmail(email)) {
@@ -109,9 +111,10 @@ export async function enqueueNotification({
     userId: userId || null,
     orderId: orderId || null,
     eventType,
-    idempotencyKey: notificationIdempotencyKey({ eventType, orderId, userId }),
+    idempotencyKey: idempotencyKey || notificationIdempotencyKey({ eventType, orderId, userId }),
     recipientEmail: email.trim(),
     payload,
+    scheduledAt,
   };
 
   return store.enqueue(record, executor);

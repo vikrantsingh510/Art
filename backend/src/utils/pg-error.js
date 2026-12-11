@@ -17,7 +17,22 @@ export function isForeignKeyViolation(error) {
   return hasPostgresCode(error, '23503');
 }
 
+export function isUndefinedTable(error) {
+  return hasPostgresCode(error, '42P01');
+}
+
+export function isDeadlock(error) {
+  return hasPostgresCode(error, '40P01');
+}
+
+export function isSerializationFailure(error) {
+  return hasPostgresCode(error, '40001');
+}
+
 export default {
   isUniqueViolation,
   isForeignKeyViolation,
+  isUndefinedTable,
+  isDeadlock,
+  isSerializationFailure,
 };

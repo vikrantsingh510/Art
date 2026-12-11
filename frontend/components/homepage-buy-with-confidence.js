@@ -11,13 +11,13 @@ import { artworkStorefrontImageUrl, primaryArtworkImage } from '@/lib/media';
 export function HomepageBuyWithConfidence({
   illustrationArtwork = null,
   viewingRequestAvailable = false,
-  rakingLightHomepageVisible = false,
   rakingLightArtworkHref = null,
+  masterpieceStoryArtworkHref = null,
 } = {}) {
   const features = liveBuyWithConfidenceFeatures({
     viewingRequestAvailable,
-    rakingLightHomepageVisible,
     rakingLightArtworkHref,
+    masterpieceStoryArtworkHref,
   });
   if (features.length === 0) {
     return null;

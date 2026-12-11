@@ -42,6 +42,7 @@ import {
 } from '@/lib/homepage-artists';
 import { shouldRenderHomepageFaq } from '@/lib/homepage-faq';
 import {
+  masterpieceStoryHomepageHref,
   rakingLightHomepageHref,
   selectBuyWithConfidenceIllustration,
 } from '@/lib/homepage-buy-with-confidence';
@@ -58,7 +59,7 @@ export const metadata = {
 
 async function loadHome() {
   try {
-    const [featuredLots, latest, categories, collections, artistList, pinnedArtist, artformList, rakingLots] = await Promise.all([
+    const [featuredLots, latest, categories, collections, artistList, pinnedArtist, artformList, rakingLots, masterpieceLots] = await Promise.all([
       api.listArtworks({ featured: 'true', limit: 8 }),
       api.listArtworks({ limit: 8 }),
       api.listCategories(),
@@ -67,6 +68,7 @@ async function loadHome() {
       loadHomepageFeaturedArtist(),
       api.listArtforms().catch(() => []),
       api.listArtworks({ rakingLight: 'available', limit: 1 }).catch(() => ({ items: [] })),
+      api.listArtworks({ masterpieceStory: 'available', limit: 1 }).catch(() => ({ items: [] })),
     ]);
     const listedArtists = artistList?.items || [];
     const { featured } = selectHomepageArtists(listedArtists, {
@@ -86,6 +88,7 @@ async function loadHome() {
       knownArtists: selectMasterArtists(listedArtists),
       artforms: selectPublicArtforms(artformList),
       rakingLightArtwork: Array.isArray(rakingLots?.items) ? rakingLots.items[0] || null : null,
+      masterpieceStoryArtwork: Array.isArray(masterpieceLots?.items) ? masterpieceLots.items[0] || null : null,
       error: null,
     };
   } catch (error) {
@@ -98,6 +101,7 @@ async function loadHome() {
       knownArtists: [],
       artforms: [],
       rakingLightArtwork: null,
+      masterpieceStoryArtwork: null,
       error: error instanceof ApiClientError ? error : new ApiClientError(error.message),
     };
   }
@@ -125,7 +129,7 @@ async function loadSpotlightArtworks(artist) {
 }
 
 export default async function HomePage() {
-  const [{ artworks, total, categories, collections, featuredArtist, knownArtists, artforms, rakingLightArtwork, error }, hero, faq, journal, enquiry, settings] = await Promise.all([
+  const [{ artworks, total, categories, collections, featuredArtist, knownArtists, artforms, rakingLightArtwork, masterpieceStoryArtwork, error }, hero, faq, journal, enquiry, settings] = await Promise.all([
     loadHome(),
     loadHomepageHero(),
     loadHomepageFaq(),
@@ -170,8 +174,8 @@ export default async function HomePage() {
           enquiry,
           contactEmail: settings.contactEmail,
         })}
-        rakingLightHomepageVisible={settings.rakingLightHomepageVisible === true}
         rakingLightArtworkHref={rakingLightHomepageHref(rakingLightArtwork)}
+        masterpieceStoryArtworkHref={masterpieceStoryHomepageHref(masterpieceStoryArtwork)}
       />
 
       <HomepageGalleryTechnology deepZoomHref={deepZoomHref} />

@@ -25,6 +25,7 @@ import { blogAdminRouter } from './blog.routes.js';
 import { artformAdminRouter, categoryAdminRouter, collectionAdminRouter } from './catalog.routes.js';
 import { certificateAdminRouter } from './certificate.routes.js';
 import { settingsAdminRouter } from './settings.routes.js';
+import { viewingAdminRouter } from './viewing.routes.js';
 
 const router = Router();
 
@@ -56,5 +57,6 @@ router.use('/collections', collectionAdminRouter);
 router.use('/blogs', blogAdminRouter);
 router.use('/settings', settingsAdminRouter);
 router.use('/certificates', certificateAdminRouter);
+router.use('/viewings', viewingAdminRouter);
 
 export default router;

@@ -148,6 +148,20 @@
       "when": 1794690000020,
       "tag": "0020_artwork_raking_light_enabled",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1794700000021,
+      "tag": "0021_artwork_masterpiece_stories",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1794710000022,
+      "tag": "0022_live_studio_viewings",
+      "breakpoints": true
     }
   ]
 }

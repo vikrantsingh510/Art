@@ -103,7 +103,7 @@ test('certificate migration is forward-only and does not seed records', () => {
   assert.doesNotMatch(sql, /GRANT DELETE ON TABLE "certificates"/);
   assert.doesNotMatch(sql, /INSERT INTO "certificates"/);
   assert.equal(journal.entries[18]?.tag, '0018_certificates');
-  assert.equal(journal.entries.at(-1).tag, '0020_artwork_raking_light_enabled');
+  assert.equal(journal.entries.at(-1).tag, '0022_live_studio_viewings');
 });
 
 test('certificate numbers are high-entropy grouped Crockford Base32', () => {

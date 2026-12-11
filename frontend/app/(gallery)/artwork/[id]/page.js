@@ -6,7 +6,9 @@ import { ArtworkGallery } from '@/components/artwork-gallery';
 import { ArtworkRakingLight } from '@/components/artwork-raking-light';
 import { ArtworkSizeGuide } from '@/components/artwork-size-guide';
 import { AddToCartButton, AddToWishlistButton } from '@/components/collection-actions';
+import { Button } from '@/components/ui';
 import { GuidedLookLauncher } from '@/components/guided-look-launcher';
+import { MasterpieceStoryLauncher } from '@/components/masterpiece-story-launcher';
 import { SiteBreadcrumbs } from '@/components/site-breadcrumbs';
 import { Reveal } from '@/components/reveal';
 import { ErrorState } from '@/components/states';
@@ -16,6 +18,7 @@ import { availabilityLabel, formatDimensions } from '@/lib/format';
 import { loadArtworkById, loadArtworkFavouriteSaved, loadWhatsappEnquiry } from '@/lib/gallery-entity-loaders';
 import { canonicalFor } from '@/lib/journal-origin';
 import { artworkStorefrontImageUrl, publicMediaItems, privateMediaItems } from '@/lib/media';
+import { LIVE_STUDIO_VIEWING_ROUTE } from '@/lib/live-studio-viewing';
 import { formatInrFromPaise } from '@/lib/money';
 import { buildWhatsappEnquiryHref, DEFAULT_WHATSAPP_BUTTON_LABEL } from '@/lib/whatsapp-enquiry';
 
@@ -120,6 +123,10 @@ export default async function ArtworkDetailPage({ params }) {
           <AddToCartButton artworkId={artwork.id} purchasable={artwork.isPurchasable} nextPath={`/artwork/${artwork.id}`} />
           <AddToWishlistButton artworkId={artwork.id} saved={saved} nextPath={`/artwork/${artwork.id}`} />
           <GuidedLookLauncher artwork={artwork} />
+          <MasterpieceStoryLauncher artwork={artwork} />
+          <Button href={`${LIVE_STUDIO_VIEWING_ROUTE}?artwork=${artwork.id}`} variant="secondary" className="w-full">
+            Book a live viewing
+          </Button>
           {whatsappHref ? (
             <a
               className="btn-primary w-full"

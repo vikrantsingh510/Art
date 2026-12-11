@@ -14,6 +14,7 @@ import { paymentRouter, webhookRouter } from './payment.routes.js';
 import { searchPublicRouter } from './search.routes.js';
 import { certificatePublicRouter } from './certificate.routes.js';
 import { settingsPublicRouter } from './settings.routes.js';
+import { viewingAdminRouter, viewingPublicRouter } from './viewing.routes.js';
 
 const apiRouter = Router();
 
@@ -29,6 +30,7 @@ apiRouter.use('/enquiry', enquiryPublicRouter);
 apiRouter.use('/homepage', homepagePublicRouter);
 apiRouter.use('/search', searchPublicRouter);
 apiRouter.use('/settings', settingsPublicRouter);
+apiRouter.use('/viewings', viewingPublicRouter);
 apiRouter.use('/certificates', certificatePublicRouter);
 apiRouter.use('/cart', requireAuth, cartRouter);
 apiRouter.use('/wishlist', requireAuth, wishlistRouter);

@@ -66,6 +66,6 @@ test('orders and customers highlight their nested records', () => {
 test('console lists the curatorial side-menu destinations', () => {
   assert.deepEqual(
     ADMIN_NAV_LINKS.map((link) => link.label),
-    ['Dashboard', 'Settings', 'Artwork collection', 'Add new artwork', 'Journal', 'Collections', 'Artforms', 'Artists', 'Orders', 'Customers'],
+    ['Dashboard', 'Settings', 'Artwork collection', 'Add new artwork', 'Journal', 'Collections', 'Artforms', 'Artists', 'Studio viewings', 'Orders', 'Customers'],
   );
 });

@@ -1,7 +1,8 @@
+import { LiveStudioViewingBooking } from '@/components/live-studio-viewing-booking';
 import { Reveal } from '@/components/reveal';
 import { SiteBreadcrumbs } from '@/components/site-breadcrumbs';
 import { Button } from '@/components/ui';
-import { ApiClientError } from '@/lib/api';
+import { ApiClientError, api } from '@/lib/api';
 import { AUTHENTICITY_LEDGER_ROUTE } from '@/lib/authenticity-ledger';
 import { loadArtworkById, loadSiteSettings, loadWhatsappEnquiry } from '@/lib/gallery-entity-loaders';
 import { HANDMADE_ROUTE } from '@/lib/handmade';
@@ -34,12 +35,26 @@ async function loadViewingArtwork(rawId) {
   }
 }
 
+async function loadPublishedArtworks() {
+  try {
+    const data = await api.listArtworks({ limit: 50, status: 'published' });
+    return Array.isArray(data.items) ? data.items.map((item) => ({
+      id: item.id,
+      title: item.title,
+      artistName: item.artistName,
+    })) : [];
+  } catch {
+    return [];
+  }
+}
+
 export default async function LiveStudioViewingPage({ searchParams }) {
   const params = searchParams ? await searchParams : {};
-  const [enquiry, settings, artwork, pageUrl] = await Promise.all([
+  const [enquiry, settings, artwork, artworks, pageUrl] = await Promise.all([
     loadWhatsappEnquiry(),
     loadSiteSettings(),
     loadViewingArtwork(params.artwork),
+    loadPublishedArtworks(),
     canonicalFor('/live-studio-viewing'),
   ]);
   const channels = resolveLiveStudioViewingChannels({
@@ -83,17 +98,18 @@ export default async function LiveStudioViewingPage({ searchParams }) {
           <Reveal>
             <p className="home-kick">Request, then confirmation</p>
             <h2 id="live-studio-viewing-request-heading" className="font-display ledger-section-title">
-              Write to the salon
+              Book a private viewing
             </h2>
             <p className="ledger-demo-disclosure" role="note">
               {LIVE_STUDIO_VIEWING_COPY.disclosure}
             </p>
           </Reveal>
+          <LiveStudioViewingBooking initialArtwork={artwork} artworks={artworks} />
           {channels.available ? (
             <div className="ledger-actions" data-testid="live-studio-viewing-actions">
               {channels.whatsappHref ? (
                 <a
-                  className="btn-primary"
+                  className="btn-secondary"
                   href={channels.whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"

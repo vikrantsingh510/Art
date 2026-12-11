@@ -7,6 +7,7 @@ import { SIGNS_OF_THE_HAND_ROUTE } from './signs-of-the-hand.js';
 
 export const RAKING_LIGHT_FEATURE_ID = 'raking-light';
 export const RAKING_LIGHT_HOMEPAGE_FRAGMENT = 'raking-light';
+export const INSIDE_A_MASTERPIECE_FEATURE_ID = 'inside-a-masterpiece';
 
 export const HOMEPAGE_BUY_WITH_CONFIDENCE = {
   kick: 'Buy with confidence',
@@ -51,7 +52,7 @@ export const BUY_WITH_CONFIDENCE_FEATURES = [
     cta: 'Try raking light',
   },
   {
-    id: 'inside-a-masterpiece',
+    id: INSIDE_A_MASTERPIECE_FEATURE_ID,
     title: 'Inside a masterpiece',
     description: 'Travel through a single work, detail by detail, with the story behind each element.',
     cta: 'Step inside',
@@ -77,20 +78,33 @@ export function rakingLightHomepageHref(artwork) {
   return `/artwork/${artwork.id}#${RAKING_LIGHT_HOMEPAGE_FRAGMENT}`;
 }
 
+export function masterpieceStoryHomepageHref(artwork) {
+  if (!artwork?.id || artwork.masterpieceStoryAvailable !== true) {
+    return null;
+  }
+  return `/artwork/${artwork.id}/inside`;
+}
+
 export function liveBuyWithConfidenceFeatures({
   viewingRequestAvailable = false,
-  rakingLightHomepageVisible = false,
   rakingLightArtworkHref = null,
+  masterpieceStoryArtworkHref = null,
 } = {}) {
   return BUY_WITH_CONFIDENCE_FEATURES.flatMap((feature) => {
     if (feature.id === LIVE_STUDIO_VIEWING_FEATURE_ID) {
       return viewingRequestAvailable === true ? [feature] : [];
     }
     if (feature.id === RAKING_LIGHT_FEATURE_ID) {
-      if (rakingLightHomepageVisible !== true || !rakingLightArtworkHref) {
+      if (!rakingLightArtworkHref) {
         return [];
       }
       return [{ ...feature, href: rakingLightArtworkHref }];
+    }
+    if (feature.id === INSIDE_A_MASTERPIECE_FEATURE_ID) {
+      if (!masterpieceStoryArtworkHref) {
+        return [];
+      }
+      return [{ ...feature, href: masterpieceStoryArtworkHref }];
     }
     if (!feature.href) {
       return [];

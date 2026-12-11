@@ -16,6 +16,10 @@ export const loadArtworkById = cache(async function loadArtworkById(id) {
   return api.getArtwork(id, { token });
 });
 
+export const loadMasterpieceStory = cache(async function loadMasterpieceStory(id) {
+  return api.getArtworkMasterpieceStory(id);
+});
+
 export const loadArtistBySlug = cache(async function loadArtistBySlug(slug) {
   return api.getArtist(slug);
 });

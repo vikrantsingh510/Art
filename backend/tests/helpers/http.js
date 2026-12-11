@@ -24,6 +24,10 @@ export async function stopTestServer() {
     return;
   }
 
+  if (typeof server.closeAllConnections === 'function') {
+    server.closeAllConnections();
+  }
+
   await new Promise((resolve, reject) => {
     server.close((error) => {
       if (error) {
