@@ -14,7 +14,6 @@ import { certificateVerificationUrl } from '../src/lib/certificate-verify-url.js
 
 const backendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const number = 'ANZ-AAAAA-AAAAA-AAAAA-AAAAA-AAAAAA';
-const fingerprint = 'ab'.repeat(32);
 
 async function makePdf(payload) {
   const url = certificateVerificationUrl(number, 'http://localhost:3000');
@@ -25,7 +24,6 @@ async function makePdf(payload) {
       dimensions: { width: '30', height: '40', unit: 'cm' },
       ...payload,
     },
-    fingerprintSha256: fingerprint,
     verifyUrl: url,
     qrModules: await qrModulesForPayload(url),
   });
@@ -63,7 +61,7 @@ test('Devanagari names survive PDF generation and text extraction', async () => 
   assert.match(text, /कमल वन/);
   assert.match(text, /राम कुमार/);
   assert.match(text, /Natural pigments on handmade paper/);
-  assert.match(text, /Certificate of Authenticity/);
+  assert.match(text, /CERTIFICATE OF AUTHENTICITY/);
   assert.match(text, /ANZ-AAAAA-AAAAA-AAAAA-AAAAA-AAAAAA/);
   assert.match(text, /http:\/\/localhost:3000\/verify\/ANZ-AAAAA-AAAAA-AAAAA-AAAAA-AAAAAA/);
   assert.match(raw, /ANZCRT\+NotoSansDevanagari/);
@@ -103,11 +101,11 @@ test('Latin-only names, QR URL and A4 geometry remain intact', async () => {
   assert.match(text, /Lotus Grove/);
   assert.match(text, /Studio/);
   assert.match(text, /Natural Pigments/);
-  assert.match(text, /Certificate of Authenticity/);
+  assert.match(text, /CERTIFICATE OF AUTHENTICITY/);
   assert.match(text, /ANZ-AAAAA-AAAAA-AAAAA-AAAAA-AAAAAA/);
   assert.match(raw, /http:\/\/localhost:3000\/verify\/ANZ-AAAAA-AAAAA-AAAAA-AAAAA-AAAAAA/);
-  assert.match(raw, /does not/);
-  assert.match(raw, /independently prove the physical history/);
+  assert.match(raw, /does not independently prove the physical history or/);
+  assert.match(raw, /provenance of the artwork/);
 });
 
 test('long Devanagari titles wrap instead of overflowing the A4 content width', async () => {

@@ -597,5 +597,6 @@ export default {
   loadCertificateUnicodeFont,
   layoutUnicodeGlyphs,
   wrapMixedText,
+  measureLatinText,
   extractCertificatePdfText,
 };

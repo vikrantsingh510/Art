@@ -5260,3 +5260,16 @@ button.home-tool {
   gap: 1rem;
   font-size: 0.9rem;
 }
+
+.certificate-admin-reason {
+  max-width: 36rem;
+}
+
+.certificate-admin-reason textarea.field-input {
+  display: block;
+  width: 100%;
+  min-height: 6.5rem;
+  resize: vertical;
+  line-height: 1.5;
+  padding-top: 0.5rem;
+}

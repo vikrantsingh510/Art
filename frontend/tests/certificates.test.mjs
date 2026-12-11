@@ -82,6 +82,11 @@ test('admin certificate panel can issue, revoke, show history and download throu
   assert.match(panel, /Download PDF/);
   assert.match(panel, /pendingButtonProps/);
   assert.match(panel, /certificate-admin-history/);
+  assert.match(panel, /certificate-admin-reason/);
+  assert.match(panel, /htmlFor="certificate-revocation-reason"/);
+  assert.match(panel, /className="field-input"/);
+  assert.match(panel, /Why is this certificate being revoked\?/);
+  assert.doesNotMatch(panel, /className="input"/);
   assert.match(apiClient, /adminIssueArtworkCertificate/);
   assert.match(apiClient, /adminRevokeCertificate/);
   assert.match(apiClient, /adminDownloadCertificateDocument/);

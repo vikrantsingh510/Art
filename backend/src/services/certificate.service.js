@@ -150,7 +150,6 @@ async function persistCertificateDocument(certificate, payload, actorUserId) {
   const qrModules = await dependencies.qrModulesForPayload(verifyUrl);
   const pdfBuffer = dependencies.buildCertificatePdf({
     payload,
-    fingerprintSha256: certificate.fingerprintSha256,
     verifyUrl,
     qrModules,
     issuerName: 'Art Nzuri',

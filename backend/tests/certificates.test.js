@@ -203,15 +203,16 @@ test('QR payload is only the public verification URL and PDFs are genuine', asyn
       issuedAt: '2026-04-01T10:00:00.000Z',
       dimensions: { width: '30', height: '40', unit: 'cm' },
     },
-    fingerprintSha256: 'ab'.repeat(32),
     verifyUrl: url,
     qrModules: modules,
   });
+  const raw = pdf.toString('latin1');
   assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
-  assert.match(pdf.toString('latin1'), /Certificate of Authenticity/);
-  assert.match(pdf.toString('latin1'), /Lotus Grove/);
-  assert.match(pdf.toString('latin1'), /\/MediaBox \[0 0 595.28 841.89\]/);
-  assert.match(pdf.toString('latin1'), /%%EOF/);
+  assert.match(raw, /CERTIFICATE OF AUTHENTICITY/);
+  assert.match(raw, /Lotus Grove/);
+  assert.match(raw, /\/MediaBox \[0 0 595.28 841.89\]/);
+  assert.match(raw, /%%EOF/);
+  assert.doesNotMatch(raw, /SHA-256|fingerprint|REGISTRY FINGERPRINT/i);
 });
 
 test('revocation validator requires a reason and public numbers are validated', () => {

@@ -6,7 +6,7 @@ import { ApiClientError } from '@/lib/api-client';
 import { formatCertificateIssueDate } from '@/lib/certificate-verify';
 import { pendingButtonProps } from '@/lib/pending-action';
 import { ButtonLoader } from '@/components/loading';
-import { Notice } from '@/components/ui';
+import { Field, Notice } from '@/components/ui';
 
 function fingerprintPreview(sha256) {
   const hex = String(sha256 || '');
@@ -119,6 +119,29 @@ export function ArtworkCertificatePanel({ artworkId, initialState = null, initia
             <Notice tone="error">{certificate.imageIntegrity.warning}</Notice>
           ) : null}
 
+          {canRevoke ? (
+            <div className="certificate-admin-reason">
+              <Field
+                label="Revocation reason"
+                htmlFor="certificate-revocation-reason"
+                hint="Required. At least 8 characters, recorded with the revocation."
+              >
+                <textarea
+                  id="certificate-revocation-reason"
+                  className="field-input"
+                  name="revocationReason"
+                  rows={4}
+                  maxLength={500}
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  disabled={busy}
+                  required
+                  placeholder="Why is this certificate being revoked?"
+                />
+              </Field>
+            </div>
+          ) : null}
+
           <div className="flex flex-wrap gap-3">
             {canIssue && !canReissue ? (
               <button
@@ -184,20 +207,6 @@ export function ArtworkCertificatePanel({ artworkId, initialState = null, initia
               </button>
             ) : null}
           </div>
-
-          {canRevoke ? (
-            <label className="block space-y-2 max-w-xl">
-              <span className="label-md text-patina">Revocation reason</span>
-              <textarea
-                className="input"
-                rows={3}
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-                disabled={busy}
-                required
-              />
-            </label>
-          ) : null}
 
           {events.length > 0 ? (
             <div>
