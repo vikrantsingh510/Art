@@ -262,6 +262,7 @@ test('gallery lightbox zoom is isolated from planner, gallery, AR and Guided Loo
   const hook = read('lib/use-artwork-original.js');
 
   assert.match(gallery, /ArtworkLightboxZoom/);
+  assert.doesNotMatch(gallery, /focusPercent/);
   assert.match(gallery, /ArtworkMagnifier/);
   assert.match(gallery, /createPortal/);
   assert.match(gallery, /event\.key === 'Escape'/);

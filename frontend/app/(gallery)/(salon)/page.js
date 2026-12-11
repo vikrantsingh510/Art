@@ -9,6 +9,7 @@ import { HomepageCategoryTiles } from '@/components/homepage-category-tiles';
 import { HomepageCollectionShowcase } from '@/components/homepage-collection-showcase';
 import { HomepageCuratorChoice } from '@/components/homepage-curator-choice';
 import { HomepageFaq } from '@/components/homepage-faq';
+import { HomepageBuyWithConfidence } from '@/components/homepage-buy-with-confidence';
 import { HomepageGalleryTechnology } from '@/components/homepage-gallery-technology';
 import { HomepageHeroCarousel } from '@/components/homepage-hero-carousel';
 import { HomepageJournalTeaser } from '@/components/homepage-journal-teaser';
@@ -32,6 +33,7 @@ import {
   selectMasterArtists,
 } from '@/lib/homepage-artists';
 import { shouldRenderHomepageFaq } from '@/lib/homepage-faq';
+import { selectBuyWithConfidenceIllustration } from '@/lib/homepage-buy-with-confidence';
 import {
   deepZoomArtworkHref,
   selectDeepZoomArtwork,
@@ -119,6 +121,7 @@ export default async function HomePage() {
   const curatorArtwork = takeHomepageCuratorArtwork(artworks);
   const catalogueArtworks = takeHomepageArtworkGrid(artworks);
   const deepZoomHref = deepZoomArtworkHref(selectDeepZoomArtwork(artworks));
+  const confidenceArtwork = selectBuyWithConfidenceIllustration(artworks);
 
   return (
     <div>
@@ -144,6 +147,8 @@ export default async function HomePage() {
           </Reveal>
         </div>
       </section>
+
+      <HomepageBuyWithConfidence illustrationArtwork={confidenceArtwork} />
 
       <HomepageGalleryTechnology deepZoomHref={deepZoomHref} />
 

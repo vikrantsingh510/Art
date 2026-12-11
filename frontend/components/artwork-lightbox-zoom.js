@@ -24,6 +24,7 @@ export function ArtworkLightboxZoom({
   artwork,
   image,
   onNavigate,
+  focusPercent = null,
   children,
 }) {
   const surfaceRef = useRef(null);
@@ -80,6 +81,33 @@ export function ArtworkLightboxZoom({
   useEffect(() => {
     onNavigateRef.current = onNavigate;
   }, [onNavigate]);
+
+  useEffect(() => {
+    const xPercent = Number(focusPercent?.x);
+    const yPercent = Number(focusPercent?.y);
+    const factor = Number(focusPercent?.factor);
+    if (!Number.isFinite(xPercent) || !Number.isFinite(yPercent) || !(factor > 0)) {
+      return undefined;
+    }
+    const frame = requestAnimationFrame(() => {
+      const surface = surfaceRef.current;
+      if (!surface) {
+        return;
+      }
+      const box = surface.getBoundingClientRect();
+      if (!(box.width > 0) || !(box.height > 0)) {
+        return;
+      }
+      commitZoom(zoomAt(
+        createZoomState(),
+        factor,
+        box.left + (box.width * xPercent) / 100,
+        box.top + (box.height * yPercent) / 100,
+        box,
+      ));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusPercent?.x, focusPercent?.y, focusPercent?.factor, image?.id]);
 
   useEffect(() => {
     const surface = surfaceRef.current;
