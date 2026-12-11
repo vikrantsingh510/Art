@@ -1,5 +1,5 @@
 /**
- * Drizzle schema barrel — 31 tables (30 previous + artwork_colour_tags).
+ * Drizzle schema barrel — 34 tables (31 previous + certificates, certificate_events, certificate_verify_attempts).
  *
  * Identity provisioning:
  *   1. Supabase Auth creates `auth.users`.
@@ -75,3 +75,8 @@ export { shipments } from './shipments.schema.js';
 export { webhookEvents } from './webhook-events.schema.js';
 export { notificationOutbox } from './notification-outbox.schema.js';
 export { auditLogs } from './audit-logs.schema.js';
+export {
+  certificateEvents,
+  certificateVerifyAttempts,
+  certificates,
+} from './certificates.schema.js';

@@ -71,6 +71,18 @@ export function artworkStorefrontImageUrl(artwork, image) {
   return artworkDisplayPath(storagePath) || publicStorageUrl(storagePath);
 }
 
+export function artworkOriginalImageUrl(artwork, image) {
+  const chosen = image || primaryArtworkImage(artwork);
+  const storagePath = chosen?.storagePath;
+  if (!storagePath || isArtworkDisplayDerivativePath(storagePath)) {
+    return null;
+  }
+  if (/^https?:\/\//i.test(storagePath)) {
+    return storagePath;
+  }
+  return publicStorageUrl(storagePath);
+}
+
 export function publicMediaItems(artwork) {
   return (artwork?.media || []).filter((item) => item.accessLevel === 'public');
 }

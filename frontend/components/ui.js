@@ -40,15 +40,24 @@ export function PageIntro({ eyebrow, title, description, actions, children }) {
   );
 }
 
-export function Field({ label, children, hint, error }) {
-  return (
-    <label className="block space-y-2">
-      <span className="label-md text-patina">{label}</span>
+export function Field({ label, children, hint, error, htmlFor }) {
+  const caption = htmlFor ? (
+    <label className="label-md text-patina" htmlFor={htmlFor}>{label}</label>
+  ) : (
+    <span className="label-md text-patina">{label}</span>
+  );
+  const body = (
+    <>
+      {caption}
       {children}
       {hint ? <span className="block text-xs text-patina">{hint}</span> : null}
       {error ? <span className="block text-xs text-error">{error}</span> : null}
-    </label>
+    </>
   );
+  if (htmlFor) {
+    return <div className="block space-y-2">{body}</div>;
+  }
+  return <label className="block space-y-2">{body}</label>;
 }
 
 export function Divider() {

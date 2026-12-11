@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ArtFinderLauncher } from '@/components/art-finder-launcher';
 import { GuidedLookLauncher } from '@/components/guided-look-launcher';
 import {
   IconFoldedMap,
@@ -38,7 +39,7 @@ function GalleryToolIcon({ name }) {
   return <Icon className="home-tool-glyph" />;
 }
 
-export function HomepageGalleryTechnology() {
+export function HomepageGalleryTechnology({ deepZoomHref = null } = {}) {
   return (
     <section className="home-band" aria-labelledby={HOMEPAGE_GALLERY_TECHNOLOGY.titleId}>
       <div className="page-shell">
@@ -67,11 +68,19 @@ export function HomepageGalleryTechnology() {
                   </GuidedLookLauncher>
                 );
               }
-              if (feature.href) {
+              if (feature.id === 'art-finder') {
+                return (
+                  <ArtFinderLauncher key={feature.id}>
+                    {body}
+                  </ArtFinderLauncher>
+                );
+              }
+              const href = feature.id === 'deep-zoom' ? (deepZoomHref || feature.href) : feature.href;
+              if (href) {
                 return (
                   <Link
                     key={feature.id}
-                    href={feature.href}
+                    href={href}
                     className="home-tool"
                     data-gallery-tool={feature.id}
                   >

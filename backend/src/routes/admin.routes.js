@@ -23,6 +23,7 @@ import { artistAdminRouter } from './artist.routes.js';
 import { artworkAdminRouter } from './artwork.routes.js';
 import { blogAdminRouter } from './blog.routes.js';
 import { artformAdminRouter, categoryAdminRouter, collectionAdminRouter } from './catalog.routes.js';
+import { certificateAdminRouter } from './certificate.routes.js';
 import { settingsAdminRouter } from './settings.routes.js';
 
 const router = Router();
@@ -54,5 +55,6 @@ router.use('/categories', categoryAdminRouter);
 router.use('/collections', collectionAdminRouter);
 router.use('/blogs', blogAdminRouter);
 router.use('/settings', settingsAdminRouter);
+router.use('/certificates', certificateAdminRouter);
 
 export default router;

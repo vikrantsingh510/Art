@@ -528,6 +528,9 @@ test('artwork gallery lightbox fades without changing swipe, keyboard or physica
   assert.match(gallery, /closeLightbox/);
   assert.match(gallery, /openLightbox/);
   assert.match(gallery, /artwork-lightbox-backdrop/);
+  assert.match(gallery, /artwork-lightbox-toolbar/);
+  assert.match(gallery, /artwork-lightbox-nav/);
+  assert.doesNotMatch(gallery, /bg-charcoal\/80/);
   assert.match(gallery, /is-exiting/);
   assert.match(gallery, /ARTWORK_LIGHTBOX_MS/);
   assert.match(gallery, /shouldDeferLightboxExit/);
@@ -545,6 +548,9 @@ test('artwork gallery lightbox fades without changing swipe, keyboard or physica
   assert.doesNotMatch(gallery, /model-viewer|ArViewer/);
   assert.match(css, /artwork-lightbox-enter 200ms var\(--motion-ease\)/);
   assert.match(css, /\.artwork-lightbox-backdrop\.is-exiting/);
+  assert.match(css, /\.artwork-lightbox-backdrop \{[\s\S]*background:\s*#1f1519/);
+  assert.match(css, /\.artwork-lightbox-dialog \{[\s\S]*--lightbox-chrome:/);
+  assert.match(css, /\.artwork-lightbox-backdrop \{[\s\S]*env\(safe-area-inset-top/);
   assert.match(css, /\.artwork-gallery-thumb\.is-active/);
   assert.match(css, /prefers-reduced-motion:\s*reduce[\s\S]*\.artwork-lightbox-backdrop/);
   assert.match(css, /\.artwork-detail-frame img\s*\{[^}]*object-fit:\s*contain/);
@@ -586,4 +592,16 @@ test('mobile gallery nav uses compact circular arrows without changing swipe or 
   assert.match(gallery, /btn-secondary min-h-11[\s\S]*Previous/);
   assert.match(gallery, /btn-secondary min-h-11[\s\S]*Next/);
   assert.doesNotMatch(gallery, /from 'lucide-react'|from 'react-icons'/);
+});
+
+test('artwork gallery keeps a single lightbox and adds isolated zoom controls', () => {
+  const gallery = fs.readFileSync(
+    path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/artwork-gallery.js'),
+    'utf8',
+  );
+  assert.match(gallery, /ArtworkLightboxZoom/);
+  assert.match(gallery, /ArtworkMagnifier/);
+  assert.equal([...gallery.matchAll(/createPortal\(/g)].length, 1);
+  assert.match(gallery, /onNavigate=\{go\}/);
+  assert.doesNotMatch(gallery, /from '\.\/virtual-gallery'|from '\.\/gallery-wall-planner'/);
 });

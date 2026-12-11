@@ -32,6 +32,10 @@ import {
   selectMasterArtists,
 } from '@/lib/homepage-artists';
 import { shouldRenderHomepageFaq } from '@/lib/homepage-faq';
+import {
+  deepZoomArtworkHref,
+  selectDeepZoomArtwork,
+} from '@/lib/homepage-gallery-technology';
 import { selectPublicArtforms } from '@/lib/homepage-artforms';
 import { selectHomepageJournal } from '@/lib/homepage-journal';
 
@@ -114,6 +118,7 @@ export default async function HomePage() {
   const spotlightWorks = await loadSpotlightArtworks(featuredArtist);
   const curatorArtwork = takeHomepageCuratorArtwork(artworks);
   const catalogueArtworks = takeHomepageArtworkGrid(artworks);
+  const deepZoomHref = deepZoomArtworkHref(selectDeepZoomArtwork(artworks));
 
   return (
     <div>
@@ -140,7 +145,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <HomepageGalleryTechnology />
+      <HomepageGalleryTechnology deepZoomHref={deepZoomHref} />
 
       <HomepageCuratorChoice artwork={curatorArtwork} />
 

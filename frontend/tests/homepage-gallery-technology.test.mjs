@@ -7,6 +7,8 @@ import {
   HOMEPAGE_GALLERY_TECHNOLOGY,
   HOMEPAGE_GALLERY_TECHNOLOGY_FEATURES,
   MATCH_MY_ROOM_ROUTE,
+  deepZoomArtworkHref,
+  selectDeepZoomArtwork,
 } from '../lib/homepage-gallery-technology.js';
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -90,6 +92,8 @@ test('gallery technology copy is the nine specified features', () => {
     } else if (feature.id === 'match-room') {
       assert.equal(feature.href, MATCH_MY_ROOM_ROUTE);
       assert.equal(feature.href, '/match-my-room');
+    } else if (feature.id === 'verify-certificate') {
+      assert.equal(feature.href, '/verify');
     } else {
       assert.equal('href' in feature, false);
     }
@@ -122,11 +126,15 @@ test('gallery technology homepage section is presentational and uses local icons
   assert.match(component, /IconSearchMinus/);
   assert.match(component, /IconShieldCheck/);
   assert.match(component, /feature\.href/);
-  assert.match(component, /href=\{feature\.href\}/);
+  assert.match(component, /href=\{href\}/);
+  assert.match(component, /deepZoomHref/);
   assert.match(read('lib/homepage-gallery-technology.js'), /MATCH_MY_ROOM_ROUTE/);
   assert.doesNotMatch(component, /fetch\(|api\./);
   assert.doesNotMatch(page, /#planner|#gallery|#verify|#product-tanjore/);
   assert.match(page, /HomepageGalleryTechnology/);
+  assert.match(page, /deepZoomHref=\{deepZoomHref\}/);
+  assert.match(page, /selectDeepZoomArtwork\(artworks\)/);
+  assert.doesNotMatch(page, /#product-tanjore|#certificate-/);
 
   assert.match(icons, /export function IconMessage/);
   assert.match(icons, /export function IconSearchPlus/);
@@ -136,4 +144,20 @@ test('gallery technology homepage section is presentational and uses local icons
   assert.match(styles, /\.home-tools \{[\s\S]*?grid-template-columns: 1fr;/);
   assert.match(styles, /\.home-tools \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
   assert.match(styles, /\.home-tools \{\s*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
+});
+
+test('deep zoom tile uses a published catalogue artwork and never a prototype id', () => {
+  const artwork = {
+    id: '506b0baa-f6e2-4d19-9922-7979b314fa69',
+    images: [{ storagePath: '506b0baa-f6e2-4d19-9922-7979b314fa69/1-moment.jpg', isPrimary: true }],
+  };
+  assert.equal(deepZoomArtworkHref(artwork), `/artwork/${artwork.id}`);
+  assert.equal(selectDeepZoomArtwork([artwork]).id, artwork.id);
+  assert.equal(deepZoomArtworkHref({ id: 'tanjore-1' }), null);
+  assert.equal(selectDeepZoomArtwork([{ id: 'pichwai-2' }]), null);
+  assert.equal(selectDeepZoomArtwork([]), null);
+  assert.equal(
+    HOMEPAGE_GALLERY_TECHNOLOGY_FEATURES.find((feature) => feature.id === 'deep-zoom')?.href,
+    undefined,
+  );
 });

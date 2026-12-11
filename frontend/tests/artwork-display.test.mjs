@@ -9,6 +9,7 @@ import {
 import {
   artworkDisplayPath,
   artworkImageUrl,
+  artworkOriginalImageUrl,
   artworkStorefrontImageUrl,
   displayDerivativeStoragePath,
   isArtworkDisplayDerivativePath,
@@ -33,6 +34,32 @@ test('storefront cards use versioned display URLs while admin originals stay on 
   };
   assert.match(artworkStorefrontImageUrl(artwork), /\/media\/display\/506b0baa-f6e2-4d19-9922-7979b314fa69\/1-moment\.jpg/);
   assert.doesNotMatch(artworkImageUrl(artwork) || '', /\/media\/display\//);
+});
+
+test('zoom originals use the public storage URL and never the display derivative', () => {
+  const previous = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+  try {
+    const artwork = {
+      images: [{
+        storagePath: '506b0baa-f6e2-4d19-9922-7979b314fa69/1-moment.jpg',
+        isPrimary: true,
+      }],
+    };
+    const original = artworkOriginalImageUrl(artwork);
+    assert.match(original, /\/storage\/v1\/object\/public\/artwork-images\/506b0baa-f6e2-4d19-9922-7979b314fa69\/1-moment\.jpg$/);
+    assert.doesNotMatch(original, /\/media\/display\//);
+    assert.equal(artworkOriginalImageUrl({
+      images: [{ storagePath: '506b0baa-f6e2-4d19-9922-7979b314fa69/1-moment.jpg.display.webp' }],
+    }), null);
+    assert.equal(artworkOriginalImageUrl({ media: [{ storagePath: 'certs/one.pdf', mediaType: 'certificate' }] }), null);
+  } finally {
+    if (previous === undefined) {
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    } else {
+      process.env.NEXT_PUBLIC_SUPABASE_URL = previous;
+    }
+  }
 });
 
 test('display sibling paths stay next to the original and are never registered as originals', () => {

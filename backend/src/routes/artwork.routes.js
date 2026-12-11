@@ -12,6 +12,10 @@ import {
   reorderAdminArtworkImages,
   updateAdminArtwork,
 } from '../controllers/artwork.controller.js';
+import {
+  adminArtworkCertificate,
+  adminIssueArtworkCertificate,
+} from '../controllers/certificate.controller.js';
 import { createPreview, listPreviews } from '../controllers/preview.controller.js';
 import { optionalAuth, requireAuth } from '../middlewares/auth.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
@@ -70,6 +74,16 @@ adminRouter.post(
   '/:id/media',
   validate({ params: uuidParam, body: artworkMediaBody }),
   asyncHandler(addAdminArtworkMedia),
+);
+adminRouter.get(
+  '/:id/certificate',
+  validate({ params: uuidParam }),
+  asyncHandler(adminArtworkCertificate),
+);
+adminRouter.post(
+  '/:id/certificate',
+  validate({ params: uuidParam }),
+  asyncHandler(adminIssueArtworkCertificate),
 );
 
 export { publicRouter as artworkPublicRouter, adminRouter as artworkAdminRouter };

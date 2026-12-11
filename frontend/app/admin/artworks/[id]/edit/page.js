@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { ArtworkCertificatePanel } from '@/components/artwork-certificate-panel';
 import { ArtworkForm } from '@/components/artwork-form';
 import { DeleteArtworkButton } from '@/components/delete-artwork-button';
 import { ErrorState } from '@/components/states';
@@ -22,12 +23,18 @@ export default async function EditArtworkPage({ params }) {
     return <ErrorState error={error} />;
   }
 
-  const [categories, collections, artists, artforms] = await Promise.all([
+  const [categories, collections, artists, artforms, certificateState] = await Promise.all([
     api.adminCategories({ token }),
     api.adminCollections({ token }),
     api.adminArtists({ limit: 100 }, { token }),
     api.listArtforms({ token }).catch(() => []),
+    api.adminArtworkCertificate(id, { token }).catch(() => null),
   ]);
+
+  const certificateRecord = certificateState?.activeCertificate || certificateState?.latestCertificate;
+  const certificateEvents = certificateRecord?.id
+    ? await api.adminCertificateEvents(certificateRecord.id, { token }).catch(() => [])
+    : [];
 
   return (
     <div className="space-y-8">
@@ -45,6 +52,11 @@ export default async function EditArtworkPage({ params }) {
         collections={Array.isArray(collections) ? collections : []}
         artists={Array.isArray(artists?.items) ? artists.items : []}
         artforms={Array.isArray(artforms) ? artforms : []}
+      />
+      <ArtworkCertificatePanel
+        artworkId={artwork.id}
+        initialState={certificateState}
+        initialEvents={Array.isArray(certificateEvents) ? certificateEvents : []}
       />
       <DeleteArtworkButton artworkId={artwork.id} title={artwork.title} />
     </div>

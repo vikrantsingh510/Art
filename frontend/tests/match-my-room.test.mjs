@@ -46,7 +46,7 @@ test('homepage Match my room tile navigates to the production route', () => {
   const section = read('components/homepage-gallery-technology.js');
   assert.match(homepage, /href: MATCH_MY_ROOM_ROUTE/);
   assert.doesNotMatch(homepage, /href: '\/dev\/match-room'/);
-  assert.match(section, /href=\{feature\.href\}/);
+  assert.match(section, /href=\{href\}/);
   assert.match(section, /className="home-tool"/);
 });
 

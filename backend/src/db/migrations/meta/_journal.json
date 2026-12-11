@@ -127,6 +127,13 @@
       "when": 1794660000017,
       "tag": "0017_artform_cover_images",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794670000018,
+      "tag": "0018_certificates",
+      "breakpoints": true
     }
   ]
 }

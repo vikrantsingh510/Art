@@ -1,4 +1,25 @@
+import { primaryArtworkImage } from './media.js';
+
 export const MATCH_MY_ROOM_ROUTE = '/match-my-room';
+
+const ARTWORK_ID_PATTERN = /^[0-9a-f-]{36}$/i;
+
+export function deepZoomArtworkHref(artwork) {
+  const id = artwork?.id ? String(artwork.id) : '';
+  if (!ARTWORK_ID_PATTERN.test(id)) {
+    return null;
+  }
+  return `/artwork/${id}`;
+}
+
+export function selectDeepZoomArtwork(artworks) {
+  const items = Array.isArray(artworks) ? artworks : [];
+  const withImage = items.find((item) => deepZoomArtworkHref(item) && primaryArtworkImage(item));
+  if (withImage) {
+    return withImage;
+  }
+  return items.find((item) => deepZoomArtworkHref(item)) || null;
+}
 
 export const HOMEPAGE_GALLERY_TECHNOLOGY = {
   kick: 'Gallery technology',
@@ -66,5 +87,6 @@ export const HOMEPAGE_GALLERY_TECHNOLOGY_FEATURES = [
     icon: 'shield',
     title: 'Verify a certificate',
     description: 'Check any Art Nzuri certificate of authenticity in seconds.',
+    href: '/verify',
   },
 ];

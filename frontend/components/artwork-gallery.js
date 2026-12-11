@@ -6,6 +6,8 @@ import { previewAspectRatio } from '@/lib/ar-assets/storefront';
 import { ARTWORK_LIGHTBOX_MS, shouldDeferLightboxExit } from '@/lib/artwork-lightbox';
 import { galleryHasControls, orderedGalleryImages, swipeDirection, wrapGalleryIndex } from '@/lib/artwork-gallery';
 import { ArtworkImage } from './artwork-image';
+import { ArtworkLightboxZoom } from './artwork-lightbox-zoom';
+import { ArtworkMagnifier } from './artwork-magnifier';
 import { IconArrow } from './icons';
 
 export function ArtworkGallery({ artwork }) {
@@ -15,6 +17,7 @@ export function ArtworkGallery({ artwork }) {
   const [lightboxExiting, setLightboxExiting] = useState(false);
   const pointerX = useRef(null);
   const exitTimer = useRef(null);
+  const stageRef = useRef(null);
   const selectedIndex = images.length ? wrapGalleryIndex(index, images.length) : 0;
   const selected = images[selectedIndex] || null;
   const showControls = galleryHasControls(images);
@@ -146,6 +149,7 @@ export function ArtworkGallery({ artwork }) {
       }}
     >
       <div
+        ref={stageRef}
         className="relative"
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
@@ -167,6 +171,12 @@ export function ArtworkGallery({ artwork }) {
             />
           </div>
         </button>
+        <ArtworkMagnifier
+          artwork={artwork}
+          image={selected}
+          stageRef={stageRef}
+          enabled={!lightbox}
+        />
         {showControls ? (
           <>
             <button
@@ -215,20 +225,18 @@ export function ArtworkGallery({ artwork }) {
 
       {lightbox ? createPortal(
         <div
-          className={`artwork-lightbox-backdrop fixed inset-0 z-[80] bg-charcoal/80 flex items-center justify-center p-4 overflow-y-auto cursor-pointer${lightboxExiting ? ' is-exiting' : ''}`}
+          className={`artwork-lightbox-backdrop${lightboxExiting ? ' is-exiting' : ''}`}
           role="dialog"
           aria-modal="true"
           aria-label="Artwork image"
           onClick={closeLightbox}
         >
           <div
-            className="artwork-lightbox-dialog mx-auto my-auto space-y-4 cursor-auto"
+            className="artwork-lightbox-dialog"
             style={{ '--artwork-aspect': String(previewAspect.width / previewAspect.height) }}
             onClick={(event) => event.stopPropagation()}
-            onPointerDown={onPointerDown}
-            onPointerUp={onPointerUp}
           >
-            <div className="flex justify-between items-start gap-4">
+            <div className="artwork-lightbox-toolbar">
               <p className="label-sm text-bronze">
                 {selectedIndex + 1} of {images.length}
               </p>
@@ -237,16 +245,23 @@ export function ArtworkGallery({ artwork }) {
               </button>
             </div>
             <div className="artwork-gallery-stage" key={selected.id}>
-              <ArtworkImage
+              <ArtworkLightboxZoom
+                key={selected.id}
                 artwork={artwork}
                 image={selected}
-                variant="lightbox"
-                fit="physical"
-                sizes="90vw"
-              />
+                onNavigate={go}
+              >
+                <ArtworkImage
+                  artwork={artwork}
+                  image={selected}
+                  variant="lightbox"
+                  fit="physical"
+                  sizes="90vw"
+                />
+              </ArtworkLightboxZoom>
             </div>
             {showControls ? (
-              <div className="flex justify-between gap-3">
+              <div className="artwork-lightbox-nav">
                 <button className="btn-secondary min-h-11" type="button" onClick={() => go(-1)}>Previous</button>
                 <button className="btn-secondary min-h-11" type="button" onClick={() => go(1)}>Next</button>
               </div>

@@ -143,8 +143,54 @@ export function createApiClient({
     }
   }
 
+  async function requestBlob(path, { method = 'GET', token, headers, signal } = {}) {
+    const url = new URL(joinUrl(joinUrl(baseUrl, '/api/v1'), path));
+    const accessToken = token ?? (typeof getAccessToken === 'function' ? await getAccessToken() : null);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    if (signal?.aborted) {
+      controller.abort();
+    } else if (signal) {
+      signal.addEventListener('abort', () => controller.abort(), { once: true });
+    }
+    try {
+      const response = await fetchImpl(url, {
+        method,
+        cache: 'no-store',
+        headers: {
+          Accept: 'application/pdf',
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+          ...headers,
+        },
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        const payload = await readBody(response);
+        throw new ApiClientError(payload?.error?.message || `Request failed (${response.status})`, {
+          status: response.status,
+          details: payload?.error?.details,
+          payload,
+        });
+      }
+      const disposition = headerValue(response.headers, 'content-disposition') || '';
+      const fileNameMatch = /filename="([^"]+)"/i.exec(disposition);
+      return {
+        blob: await response.blob(),
+        fileName: fileNameMatch?.[1] || 'art-nzuri-certificate.pdf',
+      };
+    } catch (error) {
+      if (error instanceof ApiClientError) {
+        throw error;
+      }
+      throw new ApiClientError(error?.message || 'Network request failed.', { status: 0 });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   return {
     request,
+    requestBlob,
     get: (path, options) => request(path, { ...options, method: 'GET' }),
     post: (path, body, options) => request(path, { ...options, method: 'POST', body }),
     patch: (path, body, options) => request(path, { ...options, method: 'PATCH', body }),
@@ -238,5 +284,14 @@ export function createArtApi(options = {}) {
     adminCustomer: (id, options) => client.get(`/admin/customers/${id}`, options),
     adminOrders: (query, options) => client.get('/admin/orders', { query, ...options }),
     adminOrderShipments: (id, options) => client.get(`/admin/orders/${id}/shipments`, options),
+    verifyCertificate: (publicNumber, options) => client.get(`/certificates/${encodeURIComponent(publicNumber)}`, options),
+    adminArtworkCertificate: (id, options) => client.get(`/admin/artworks/${id}/certificate`, options),
+    adminIssueArtworkCertificate: (id, options) => client.post(`/admin/artworks/${id}/certificate`, undefined, options),
+    adminCertificate: (id, options) => client.get(`/admin/certificates/${id}`, options),
+    adminCertificateEvents: (id, options) => client.get(`/admin/certificates/${id}/events`, options),
+    adminRevokeCertificate: (id, body, options) => client.post(`/admin/certificates/${id}/revoke`, body, options),
+    adminReissueCertificate: (id, options) => client.post(`/admin/certificates/${id}/reissue`, undefined, options),
+    adminRetryCertificateDocument: (id, options) => client.post(`/admin/certificates/${id}/document`, undefined, options),
+    adminDownloadCertificateDocument: (id, options) => client.requestBlob(`/admin/certificates/${id}/document`, options),
   };
 }
