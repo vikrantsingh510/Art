@@ -16,6 +16,13 @@ test('settings highlights without colliding with the dashboard', () => {
   assert.equal(isAdminNavActive('/admin/artworks', '/admin/settings'), false);
 });
 
+test('administrators highlights without colliding with settings or customers', () => {
+  assert.equal(isAdminNavActive('/admin/administrators', '/admin/administrators'), true);
+  assert.equal(isAdminNavActive('/admin/settings', '/admin/administrators'), false);
+  assert.equal(isAdminNavActive('/admin/customers', '/admin/administrators'), false);
+  assert.equal(isAdminNavActive('/admin/administrators', '/admin/customers'), false);
+});
+
 test('artwork collection stays highlighted on edit and not on the new-lot form', () => {
   assert.equal(isAdminNavActive('/admin/artworks', '/admin/artworks'), true);
   assert.equal(isAdminNavActive('/admin/artworks/lot-id/edit', '/admin/artworks'), true);
@@ -66,6 +73,6 @@ test('orders and customers highlight their nested records', () => {
 test('console lists the curatorial side-menu destinations', () => {
   assert.deepEqual(
     ADMIN_NAV_LINKS.map((link) => link.label),
-    ['Dashboard', 'Settings', 'Artwork collection', 'Add new artwork', 'Journal', 'Collections', 'Artforms', 'Artists', 'Studio viewings', 'Commissions', 'Orders', 'Customers'],
+    ['Dashboard', 'Settings', 'Administrators', 'Artwork collection', 'Add new artwork', 'Journal', 'Collections', 'Artforms', 'Artists', 'Studio viewings', 'Commissions', 'Orders', 'Customers'],
   );
 });

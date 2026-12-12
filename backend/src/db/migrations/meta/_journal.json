@@ -197,6 +197,20 @@
       "when": 1794760000027,
       "tag": "0027_artwork_art_finder",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1794770000028,
+      "tag": "0028_admin_email_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1794780000029,
+      "tag": "0029_storage_admin_private_buckets",
+      "breakpoints": true
     }
   ]
 }

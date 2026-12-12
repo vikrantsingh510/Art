@@ -1,9 +1,14 @@
 import { ApiError } from '../utils/ApiError.js';
 import { verifySupabaseAccessToken } from '../services/auth.service.js';
-import { getProfileWithRoles, provisionCustomerIdentity } from '../services/identity.service.js';
+import {
+  activateMatchingAdminGrant,
+  getProfileWithRoles,
+  provisionCustomerIdentity,
+} from '../services/identity.service.js';
 
 let verifyAccessToken = verifySupabaseAccessToken;
 let provisionIdentity = provisionCustomerIdentity;
+let activateAdminGrant = activateMatchingAdminGrant;
 let loadProfileWithRoles = getProfileWithRoles;
 
 export function setAuthDependencies(overrides = {}) {
@@ -12,6 +17,12 @@ export function setAuthDependencies(overrides = {}) {
   }
   if (overrides.provisionIdentity) {
     provisionIdentity = overrides.provisionIdentity;
+    if (!overrides.activateAdminGrant) {
+      activateAdminGrant = async () => null;
+    }
+  }
+  if (overrides.activateAdminGrant) {
+    activateAdminGrant = overrides.activateAdminGrant;
   }
   if (overrides.loadProfileWithRoles) {
     loadProfileWithRoles = overrides.loadProfileWithRoles;
@@ -21,7 +32,20 @@ export function setAuthDependencies(overrides = {}) {
 export function resetAuthDependencies() {
   verifyAccessToken = verifySupabaseAccessToken;
   provisionIdentity = provisionCustomerIdentity;
+  activateAdminGrant = activateMatchingAdminGrant;
   loadProfileWithRoles = getProfileWithRoles;
+}
+
+async function activateGrantSafely(identity) {
+  try {
+    await activateAdminGrant({
+      userId: identity.userId,
+      email: identity.email,
+    });
+  } catch {
+    // Activation is additive. A missing grant table or function must not
+    // fail /auth/me or other authenticated storefront requests.
+  }
 }
 
 function readBearerToken(req) {
@@ -51,6 +75,7 @@ export async function requireAuth(req, _res, next) {
       fullName: identity.fullName,
       email: identity.email,
     });
+    await activateGrantSafely(identity);
 
     const { profile, roles } = await loadProfileWithRoles(identity.userId);
 
@@ -88,6 +113,7 @@ export async function optionalAuth(req, _res, next) {
       fullName: identity.fullName,
       email: identity.email,
     });
+    await activateGrantSafely(identity);
     const { profile, roles } = await loadProfileWithRoles(identity.userId);
 
     req.auth = {

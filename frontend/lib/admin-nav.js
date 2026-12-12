@@ -3,6 +3,7 @@ import { isNavHrefActive } from './nav-active.js';
 export const ADMIN_NAV_LINKS = [
   { href: '/admin', label: 'Dashboard' },
   { href: '/admin/settings', label: 'Settings' },
+  { href: '/admin/administrators', label: 'Administrators' },
   { href: '/admin/artworks', label: 'Artwork collection' },
   { href: '/admin/artworks/new', label: 'Add new artwork' },
   { href: '/admin/blogs', label: 'Journal' },

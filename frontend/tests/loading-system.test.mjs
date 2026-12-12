@@ -145,6 +145,7 @@ test('route loading coverage is in place for data-heavy salon and console pages'
     'app/admin/artists/new/loading.js',
     'app/admin/artists/[id]/edit/loading.js',
     'app/admin/settings/loading.js',
+    'app/admin/administrators/loading.js',
     'app/admin/orders/loading.js',
     'app/admin/customers/loading.js',
     'components/loading.js',

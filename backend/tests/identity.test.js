@@ -134,6 +134,7 @@ test('auth middleware still verifies the access token before provisioning and lo
   assert.match(authService, /\/auth\/v1\/user/);
   assert.match(middleware, /const identity = await verifyAccessToken\(token\)/);
   assert.match(middleware, /await provisionIdentity\(\{/);
+  assert.match(middleware, /await activateGrantSafely\(identity\)/);
   assert.match(middleware, /loadProfileWithRoles\(identity\.userId\)/);
   assert.match(middleware, /isAdmin: roles\.includes\('admin'\)/);
   assert.doesNotMatch(middleware, /new Map|WeakMap|userCache|authenticatedUsers/);
@@ -143,6 +144,9 @@ test('auth middleware still verifies the access token before provisioning and lo
   assert.match(identity, /SELECT public\.provision_customer_role\(\$\{userId\}\)/);
   assert.doesNotMatch(identity, /insert\(userRoles\)/);
   assert.doesNotMatch(identity, /auth\.uid\(/);
+  assert.match(identity, /activateMatchingAdminGrant/);
+  assert.match(identity, /provision_admin_role/);
+  assert.doesNotMatch(identity, /VIEWING_ADMIN_EMAIL|COMMISSION_ADMIN_EMAIL/);
 });
 
 test('an existing profile skips identity inserts but first login still provisions', async () => {

@@ -84,7 +84,7 @@ test('hand-signs migration is forward-only and does not seed inspection points',
   assert.match(sql, /ENABLE ROW LEVEL SECURITY/);
   assert.doesNotMatch(sql, /INSERT INTO "artwork_hand_signs"/);
   assert.doesNotMatch(sql, /A living line|gold leaf/);
-  assert.equal(journal.entries.at(-1).tag, '0027_artwork_art_finder');
+  assert.equal(journal.entries.at(-1).tag, '0029_storage_admin_private_buckets');
 });
 
 test('public payload includes published points only and omits draft coordinates', () => {

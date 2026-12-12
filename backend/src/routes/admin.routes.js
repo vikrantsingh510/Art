@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import {
+  adminAdministrators,
+  adminCreateAdministrator,
   adminCreateShipment,
   adminCustomer,
   adminCustomers,
@@ -10,15 +12,16 @@ import {
   adminArtworkImageConstraints,
   adminPing,
   adminProcessNotifications,
+  adminRevokeAdministrator,
   adminUpdateShipment,
 } from '../controllers/admin.controller.js';
 import { getPreview } from '../controllers/preview.controller.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import { asyncHandler } from '../utils/async-handler.js';
-import { uuidParam } from '../validators/common.js';
 import { analyticsQuery, shipmentCreateBody, shipmentUpdateBody } from '../validators/shipment.validators.js';
-import { paginationQuery } from '../validators/common.js';
+import { paginationQuery, uuidParam } from '../validators/common.js';
 import { adminOrdersQuery } from '../validators/admin.validators.js';
+import { adminGrantBody } from '../validators/admin-access.validators.js';
 import { artistAdminRouter } from './artist.routes.js';
 import { artworkAdminRouter } from './artwork.routes.js';
 import { blogAdminRouter } from './blog.routes.js';
@@ -31,6 +34,17 @@ import { commissionAdminRouter } from './commission.routes.js';
 const router = Router();
 
 router.get('/ping', adminPing);
+router.get('/administrators', asyncHandler(adminAdministrators));
+router.post(
+  '/administrators',
+  validate({ body: adminGrantBody }),
+  asyncHandler(adminCreateAdministrator),
+);
+router.delete(
+  '/administrators/:id',
+  validate({ params: uuidParam }),
+  asyncHandler(adminRevokeAdministrator),
+);
 router.get('/storage/artwork-images', asyncHandler(adminArtworkImageConstraints));
 router.get('/metrics', validate({ query: analyticsQuery }), asyncHandler(adminMetrics));
 router.get('/customers', validate({ query: paginationQuery }), asyncHandler(adminCustomers));

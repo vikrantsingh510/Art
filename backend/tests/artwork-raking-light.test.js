@@ -93,7 +93,7 @@ test('raking-light migration is forward-only and does not seed photographs', () 
   assert.equal(journal.entries[19]?.tag, '0019_artwork_raking_images');
   assert.equal(journal.entries[20]?.tag, '0020_artwork_raking_light_enabled');
   assert.equal(journal.entries[21]?.tag, '0021_artwork_masterpiece_stories');
-  assert.equal(journal.entries.at(-1).tag, '0027_artwork_art_finder');
+  assert.equal(journal.entries.at(-1).tag, '0029_storage_admin_private_buckets');
 });
 
 test('raking-light enable toggle migration is forward-only and defaults existing artworks off', () => {
@@ -108,7 +108,7 @@ test('raking-light enable toggle migration is forward-only and defaults existing
   assert.doesNotMatch(sql, /UPDATE "artworks"/);
   assert.doesNotMatch(sql, /INSERT INTO "artwork_raking_images"/);
   assert.doesNotMatch(previous, /raking_light_enabled/);
-  assert.equal(journal.entries.at(-1).tag, '0027_artwork_art_finder');
+  assert.equal(journal.entries.at(-1).tag, '0029_storage_admin_private_buckets');
 });
 
 test('raking-light paths stay under the artwork raking folder and reject URLs', () => {

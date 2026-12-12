@@ -1,6 +1,11 @@
 import { sendSuccess } from '../utils/ApiResponse.js';
 import { getDashboardMetrics } from '../services/analytics.service.js';
 import { listAdminOrders } from '../services/admin-orders.service.js';
+import {
+  createAdministratorGrant,
+  listAdministratorGrants,
+  revokeAdministratorGrant,
+} from '../services/admin-access.service.js';
 import { getCustomer, listCustomers } from '../services/customer.service.js';
 import { createShipment, listShipments, updateShipment } from '../services/shipment.service.js';
 import { processNotificationOutbox } from '../services/notification.service.js';
@@ -66,6 +71,31 @@ export async function adminExpireReservations(_req, res) {
   return sendSuccess(res, { data });
 }
 
+export async function adminAdministrators(req, res) {
+  const data = await listAdministratorGrants({
+    currentUserId: req.user.id,
+    currentEmail: req.user.email,
+  });
+  return sendSuccess(res, { data });
+}
+
+export async function adminCreateAdministrator(req, res) {
+  const data = await createAdministratorGrant({
+    email: req.body.email,
+    actorUserId: req.user.id,
+    actorEmail: req.user.email,
+  });
+  return sendSuccess(res, { statusCode: 201, data });
+}
+
+export async function adminRevokeAdministrator(req, res) {
+  const data = await revokeAdministratorGrant({
+    grantId: req.params.id,
+    actorUserId: req.user.id,
+  });
+  return sendSuccess(res, { data });
+}
+
 export default {
   adminPing,
   adminArtworkImageConstraints,
@@ -78,4 +108,7 @@ export default {
   adminUpdateShipment,
   adminProcessNotifications,
   adminExpireReservations,
+  adminAdministrators,
+  adminCreateAdministrator,
+  adminRevokeAdministrator,
 };

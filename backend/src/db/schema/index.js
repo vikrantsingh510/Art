@@ -1,5 +1,5 @@
 /**
- * Drizzle schema barrel — 46 tables (45 previous + artwork_hand_signs).
+ * Drizzle schema barrel — 47 tables (46 previous + admin_email_grants).
  *
  * Identity provisioning:
  *   1. Supabase Auth creates `auth.users`.
@@ -7,7 +7,9 @@
  *   3. A trusted, idempotent server-side operation inserts `profiles`
  *      (same UUID), then calls `public.provision_customer_role(uuid)`
  *      (customer only; no `auth.uid()`), then inserts `wishlists` and `carts`.
- *   4. Admin roles are assigned only by trusted admin/operations actions.
+ *   4. Admin roles are assigned by trusted admin/operations actions:
+ *      `admin_email_grants` plus `public.provision_admin_role(uuid)`, or the
+ *      documented SQL Editor bootstrap for the first administrator.
  *   5. There is no public admin registration API. `user_roles` is not
  *      client-writable. Direct INSERT is prohibited for `maison_app`.
  *
@@ -52,6 +54,7 @@ export {
 } from './app-settings.schema.js';
 export { profiles } from './profiles.schema.js';
 export { userRoles } from './user-roles.schema.js';
+export { adminEmailGrants } from './admin-email-grants.schema.js';
 export { addresses } from './addresses.schema.js';
 export { artists } from './artists.schema.js';
 export { artworks } from './artworks.schema.js';

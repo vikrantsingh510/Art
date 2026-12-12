@@ -52,7 +52,7 @@ test('art finder classification columns are optional and forward-only', () => {
   assert.match(sql, /ADD COLUMN "mood_tags" jsonb/);
   assert.match(sql, /ADD COLUMN "suitable_rooms" jsonb/);
   assert.doesNotMatch(sql, /INSERT INTO "artworks"/);
-  assert.equal(journal.entries.at(-1).tag, '0027_artwork_art_finder');
+  assert.equal(journal.entries.at(-1).tag, '0029_storage_admin_private_buckets');
   assert.deepEqual(uniqueMoodTags(['serene', 'serene', 'loud', 'graphic']), ['serene', 'graphic']);
   assert.deepEqual(uniqueRoomTags(['Bedroom', 'Office', 'Bedroom']), ['Bedroom']);
 });
