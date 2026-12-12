@@ -1205,6 +1205,8 @@ html.nz-dark .site-theme-toggle .moon {
   }
 
   .site-theme-toggle {
+    display: grid;
+    place-items: center;
     width: 44px;
     height: 44px;
     margin: 0;
@@ -1215,8 +1217,10 @@ html.nz-dark .site-theme-toggle .moon {
   }
 
   .site-theme-toggle svg {
+    grid-area: 1 / 1;
     width: 22px;
     height: 22px;
+    margin: 0;
     stroke-width: 2;
   }
 
@@ -1240,6 +1244,7 @@ html.nz-dark .site-theme-toggle .moon {
   html.nz-dark .site-theme-toggle .moon {
     display: block;
     stroke: var(--color-gold);
+    transform: translateX(3px);
   }
 
   .site-fgrid {
