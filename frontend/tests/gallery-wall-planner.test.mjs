@@ -492,5 +492,11 @@ test('planner UI uses pointer events, live catalogue, and production cart', () =
   assert.match(component, /plannerScale\(/);
   assert.match(styles, /\.planner-swatches button\.is-on/);
   assert.match(component, /planner-stage/);
+  assert.match(component, /scale-based planning drawing/);
+  assert.match(component, /does not reserve/);
   assert.match(homepage, /href: '\/planner'/);
+  assert.match(styles, /overflow-x:\s*clip/);
+  assert.match(styles, /prefers-reduced-motion: reduce/);
+  const feedback = plannerCartFeedback({ added: ['a'], skipped: [], failed: [], unauthorized: false });
+  assert.doesNotMatch(feedback.message, /reserv/i);
 });

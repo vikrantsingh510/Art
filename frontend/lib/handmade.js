@@ -9,7 +9,8 @@ export const HANDMADE_COPY = {
   kick: 'Buy with confidence',
   title: 'How to know a work is truly handmade',
   description:
-    'Prints and digital copies of Indian traditional art are everywhere. Here is how to recognise an original — and how Art Nzuri records and verifies the works it issues.',
+    'Prints and digital copies of Indian traditional art are everywhere. Here is how to recognise an original — and how Art Nzuri records and verifies the works it issues. Visual inspection on this page is educational and does not by itself guarantee authenticity.',
+  stageLabel: 'Drag or use the slider to compare a hand-painted surface with a mass-market print illustration',
   illustrationNote:
     'Educational illustration under magnification. A print is built from tiny dots of ink; a painting is continuous pigment laid by hand. This comparison is not a scientific or laboratory proof.',
   sliderLabel: 'Slide to compare a hand-painted surface with a print',
@@ -80,6 +81,13 @@ export function handmadePrintClipPath(percent) {
 
 export function handmadeDividerStyle(percent) {
   return { left: `${clampHandmadePercent(percent)}%` };
+}
+
+export function handmadePercentFromClientX(clientX, rect) {
+  if (!rect || !(rect.width > 0)) {
+    return 50;
+  }
+  return clampHandmadePercent(((Number(clientX) - rect.left) / rect.width) * 100);
 }
 
 export function selectHandmadeIllustrationArtwork(artworks) {

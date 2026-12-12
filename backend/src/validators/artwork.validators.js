@@ -1,5 +1,12 @@
 import { z } from 'zod';
+import {
+  ART_FINDER_MOOD_IDS,
+  ART_FINDER_ROOM_IDS,
+  uniqueMoodTags,
+  uniqueRoomTags,
+} from '../lib/art-finder.js';
 import { ARTWORK_COLOUR_IDS, uniqueColourTags } from '../lib/artwork-classification.js';
+import { GUIDED_LOOK_MAX_STEPS, GUIDED_LOOK_STEP_KEY_PATTERN } from '../lib/guided-look.js';
 import { paginationQuery } from './common.js';
 
 const artworkColourId = z.string().refine(
@@ -25,17 +32,26 @@ const guidedLookRegion = z.object({
 });
 
 const guidedLookStep = z.object({
-  id: z.string().trim().max(40).optional(),
+  id: z.string().trim().max(40).regex(GUIDED_LOOK_STEP_KEY_PATTERN).optional(),
+  sortOrder: z.number().int().min(0).max(99).optional(),
   title: z.string().trim().min(1).max(120),
   description: z.string().trim().min(1).max(2000),
+  narration: z.string().trim().max(2000).optional().nullable(),
   region: guidedLookRegion,
   zoom: z.number().min(1).max(8).optional().nullable(),
+  published: z.boolean().optional(),
 });
 
 export const guidedLookConfig = z.object({
   enabled: z.boolean().optional(),
-  steps: z.array(guidedLookStep).max(8).optional(),
+  available: z.boolean().optional(),
+  steps: z.array(guidedLookStep).max(GUIDED_LOOK_MAX_STEPS).optional(),
 }).nullable();
+
+const moodTagsField = z.array(z.enum(ART_FINDER_MOOD_IDS)).max(ART_FINDER_MOOD_IDS.length)
+  .transform((tags) => uniqueMoodTags(tags));
+const suitableRoomsField = z.array(z.enum(ART_FINDER_ROOM_IDS)).max(ART_FINDER_ROOM_IDS.length)
+  .transform((tags) => uniqueRoomTags(tags));
 
 export const artworkCreateBody = z.object({
   title: z.string().trim().min(1).max(255),
@@ -58,6 +74,8 @@ export const artworkCreateBody = z.object({
   status: artworkStatus.default('draft'),
   isFeatured: z.boolean().default(false),
   guidedLook: guidedLookConfig.optional(),
+  moodTags: moodTagsField.default([]),
+  suitableRooms: suitableRoomsField.default([]),
   categoryIds: z.array(z.string().uuid()).default([]),
   collectionIds: z.array(z.string().uuid()).default([]),
   artformIds: z.array(z.string().uuid()).default([]).transform((ids) => [...new Set(ids)]),
@@ -68,6 +86,8 @@ export const artworkUpdateBody = artworkCreateBody.partial().extend({
   collectionIds: z.array(z.string().uuid()).optional(),
   artformIds: z.array(z.string().uuid()).optional(),
   colourTags: colourTagsField.optional(),
+  moodTags: moodTagsField.optional(),
+  suitableRooms: suitableRoomsField.optional(),
 });
 
 export const artworkListQuery = paginationQuery.extend({
@@ -81,6 +101,8 @@ export const artworkListQuery = paginationQuery.extend({
   featured: z.enum(['true', 'false']).optional(),
   rakingLight: z.enum(['available']).optional(),
   masterpieceStory: z.enum(['available']).optional(),
+  handSigns: z.enum(['available']).optional(),
+  guidedLook: z.enum(['available']).optional(),
   colourClassification: z.enum(['classified', 'unclassified']).optional(),
   colour: z.preprocess((value) => {
     if (value == null || value === '') {

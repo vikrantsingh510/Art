@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ArViewer } from '@/components/ar-viewer';
 import { ArtworkArPanel } from '@/components/artwork-ar-panel';
 import { ArtworkGallery } from '@/components/artwork-gallery';
+import { ArtworkHandSigns } from '@/components/artwork-hand-signs';
 import { ArtworkRakingLight } from '@/components/artwork-raking-light';
 import { ArtworkSizeGuide } from '@/components/artwork-size-guide';
 import { AddToCartButton, AddToWishlistButton } from '@/components/collection-actions';
@@ -96,6 +97,7 @@ export default async function ArtworkDetailPage({ params }) {
           <ArtworkRakingLight artwork={artwork}>
             <ArtworkGallery key={artwork.id} artwork={artwork} />
           </ArtworkRakingLight>
+          <ArtworkHandSigns artwork={artwork} />
           {dimensions ? (
             <p className="text-sm text-patina">
               Actual size {dimensions}. The on-screen photograph is illustrative and is not centimetre-accurate.

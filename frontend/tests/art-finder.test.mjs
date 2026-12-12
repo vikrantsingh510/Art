@@ -9,11 +9,15 @@ import {
   ART_FINDER_MOOD_OPTIONS,
   ART_FINDER_QUESTION_COUNT,
   ART_FINDER_QUESTIONS,
+  ART_FINDER_CANDIDATE_LIMIT,
+  ART_FINDER_FALLBACK_DISCLOSURE,
   ART_FINDER_RANKING_DISCLOSURE,
   ART_FINDER_RESULT_LIMIT,
   ART_FINDER_ROOM_OPTIONS,
   ART_FINDER_SALON_EMAIL,
+  ART_FINDER_STORAGE_KEY,
   applyArtFinderAnswer,
+  artFinderFallbackListQuery,
   artFinderListQuery,
   artFinderProgressLabel,
   artFinderShowsResults,
@@ -21,11 +25,16 @@ import {
   buildArtFinderMailtoHref,
   buildArtFinderWhatsappHref,
   createArtFinderSession,
+  goBackArtFinder,
   paiseInArtFinderBudget,
+  rankArtFinderResults,
+  readArtFinderSession,
   resetArtFinderSession,
   resolveArtFinderCuratorAction,
   rupeesToPaiseInteger,
+  scoreArtFinderArtwork,
   selectArtFinderResults,
+  writeArtFinderSession,
 } from '../lib/art-finder.js';
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -105,24 +114,25 @@ test('Art Finder budget membership uses inclusive lower and exclusive upper pais
 
 test('Art Finder list query converts exclusive upper bounds for inclusive API maxPricePaise', () => {
   assert.deepEqual(artFinderListQuery('0'), {
-    limit: ART_FINDER_RESULT_LIMIT,
+    limit: ART_FINDER_CANDIDATE_LIMIT,
     maxPricePaise: 4_999_999,
   });
   assert.deepEqual(artFinderListQuery('1'), {
-    limit: ART_FINDER_RESULT_LIMIT,
+    limit: ART_FINDER_CANDIDATE_LIMIT,
     minPricePaise: 5_000_000,
     maxPricePaise: 14_999_999,
   });
   assert.deepEqual(artFinderListQuery('2'), {
-    limit: ART_FINDER_RESULT_LIMIT,
+    limit: ART_FINDER_CANDIDATE_LIMIT,
     minPricePaise: 15_000_000,
     maxPricePaise: 29_999_999,
   });
   assert.deepEqual(artFinderListQuery('3'), {
-    limit: ART_FINDER_RESULT_LIMIT,
+    limit: ART_FINDER_CANDIDATE_LIMIT,
     minPricePaise: 30_000_000,
   });
-  assert.equal(artFinderListQuery('1').limit, 6);
+  assert.equal(artFinderListQuery('1').limit, 100);
+  assert.deepEqual(artFinderFallbackListQuery(), { limit: ART_FINDER_CANDIDATE_LIMIT });
   assert.equal('mood' in artFinderListQuery('1'), false);
   assert.equal('room' in artFinderListQuery('1'), false);
   assert.equal('colour' in artFinderListQuery('1'), false);
@@ -156,6 +166,14 @@ test('quiz state progresses through three questions and start again resets answe
   session = applyArtFinderAnswer(session, 'vibrant');
   assert.equal(session.answers.mood, 'serene');
 
+  session = goBackArtFinder(session);
+  assert.equal(session.stepIndex, 2);
+  session = goBackArtFinder(session);
+  assert.equal(session.stepIndex, 1);
+  session = applyArtFinderAnswer(session, 'Bedroom');
+  assert.equal(session.answers.room, 'Bedroom');
+  assert.equal(session.answers.budget, null);
+
   session = resetArtFinderSession();
   assert.deepEqual(session, createArtFinderSession());
   assert.equal(artFinderShowsResults(session), false);
@@ -167,6 +185,7 @@ test('results keep published unique IDs, cap at six, and never pad', () => {
     { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', title: 'Dawn Lotus duplicate' },
     { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', title: 'Draft Pond', status: 'draft' },
     { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', title: 'Sold Peacock', status: 'sold' },
+    { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10', title: 'Unavailable gold', status: 'published', isPurchasable: false },
     { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', title: 'Evening River', status: 'published' },
     { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5', title: 'Temple Gold' },
     { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6', title: 'Monsoon Tree' },
@@ -185,7 +204,7 @@ test('results keep published unique IDs, cap at six, and never pad', () => {
   ]);
   assert.equal(selected.length, 6);
   assert.equal(new Set(selected.map((item) => item.id)).size, 6);
-  assert.equal(selected.some((item) => item.status === 'draft' || item.status === 'sold'), false);
+  assert.equal(selected.some((item) => item.status === 'draft' || item.status === 'sold' || item.isPurchasable === false), false);
 
   const shortlist = selectArtFinderResults([
     { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1', title: 'Only one' },
@@ -216,7 +235,116 @@ test('curator message preserves mood room budget and actual returned artwork tit
   assert.match(message, /- Artist's lotus \(cccccccc-cccc-4ccc-8ccc-ccccccccccc2\)/);
   assert.match(message, /Could a curator help me refine my selection\?/);
   assert.doesNotMatch(message, /pichwai-0|tanjore-1/);
-  assert.match(ART_FINDER_RANKING_DISCLOSURE, /not yet used to rank artworks/);
+  assert.match(ART_FINDER_RANKING_DISCLOSURE, /Mood and room add points only when those classifications are stored/);
+  assert.doesNotMatch(ART_FINDER_RANKING_DISCLOSURE, /not yet used to rank artworks/);
+});
+
+test('Art Finder scores mood and room only from stored tags and never from titles', () => {
+  const answers = { mood: 'serene', room: 'Bedroom', budget: '1' };
+  const lotus = {
+    id: 'lotus',
+    title: 'Serene lotus for the bedroom',
+    status: 'published',
+    isPurchasable: true,
+    pricePaise: 8_000_000,
+  };
+  const tagged = {
+    id: 'tagged',
+    title: 'Temple panel',
+    status: 'published',
+    isPurchasable: true,
+    pricePaise: 9_000_000,
+    moodTags: ['serene'],
+    suitableRooms: ['Bedroom'],
+  };
+  const goldOnly = {
+    id: 'gold',
+    title: 'Opulent gold field',
+    status: 'published',
+    isPurchasable: true,
+    pricePaise: 7_000_000,
+    moodTags: ['opulent'],
+  };
+  assert.equal(scoreArtFinderArtwork(lotus, answers).moodMatch, false);
+  assert.equal(scoreArtFinderArtwork(lotus, answers).roomMatch, false);
+  assert.equal(scoreArtFinderArtwork(tagged, answers).moodMatch, true);
+  assert.equal(scoreArtFinderArtwork(tagged, answers).roomMatch, true);
+  assert.equal(scoreArtFinderArtwork(tagged, answers).score > scoreArtFinderArtwork(lotus, answers).score, true);
+  assert.equal(scoreArtFinderArtwork(goldOnly, answers).moodMatch, false);
+
+  const ranked = rankArtFinderResults([goldOnly, lotus, tagged], answers);
+  assert.equal(ranked.fallback, false);
+  assert.deepEqual(ranked.artworks.map((item) => item.id), ['tagged', 'gold', 'lotus']);
+});
+
+test('Art Finder excludes unavailable lots, keeps published-only results, and explains a budget fallback', () => {
+  const answers = { mood: 'graphic', room: 'Study', budget: '0' };
+  const cheap = {
+    id: 'cheap',
+    title: 'Study ink',
+    status: 'published',
+    isPurchasable: true,
+    pricePaise: 2_000_000,
+    moodTags: ['graphic'],
+    suitableRooms: ['Study'],
+  };
+  const draft = {
+    id: 'draft',
+    title: 'Hidden graphic',
+    status: 'draft',
+    isPurchasable: true,
+    pricePaise: 1_000_000,
+    moodTags: ['graphic'],
+  };
+  const sold = {
+    id: 'sold',
+    title: 'Sold graphic',
+    status: 'published',
+    isPurchasable: false,
+    pricePaise: 1_500_000,
+    moodTags: ['graphic'],
+  };
+  const expensive = {
+    id: 'expensive',
+    title: 'Large graphic',
+    status: 'published',
+    isPurchasable: true,
+    pricePaise: 40_000_000,
+    moodTags: ['graphic'],
+  };
+  const strict = rankArtFinderResults([cheap, draft, sold, expensive], answers);
+  assert.deepEqual(strict.artworks.map((item) => item.id), ['cheap']);
+  assert.equal(strict.fallback, false);
+
+  const fallback = rankArtFinderResults([draft, sold, expensive], answers);
+  assert.equal(fallback.fallback, true);
+  assert.deepEqual(fallback.artworks.map((item) => item.id), ['expensive']);
+  assert.equal(fallback.disclosure, ART_FINDER_FALLBACK_DISCLOSURE);
+
+  const empty = rankArtFinderResults([draft, sold], answers);
+  assert.deepEqual(empty.artworks, []);
+  assert.equal(empty.fallback, false);
+});
+
+test('guest Art Finder answers persist in localStorage without extra personal fields', () => {
+  const memory = new Map();
+  const storage = {
+    getItem: (key) => memory.get(key) || null,
+    setItem: (key, value) => memory.set(key, value),
+    removeItem: (key) => memory.delete(key),
+  };
+  let session = createArtFinderSession();
+  session = applyArtFinderAnswer(session, 'serene');
+  session = applyArtFinderAnswer(session, 'Study');
+  assert.equal(writeArtFinderSession(storage, session), true);
+  assert.ok(memory.get(ART_FINDER_STORAGE_KEY));
+  const restored = readArtFinderSession(storage);
+  assert.equal(restored.stepIndex, 2);
+  assert.equal(restored.answers.mood, 'serene');
+  assert.equal(restored.answers.room, 'Study');
+  assert.equal('email' in restored.answers, false);
+  memory.set(ART_FINDER_STORAGE_KEY, '{nope');
+  assert.equal(readArtFinderSession(storage).stepIndex, 0);
 });
 
 test('curator WhatsApp encoding handles spaces, rupee symbol and special characters', () => {
@@ -287,25 +415,27 @@ test('Art Finder modal uses the production listArtworks client and honest result
 
   assert.match(modal, /createBrowserArtApi/);
   assert.match(modal, /listArtworks/);
-  assert.match(modal, /artFinderListQuery/);
-  assert.match(modal, /selectArtFinderResults/);
+  assert.match(modal, /artFinderFallbackListQuery/);
+  assert.match(modal, /rankArtFinderResults/);
   assert.match(modal, /ArtworkCardView/);
   assert.match(cardView, /availabilityLabel\(artwork\)/);
   assert.match(cardView, /formatInrFromPaise\(artwork\.pricePaise\)/);
   assert.match(modal, /EmptyState/);
   assert.match(modal, /ErrorState/);
   assert.match(modal, /InlineLoader/);
-  assert.match(modal, /ART_FINDER_RANKING_DISCLOSURE/);
+  assert.match(modal, /rankArtFinderResults/);
   assert.match(modal, /Start again/);
   assert.match(modal, /Refine with a curator/);
+  assert.match(modal, /art-finder-back/);
   assert.match(modal, /aria-modal="true"/);
   assert.match(modal, /Escape/);
   assert.match(modal, /body\.style\.overflow/);
   assert.match(modal, /pendingButtonProps/);
   assert.match(modal, /getWhatsappEnquiry/);
   assert.match(modal, /buildArtFinderCuratorMessage/);
+  assert.match(modal, /readArtFinderSession/);
   assert.doesNotMatch(modal, /loadMatchRoomCatalogue|MATCH_ROOM_CATALOGUE_MAX_PAGES/);
-  assert.doesNotMatch(modal, /limit:\s*100/);
+  assert.match(util, /ART_FINDER_CANDIDATE_LIMIT = 100/);
   assert.doesNotMatch(util, /themes|guidedLook|colourTags|artform/);
   assert.doesNotMatch(util, /loadMatchRoomCatalogue/);
   assert.match(launcher, /data-gallery-tool="art-finder"/);

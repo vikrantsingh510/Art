@@ -1,11 +1,12 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { ArtworkImageFade } from '@/components/artwork-image-fade';
 import {
   HANDMADE_COPY,
   clampHandmadePercent,
   handmadeDividerStyle,
+  handmadePercentFromClientX,
   handmadePrintClipPath,
 } from '@/lib/handmade';
 import { artworkStorefrontImageUrl, primaryArtworkImage } from '@/lib/media';
@@ -13,6 +14,7 @@ import { artworkStorefrontImageUrl, primaryArtworkImage } from '@/lib/media';
 export function HandmadeCompareSlider({ artwork = null }) {
   const [percent, setPercent] = useState(50);
   const sliderId = useId();
+  const stageRef = useRef(null);
   const image = primaryArtworkImage(artwork);
   const src = artworkStorefrontImageUrl(artwork, image);
   const artworkLabel = image?.altText || artwork?.title;
@@ -39,9 +41,42 @@ export function HandmadeCompareSlider({ artwork = null }) {
     moveSlider(next);
   }
 
+  function onStagePointerDown(event) {
+    if (event.pointerType === 'mouse' && event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    const stage = stageRef.current;
+    if (!stage) {
+      return;
+    }
+    stage.setPointerCapture?.(event.pointerId);
+    moveSlider(handmadePercentFromClientX(event.clientX, stage.getBoundingClientRect()));
+  }
+
+  function onStagePointerMove(event) {
+    if (!stageRef.current?.hasPointerCapture?.(event.pointerId)) {
+      return;
+    }
+    moveSlider(handmadePercentFromClientX(event.clientX, stageRef.current.getBoundingClientRect()));
+  }
+
   return (
     <div className="handmade-compare">
-      <div className="handmade-compare-stage" aria-hidden={false}>
+      <div
+        ref={stageRef}
+        className="handmade-compare-stage"
+        role="slider"
+        tabIndex={0}
+        aria-label={HANDMADE_COPY.stageLabel}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={value}
+        data-testid="handmade-compare-stage"
+        onPointerDown={onStagePointerDown}
+        onPointerMove={onStagePointerMove}
+        onKeyDown={onKeyDown}
+      >
         <div className="handmade-compare-layer">
           {src ? (
             <ArtworkImageFade

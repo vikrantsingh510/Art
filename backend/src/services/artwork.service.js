@@ -17,12 +17,22 @@ import {
   orders,
 } from '../db/schema/index.js';
 import {
+  uniqueMoodTags,
+  uniqueRoomTags,
+} from '../lib/art-finder.js';
+import {
   mapPublicArtform,
   parseArtformQuerySlugs,
   parseColourQueryIds,
   uniqueArtformIds,
   uniqueColourTags,
 } from '../lib/artwork-classification.js';
+import {
+  adminGuidedLook,
+  guidedLookAvailableFilter,
+  publicGuidedLook,
+  serializeGuidedLookConfig,
+} from '../lib/guided-look.js';
 import { mapArtistSummary, resolveArtworkArtistAssociation } from '../lib/artist-association.js';
 import {
   assertCanPublish,
@@ -37,6 +47,10 @@ import {
 } from '../lib/artwork-images.js';
 import { ARTWORK_DELETE_BLOCKED_MESSAGE } from '../lib/artwork-owned-paths.js';
 import {
+  adminHandSigns,
+  publicHandSigns,
+} from '../lib/artwork-hand-signs.js';
+import {
   adminRakingLight,
   assertRakingLightStoragePath,
   publicRakingLight,
@@ -44,6 +58,11 @@ import {
 import { ApiError } from '../utils/ApiError.js';
 import { isForeignKeyViolation } from '../utils/pg-error.js';
 import { uniqueSlug } from '../utils/slug.js';
+import {
+  handSignRowsByArtworkIds,
+  handSignsAvailableFilter,
+  replaceArtworkHandSigns as persistArtworkHandSigns,
+} from './artwork-hand-signs.service.js';
 import {
   masterpieceAvailabilityByArtworkIds,
   masterpieceStoryAvailableFilter,
@@ -80,6 +99,8 @@ function mapArtworkRow(row) {
     isFeatured: row.isFeatured,
     rakingLightEnabled: row.rakingLightEnabled === true,
     guidedLook: row.guidedLook ?? null,
+    moodTags: uniqueMoodTags(row.moodTags),
+    suitableRooms: uniqueRoomTags(row.suitableRooms),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -91,11 +112,12 @@ async function attachRelations(artworkRows, { includePrivateMedia = false, publi
   }
 
   const artworkIds = artworkRows.map((row) => row.id);
-  const [reservedMap, images, media, rakingImages, masterpieceAvailability, categoryRows, collectionRows, artformRows, colourRows] = await Promise.all([
+  const [reservedMap, images, media, rakingImages, handSignRows, masterpieceAvailability, categoryRows, collectionRows, artformRows, colourRows] = await Promise.all([
     getActiveReservedQuantities(artworkIds),
     db.select().from(artworkImages).where(inArray(artworkImages.artworkId, artworkIds)),
     db.select().from(artworkMedia).where(inArray(artworkMedia.artworkId, artworkIds)),
     db.select().from(artworkRakingImages).where(inArray(artworkRakingImages.artworkId, artworkIds)),
+    handSignRowsByArtworkIds(artworkIds),
     masterpieceAvailabilityByArtworkIds(artworkIds),
     db.select().from(artworkCategories).where(inArray(artworkCategories.artworkId, artworkIds)),
     db.select().from(collectionArtworks).where(inArray(collectionArtworks.artworkId, artworkIds)),
@@ -135,6 +157,10 @@ async function attachRelations(artworkRows, { includePrivateMedia = false, publi
       : adminRakingLight(rakingForArtwork, {
         enabled: artwork.rakingLightEnabled,
       });
+    const signsForArtwork = handSignRows.filter((sign) => sign.artworkId === artwork.id);
+    artwork.handSigns = publicOnly
+      ? publicHandSigns(signsForArtwork)
+      : adminHandSigns(signsForArtwork);
     artwork.media = media
       .filter((item) => item.artworkId === row.id)
       .filter((item) => includePrivateMedia || item.accessLevel === 'public')
@@ -158,6 +184,9 @@ async function attachRelations(artworkRows, { includePrivateMedia = false, publi
     );
     artwork.masterpieceStoryAvailable = masterpieceAvailability.get(row.id) === true
       && (publicOnly ? artwork.status === 'published' : true);
+    artwork.guidedLook = publicOnly
+      ? publicGuidedLook(artwork.guidedLook)
+      : adminGuidedLook(artwork.guidedLook);
     if (publicOnly) {
       delete artwork.rakingLightEnabled;
     }
@@ -345,6 +374,14 @@ export async function listArtworks(query, { publicOnly = true } = {}) {
 
   if (query.masterpieceStory === 'available') {
     filters.push(masterpieceStoryAvailableFilter());
+  }
+
+  if (query.handSigns === 'available') {
+    filters.push(handSignsAvailableFilter());
+  }
+
+  if (query.guidedLook === 'available') {
+    filters.push(guidedLookAvailableFilter());
   }
 
   if (!publicOnly && query.colourClassification === 'classified') {
@@ -536,7 +573,9 @@ export async function createArtwork(payload, actorUserId) {
     inventoryQuantity: payload.inventoryQuantity ?? 1,
     status: payload.status || 'draft',
     isFeatured: payload.isFeatured ?? false,
-    guidedLook: payload.guidedLook ?? null,
+    guidedLook: serializeGuidedLookConfig(payload.guidedLook),
+    moodTags: uniqueMoodTags(payload.moodTags),
+    suitableRooms: uniqueRoomTags(payload.suitableRooms),
   }).returning();
 
   await replaceArtworkLinks(created.id, {
@@ -566,6 +605,15 @@ export async function updateArtwork(artworkId, payload, actorUserId) {
   delete updates.collectionIds;
   delete updates.artformIds;
   delete updates.colourTags;
+  if (Object.prototype.hasOwnProperty.call(updates, 'guidedLook')) {
+    updates.guidedLook = serializeGuidedLookConfig(updates.guidedLook);
+  }
+  if (Object.prototype.hasOwnProperty.call(updates, 'moodTags')) {
+    updates.moodTags = uniqueMoodTags(updates.moodTags);
+  }
+  if (Object.prototype.hasOwnProperty.call(updates, 'suitableRooms')) {
+    updates.suitableRooms = uniqueRoomTags(updates.suitableRooms);
+  }
   if (Object.prototype.hasOwnProperty.call(payload, 'artistId')) {
     const association = await resolveArtworkArtistAssociation(payload, {
       existingArtistId: existing.artistId,
@@ -935,6 +983,11 @@ export async function addArtworkMedia(artworkId, payload, actorUserId) {
   return created;
 }
 
+export async function replaceArtworkHandSigns(artworkId, payload, actorUserId) {
+  await persistArtworkHandSigns(artworkId, payload, actorUserId);
+  return getArtworkById(artworkId, { publicOnly: false, includePrivateMedia: true });
+}
+
 export default {
   listArtworks,
   getArtworksByIds,
@@ -950,5 +1003,6 @@ export default {
   updateArtworkRakingLightEnabled,
   upsertArtworkRakingImage,
   removeArtworkRakingImage,
+  replaceArtworkHandSigns,
   addArtworkMedia,
 };

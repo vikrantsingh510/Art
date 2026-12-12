@@ -1,4 +1,5 @@
 import { AuthenticityLedgerDemo } from '@/components/authenticity-ledger-demo';
+import { CertificateVerifyPanel } from '@/components/certificate-verify-panel';
 import { Reveal } from '@/components/reveal';
 import { SiteBreadcrumbs } from '@/components/site-breadcrumbs';
 import { Button } from '@/components/ui';
@@ -46,7 +47,18 @@ export default function AuthenticityLedgerPage() {
         </div>
       </section>
 
-      <section className="home-band home-band-soft" aria-labelledby="authenticity-ledger-demo-heading">
+      <section className="home-band home-band-soft" aria-labelledby="authenticity-ledger-lookup-heading">
+        <div className="page-shell">
+          <p className="home-kick">{AUTHENTICITY_LEDGER_COPY.lookupKick}</p>
+          <h2 id="authenticity-ledger-lookup-heading" className="font-display ledger-section-title">
+            {AUTHENTICITY_LEDGER_COPY.lookupTitle}
+          </h2>
+          <p className="ledger-lookup-note">{AUTHENTICITY_LEDGER_COPY.lookupNote}</p>
+          <CertificateVerifyPanel />
+        </div>
+      </section>
+
+      <section className="home-band" aria-labelledby="authenticity-ledger-demo-heading">
         <div className="page-shell">
           <div className="ledger-demo-layout">
             <Reveal>

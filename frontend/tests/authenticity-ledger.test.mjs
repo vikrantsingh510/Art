@@ -25,7 +25,6 @@ import {
   liveBuyWithConfidenceFeatures,
 } from '../lib/homepage-buy-with-confidence.js';
 import { HANDMADE_ROUTE } from '../lib/handmade.js';
-import { SIGNS_OF_THE_HAND_ROUTE } from '../lib/signs-of-the-hand.js';
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -43,6 +42,7 @@ test('authenticity ledger route is public and honest about the house registry', 
   assert.match(page, /title: 'Authenticity ledger'/);
   assert.match(page, /SiteBreadcrumbs/);
   assert.match(page, /AuthenticityLedgerDemo/);
+  assert.match(page, /CertificateVerifyPanel/);
   assert.match(page, /AUTHENTICITY_LEDGER_VERIFY_HREF/);
   assert.match(page, /data-testid="authenticity-ledger-page"/);
   assert.doesNotMatch(page, /requireAuth|getCurrentUser|notFound\(/);
@@ -50,6 +50,7 @@ test('authenticity ledger route is public and honest about the house registry', 
   assert.match(AUTHENTICITY_LEDGER_EXPLAINERS[0].body, /not a public blockchain/);
   assert.doesNotMatch(AUTHENTICITY_LEDGER_COPY.description, /on-chain|smart contract|NFT/);
   assert.match(AUTHENTICITY_LEDGER_COPY.demoDisclosure, /not actual artwork history/);
+  assert.match(AUTHENTICITY_LEDGER_COPY.lookupNote, /does not publish an ownership chain/);
   assert.equal(AUTHENTICITY_LEDGER_EXPLAINERS.length, 6);
   assert.equal(AUTHENTICITY_LEDGER_CAPABILITIES.length, 4);
   assert.match(AUTHENTICITY_LEDGER_CAPABILITIES[3].body, /not internal fingerprints/);
@@ -111,7 +112,7 @@ test('homepage publishes Buy with Confidence tiles in product order', () => {
   assert.deepEqual(
     liveBuyWithConfidenceFeatures().map((item) => [item.id, item.href, item.cta]),
     [
-      ['signs-of-the-hand', SIGNS_OF_THE_HAND_ROUTE, 'See the signs'],
+      ['signs-of-the-hand', '/signs-of-the-hand', 'See the signs'],
       ['authenticity-ledger', AUTHENTICITY_LEDGER_ROUTE, 'Inspect a ledger'],
       ['original-or-print', HANDMADE_ROUTE, 'Learn the signs'],
     ],
@@ -119,7 +120,7 @@ test('homepage publishes Buy with Confidence tiles in product order', () => {
   assert.deepEqual(
     liveBuyWithConfidenceFeatures({ viewingRequestAvailable: true }).map((item) => [item.id, item.href, item.cta]),
     [
-      ['signs-of-the-hand', SIGNS_OF_THE_HAND_ROUTE, 'See the signs'],
+      ['signs-of-the-hand', '/signs-of-the-hand', 'See the signs'],
       ['authenticity-ledger', AUTHENTICITY_LEDGER_ROUTE, 'Inspect a ledger'],
       ['live-studio-viewing', '/live-studio-viewing', 'Book a viewing'],
       ['original-or-print', HANDMADE_ROUTE, 'Learn the signs'],

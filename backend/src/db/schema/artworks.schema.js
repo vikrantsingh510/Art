@@ -49,6 +49,8 @@ export const artworks = pgTable(
     isFeatured: boolean('is_featured').notNull().default(false),
     rakingLightEnabled: boolean('raking_light_enabled').notNull().default(false),
     guidedLook: jsonb('guided_look'),
+    moodTags: jsonb('mood_tags').notNull().default(sql`'[]'::jsonb`),
+    suitableRooms: jsonb('suitable_rooms').notNull().default(sql`'[]'::jsonb`),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),

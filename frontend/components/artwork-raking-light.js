@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ArtworkImage } from '@/components/artwork-image';
 import {
   RAKING_LIGHT_ANGLES,
@@ -9,53 +9,178 @@ import {
   RAKING_LIGHT_POSITION_LABELS,
   RAKING_LIGHT_VIEWING_HREF,
   completeRakingLight,
+  rakingLayerOpacities,
   rakingLightAlt,
   rakingLightAngleAtIndex,
   rakingLightSliderIndex,
-  rakingLightVisibleAngles,
+  rakingPositionFromClientX,
+  rakingPositionFromGamma,
+  rakingVisibleAnglesForPosition,
+  snapRakingPosition,
 } from '@/lib/raking-light';
+
+function prefersReducedMotion() {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function deviceOrientationSupported() {
+  return typeof window !== 'undefined' && 'DeviceOrientationEvent' in window;
+}
+
+function subscribeReducedMotion(callback) {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return () => {};
+  }
+  const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+  media.addEventListener?.('change', callback);
+  return () => media.removeEventListener?.('change', callback);
+}
+
+function subscribeOrientation(callback) {
+  if (typeof window === 'undefined') {
+    return () => {};
+  }
+  window.addEventListener('orientationchange', callback);
+  return () => window.removeEventListener('orientationchange', callback);
+}
 
 export function ArtworkRakingLight({ artwork, children }) {
   const set = completeRakingLight(artwork);
   const [open, setOpen] = useState(false);
-  const [index, setIndex] = useState(1);
+  const [position, setPosition] = useState(1);
   const [failed, setFailed] = useState({});
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    prefersReducedMotion,
+    () => false,
+  );
+  const orientationAvailable = useSyncExternalStore(
+    subscribeOrientation,
+    deviceOrientationSupported,
+    () => false,
+  );
+  const [tiltEnabled, setTiltEnabled] = useState(false);
+  const [tiltMessage, setTiltMessage] = useState('');
   const sliderId = useId();
   const headingId = useId();
-  const selectedIndex = rakingLightSliderIndex(index);
+  const stageRef = useRef(null);
+  const livePosition = snapRakingPosition(position, { reducedMotion });
+  const selectedIndex = rakingLightSliderIndex(livePosition);
   const selectedAngle = rakingLightAngleAtIndex(selectedIndex);
+  const opacities = rakingLayerOpacities(livePosition);
 
   const visibleAngles = useMemo(() => {
     if (!set || !open) {
       return [];
     }
-    return rakingLightVisibleAngles(selectedAngle);
-  }, [open, selectedAngle, set]);
+    if (reducedMotion) {
+      return [selectedAngle];
+    }
+    return rakingVisibleAnglesForPosition(livePosition);
+  }, [livePosition, open, reducedMotion, selectedAngle, set]);
+
+  useEffect(() => {
+    if (!tiltEnabled || reducedMotion) {
+      return undefined;
+    }
+    function onOrient(event) {
+      const next = rakingPositionFromGamma(event.gamma);
+      if (next == null) {
+        return;
+      }
+      setPosition(next);
+    }
+    window.addEventListener('deviceorientation', onOrient);
+    return () => window.removeEventListener('deviceorientation', onOrient);
+  }, [reducedMotion, tiltEnabled]);
 
   if (!set) {
     return children;
   }
 
   function moveSlider(next) {
-    setIndex(rakingLightSliderIndex(next));
+    setPosition(snapRakingPosition(next, { reducedMotion }));
   }
 
   function onKeyDown(event) {
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowDown' || event.key === 'Home') {
+    const step = reducedMotion ? 1 : 0.1;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
       event.preventDefault();
-      moveSlider(event.key === 'Home' ? 0 : selectedIndex - 1);
+      moveSlider(livePosition - step);
       return;
     }
-    if (event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'End') {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
       event.preventDefault();
-      moveSlider(event.key === 'End' ? 2 : selectedIndex + 1);
+      moveSlider(livePosition + step);
+      return;
+    }
+    if (event.key === 'Home') {
+      event.preventDefault();
+      moveSlider(0);
+      return;
+    }
+    if (event.key === 'End') {
+      event.preventDefault();
+      moveSlider(2);
+    }
+  }
+
+  function onStagePointerDown(event) {
+    if (event.pointerType === 'mouse' && event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    const stage = stageRef.current;
+    if (!stage) {
+      return;
+    }
+    stage.setPointerCapture?.(event.pointerId);
+    moveSlider(rakingPositionFromClientX(event.clientX, stage.getBoundingClientRect()));
+  }
+
+  function onStagePointerMove(event) {
+    if (!stageRef.current?.hasPointerCapture?.(event.pointerId)) {
+      return;
+    }
+    moveSlider(rakingPositionFromClientX(event.clientX, stageRef.current.getBoundingClientRect()));
+  }
+
+  async function onTiltToggle() {
+    if (tiltEnabled) {
+      setTiltEnabled(false);
+      setTiltMessage('');
+      return;
+    }
+    if (!deviceOrientationSupported()) {
+      setTiltMessage(RAKING_LIGHT_COPY.tiltUnsupported);
+      return;
+    }
+    try {
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const result = await DeviceOrientationEvent.requestPermission();
+        if (result !== 'granted') {
+          setTiltEnabled(false);
+          setTiltMessage(RAKING_LIGHT_COPY.tiltDenied);
+          return;
+        }
+      }
+      setTiltEnabled(true);
+      setTiltMessage('');
+    } catch {
+      setTiltEnabled(false);
+      setTiltMessage(RAKING_LIGHT_COPY.tiltDenied);
     }
   }
 
   function exit() {
     setOpen(false);
-    setIndex(1);
+    setPosition(1);
     setFailed({});
+    setTiltEnabled(false);
+    setTiltMessage('');
   }
 
   return (
@@ -71,8 +196,25 @@ export function ArtworkRakingLight({ artwork, children }) {
             <p className="label-sm text-patina">Buy with confidence</p>
             <h2 id={headingId} className="font-display text-2xl italic">{RAKING_LIGHT_COPY.heading}</h2>
             <p className="raking-light-disclosure">{RAKING_LIGHT_COPY.disclosure}</p>
+            {reducedMotion ? (
+              <p className="raking-light-disclosure">{RAKING_LIGHT_COPY.reducedMotionNote}</p>
+            ) : null}
           </div>
-          <div className="raking-light-stage">
+          <div
+            ref={stageRef}
+            className="raking-light-stage is-interactive"
+            role="slider"
+            tabIndex={0}
+            aria-label={RAKING_LIGHT_COPY.stageLabel}
+            aria-valuemin={0}
+            aria-valuemax={2}
+            aria-valuenow={Number(livePosition.toFixed(2))}
+            aria-valuetext={RAKING_LIGHT_POSITION_LABELS[selectedAngle]}
+            data-testid="raking-light-stage"
+            onPointerDown={onStagePointerDown}
+            onPointerMove={onStagePointerMove}
+            onKeyDown={onKeyDown}
+          >
             {RAKING_LIGHT_ANGLES.map((angle) => {
               const image = set.images[angle];
               const active = angle === selectedAngle;
@@ -84,6 +226,7 @@ export function ArtworkRakingLight({ artwork, children }) {
                 <div
                   key={image.id || angle}
                   className={`raking-light-layer${active ? ' is-active' : ''}`}
+                  style={{ opacity: failed[angle] ? 0 : opacities[angle] }}
                   aria-hidden={!active}
                 >
                   {failed[angle] ? (
@@ -120,11 +263,11 @@ export function ArtworkRakingLight({ artwork, children }) {
                 type="range"
                 min="0"
                 max="2"
-                step="1"
-                value={selectedIndex}
+                step={reducedMotion ? '1' : '0.01'}
+                value={livePosition}
                 aria-valuemin={0}
                 aria-valuemax={2}
-                aria-valuenow={selectedIndex}
+                aria-valuenow={Number(livePosition.toFixed(2))}
                 aria-valuetext={RAKING_LIGHT_POSITION_LABELS[selectedAngle]}
                 aria-label={RAKING_LIGHT_COPY.sliderLabel}
                 onChange={(event) => moveSlider(event.target.value)}
@@ -145,6 +288,18 @@ export function ArtworkRakingLight({ artwork, children }) {
                 </button>
               ))}
             </div>
+            {orientationAvailable && !reducedMotion ? (
+              <button
+                type="button"
+                className="btn-secondary w-full"
+                aria-pressed={tiltEnabled}
+                data-testid="raking-light-tilt"
+                onClick={onTiltToggle}
+              >
+                {tiltEnabled ? RAKING_LIGHT_COPY.tiltDisable : RAKING_LIGHT_COPY.tiltEnable}
+              </button>
+            ) : null}
+            {tiltMessage ? <p className="raking-light-tilt-note">{tiltMessage}</p> : null}
           </div>
           <p className="raking-light-viewing">
             For live side lighting on a call,{' '}

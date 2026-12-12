@@ -32,6 +32,12 @@ import {
   uniqueColourTags,
   validateArtworkClassification,
 } from '@/lib/artwork-classification';
+import {
+  ART_FINDER_MOOD_OPTIONS,
+  ART_FINDER_ROOM_OPTIONS,
+  uniqueMoodTags,
+  uniqueRoomTags,
+} from '@/lib/art-finder';
 
 const STATUSES = ['draft', 'published', 'reserved', 'sold', 'archived'];
 
@@ -74,6 +80,8 @@ export function ArtworkForm({ artwork, categories, collections, artists = [], ar
   const [guidedLook, setGuidedLook] = useState(() => artwork?.guidedLook ?? null);
   const [selectedArtformIds, setSelectedArtformIds] = useState(() => initialArtformIds(artwork));
   const [selectedColourTags, setSelectedColourTags] = useState(() => initialColourTags(artwork));
+  const [selectedMoodTags, setSelectedMoodTags] = useState(() => uniqueMoodTags(artwork?.moodTags));
+  const [selectedRooms, setSelectedRooms] = useState(() => uniqueRoomTags(artwork?.suitableRooms));
   const [createdArtforms, setCreatedArtforms] = useState([]);
   const [mediumSelection, setMediumSelection] = useState(() => resolveMediumSelection(artwork?.medium));
   const [classificationErrors, setClassificationErrors] = useState({});
@@ -230,6 +238,8 @@ export function ArtworkForm({ artwork, categories, collections, artists = [], ar
       categoryIds,
       artformIds: uniqueArtformIds(selectedArtformIds),
       colourTags: uniqueColourTags(selectedColourTags),
+      moodTags: uniqueMoodTags(selectedMoodTags),
+      suitableRooms: uniqueRoomTags(selectedRooms),
       guidedLook,
     };
     const shouldWriteCollections = !savedArtworkId
@@ -475,6 +485,53 @@ export function ArtworkForm({ artwork, categories, collections, artists = [], ar
             ))}
           </select>
         </Field>
+      </section>
+
+      <section className="space-y-5">
+        <h2 className="font-display text-2xl">Art Finder</h2>
+        <p className="text-sm text-patina">
+          Optional structured tags for the three-question shortlist. Leave empty if the work is not classified — the quiz will not infer mood or room from the title.
+        </p>
+        <fieldset className="space-y-2">
+          <legend className="label-sm text-patina">Mood</legend>
+          {ART_FINDER_MOOD_OPTIONS.map((option) => (
+            <label key={option.id} className="flex items-center gap-3 text-sm">
+              <input
+                type="checkbox"
+                className="h-3.5 w-3.5 accent-charcoal"
+                checked={selectedMoodTags.includes(option.id)}
+                onChange={(event) => {
+                  setSelectedMoodTags((current) => (
+                    event.target.checked
+                      ? uniqueMoodTags([...current, option.id])
+                      : uniqueMoodTags(current.filter((id) => id !== option.id))
+                  ));
+                }}
+              />
+              {option.label}
+            </label>
+          ))}
+        </fieldset>
+        <fieldset className="space-y-2">
+          <legend className="label-sm text-patina">Suitable rooms</legend>
+          {ART_FINDER_ROOM_OPTIONS.map((option) => (
+            <label key={option.id} className="flex items-center gap-3 text-sm">
+              <input
+                type="checkbox"
+                className="h-3.5 w-3.5 accent-charcoal"
+                checked={selectedRooms.includes(option.id)}
+                onChange={(event) => {
+                  setSelectedRooms((current) => (
+                    event.target.checked
+                      ? uniqueRoomTags([...current, option.id])
+                      : uniqueRoomTags(current.filter((id) => id !== option.id))
+                  ));
+                }}
+              />
+              {option.label}
+            </label>
+          ))}
+        </fieldset>
       </section>
 
       <GuidedLookEditor artwork={artwork} onChange={setGuidedLook} />

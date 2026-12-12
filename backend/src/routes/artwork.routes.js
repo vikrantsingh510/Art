@@ -11,6 +11,7 @@ import {
   removeAdminArtworkImage,
   removeAdminArtworkRakingImage,
   reorderAdminArtworkImages,
+  replaceAdminArtworkHandSigns,
   updateAdminArtwork,
   updateAdminArtworkRakingLightEnabled,
   upsertAdminArtworkRakingImage,
@@ -45,6 +46,7 @@ import {
   artworkRakingLightParam,
   artworkUpdateBody,
 } from '../validators/artwork.validators.js';
+import { artworkHandSignsPutBody } from '../validators/artwork-hand-signs.validators.js';
 import {
   masterpieceStoryPatchBody,
   masterpieceStoryPutBody,
@@ -113,6 +115,11 @@ adminRouter.delete(
   '/:id/raking-light/:angle',
   validate({ params: artworkRakingLightParam }),
   asyncHandler(removeAdminArtworkRakingImage),
+);
+adminRouter.put(
+  '/:id/hand-signs',
+  validate({ params: uuidParam, body: artworkHandSignsPutBody }),
+  asyncHandler(replaceAdminArtworkHandSigns),
 );
 adminRouter.get(
   '/:id/masterpiece-story',

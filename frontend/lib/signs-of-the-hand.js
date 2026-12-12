@@ -5,13 +5,13 @@ import {
 import { artworkStorefrontImageUrl } from './media.js';
 
 export const SIGNS_OF_THE_HAND_ROUTE = '/signs-of-the-hand';
+export const SIGNS_OF_THE_HAND_FRAGMENT = 'signs-of-the-hand';
 export const SIGNS_ARTWORK_ID_PATTERN = /^[0-9a-f-]{36}$/i;
 
 /**
- * Editorial percentages on the selected storefront photograph, adapted from
- * the prototype `hands()` overlay. They are authoring guides for this
- * educational page, not measurements of the physical work and not a
- * laboratory reading of the image.
+ * Authoring guides from the prototype overlay. Production markers come from
+ * published `artwork.handSigns` records. These percentages are not used as
+ * verified observations of a physical work.
  */
 export const SIGNS_EDITORIAL_POSITIONS = [
   { x: 30, y: 52 },
@@ -31,19 +31,29 @@ export const SIGNS_OF_THE_HAND_COPY = {
   kick: 'Buy with confidence',
   title: 'Where to look for the marks of handwork',
   description:
-    'Numbered points on a published original show where to inspect a handmade surface, then zoom in. This is educational visual guidance, not automated scientific authentication.',
+    'When the salon has recorded inspection points for a published original, numbered markers sit on that work’s catalogue photograph. This is educational visual guidance recorded for that artwork, not automated scientific authentication.',
   illustrationNote:
-    'Markers are placed editorially on this catalogue photograph so you can practise looking. They do not independently prove authenticity, and they do not identify a pigment or motif that the listing does not record.',
+    'Each marker is an artwork-specific note placed on this catalogue photograph. Markers do not independently prove authenticity, and they do not identify a pigment or motif that the listing does not record.',
   overviewCaption: 'Select a numbered point to look more closely.',
   listLabel: 'Signs of the hand',
   hotspotLabelPrefix: 'Sign of the hand',
-  emptyTitle: 'No published photograph is available',
+  emptyTitle: 'Inspection details are not yet available',
   emptyDescription:
-    'Signs of the Hand needs a catalogued photograph of a published original. When a work with a storefront image is released, the overlay will appear here.',
+    'Artwork-specific inspection points have not been recorded for a published original yet. This page does not invent generic observations and present them as verified physical signs.',
+  missingArtworkTitle: 'Inspection points have not been recorded for this original',
+  missingArtworkDescription:
+    'The salon has not published Signs of the Hand notes for this work. This page does not invent generic inspection points.',
   imageError: 'The catalogue photograph could not be loaded. Retry, or open the artwork page to inspect it there.',
   fitLabel: 'Show the whole work',
   deepZoomLabel: 'Open deep zoom on this work',
   handmadeLabel: 'Original or print?',
+  adminTitle: 'Signs of the Hand',
+  adminHint:
+    'Place numbered inspection points on this artwork’s catalogue photograph. Public visitors see published points only. Leave the list empty rather than inventing generic observations.',
+  adminSaveFirst: 'Save the artwork first, then add inspection points.',
+  adminEmpty: 'No inspection points yet. Add a point, place it on the photograph, and publish it when the note is ready.',
+  adminWorking: 'Saving inspection points…',
+  adminSaved: 'Inspection points saved.',
 };
 
 export function clampSignsPercent(value, fallback = 50) {
@@ -93,81 +103,51 @@ export function signsArtworkHref(artwork) {
   return `/artwork/${id}`;
 }
 
+export function publishedHandSignPoints(artwork) {
+  const payload = artwork?.handSigns;
+  if (!payload || payload.available !== true || !Array.isArray(payload.points)) {
+    return [];
+  }
+  return payload.points
+    .filter((point) => point && String(point.title || '').trim() && String(point.body || '').trim())
+    .map((point, index) => ({
+      id: point.id || point.key || `point-${index + 1}`,
+      key: point.key || point.id || `point-${index + 1}`,
+      title: String(point.title).trim(),
+      body: String(point.body).trim(),
+      x: clampSignsPercent(point.x),
+      y: clampSignsPercent(point.y),
+      detailStoragePath: point.detailStoragePath || null,
+      source: 'artwork',
+    }));
+}
+
+export function isSignsOfTheHandAvailable(artwork) {
+  return publishedHandSignPoints(artwork).length > 0 && Boolean(artworkStorefrontImageUrl(artwork));
+}
+
+export function signsOfTheHandHomepageHref(artwork) {
+  if (!isSignsOfTheHandAvailable(artwork) || !signsArtworkHref(artwork)) {
+    return null;
+  }
+  return `/artwork/${artwork.id}#${SIGNS_OF_THE_HAND_FRAGMENT}`;
+}
+
 export function selectSignsOfTheHandArtwork(artworks) {
   const items = Array.isArray(artworks) ? artworks : [];
-  return items.find((artwork) => signsArtworkHref(artwork) && artworkStorefrontImageUrl(artwork)) || null;
-}
-
-function cataloguedText(artwork) {
-  const categories = Array.isArray(artwork?.categories)
-    ? artwork.categories.map((item) => item?.name).filter(Boolean)
-    : [];
-  return [artwork?.medium, artwork?.material, artwork?.technique, ...categories]
-    .map((value) => String(value || '').trim())
-    .filter(Boolean);
-}
-
-function surfaceSign(artwork) {
-  const fields = cataloguedText(artwork);
-  const haystack = fields.join(' ').toLowerCase();
-  if (/gold|gesso|foil|leaf/.test(haystack)) {
-    return {
-      id: 'catalogued-surface',
-      title: 'Catalogued gold or relief',
-      body: `The listing records ${fields.join('; ')}. Look for uneven shine or built-up paint in the photograph. This overlay does not confirm gold leaf, gesso or foil.`,
-    };
-  }
-  if (fields.length) {
-    return {
-      id: 'catalogued-surface',
-      title: 'Catalogued materials',
-      body: `${fields.join('. ')}. Look for uneven density and hand-laid colour in the photograph. We do not claim laboratory identification of pigments from this overlay.`,
-    };
-  }
-  return {
-    id: 'catalogued-surface',
-    title: 'The painted surface',
-    body: 'The photograph shows the painted surface as catalogued. Medium and material are named only when they are recorded on the listing. This marker does not independently prove authenticity.',
-  };
+  return items.find((artwork) => isSignsOfTheHandAvailable(artwork) && signsArtworkHref(artwork)) || null;
 }
 
 export function signsOfTheHandAnnotations(artwork = null) {
-  const surface = surfaceSign(artwork);
-  const templates = [
-    {
-      id: 'living-line',
-      title: 'A living line',
-      body: 'Look at outlines in this photograph. Hand-painted lines often swell and taper with the brush. A printed line is usually even. This marker does not prove a specific brushstroke.',
-    },
-    {
-      id: 'small-differences',
-      title: 'Small differences',
-      body: 'Scan repeated areas — a border, a petal, a pattern. Handwork varies slightly from mark to mark. This overlay does not identify a particular motif in the photograph.',
-    },
-    {
-      id: 'continuous-pigment',
-      title: 'Continuous pigment',
-      body: 'Look into a colour field under magnification. Paint is usually continuous; a commercial print often shows a regular grid of dots. This is not a laboratory test.',
-    },
-    surface,
-    {
-      id: 'edges-and-paperwork',
-      title: 'Edges and paperwork',
-      body: 'Look toward the edges of the work, and at the reverse when you can. Issued originals can carry a numbered certificate you verify on this site. This point does not claim a signature is visible in this photograph.',
-    },
-  ];
-
-  return templates.map((item, index) => {
-    const position = SIGNS_EDITORIAL_POSITIONS[index] || { x: 50, y: 50 };
-    const x = clampSignsPercent(position.x);
-    const y = clampSignsPercent(position.y);
+  return publishedHandSignPoints(artwork).map((item, index) => {
+    const x = clampSignsPercent(item.x);
+    const y = clampSignsPercent(item.y);
     return {
       ...item,
       index,
       number: index + 1,
       x,
       y,
-      source: 'editorial',
       region: hotspotToSignsRegion(x, y),
     };
   });

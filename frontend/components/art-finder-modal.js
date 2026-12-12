@@ -10,20 +10,23 @@ import { InlineLoader } from '@/components/loading';
 import { ApiClientError } from '@/lib/api-client';
 import {
   ART_FINDER_CONTACT_HREF,
-  ART_FINDER_RANKING_DISCLOSURE,
   applyArtFinderAnswer,
-  artFinderListQuery,
+  artFinderFallbackListQuery,
   artFinderProgressLabel,
   artFinderQuestion,
   artFinderShowsResults,
   buildArtFinderCuratorMessage,
+  clearArtFinderSession,
   createArtFinderSession,
   getArtFinderBudgetOption,
   getArtFinderMoodOption,
   getArtFinderRoomOption,
+  goBackArtFinder,
+  rankArtFinderResults,
+  readArtFinderSession,
   resetArtFinderSession,
   resolveArtFinderCuratorAction,
-  selectArtFinderResults,
+  writeArtFinderSession,
 } from '@/lib/art-finder';
 import { createBrowserArtApi } from '@/lib/browser-api';
 import { pendingButtonProps } from '@/lib/pending-action';
@@ -45,8 +48,11 @@ export function ArtFinderModal({
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState(null);
   const [artworks, setArtworks] = useState([]);
+  const [fallback, setFallback] = useState(false);
+  const [disclosure, setDisclosure] = useState('');
   const [enquiry, setEnquiry] = useState(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const hydratedRef = useRef(false);
 
   const showsResults = artFinderShowsResults(session);
   const question = artFinderQuestion(session);
@@ -102,11 +108,7 @@ export function ArtFinderModal({
       return undefined;
     }
 
-    const query = artFinderListQuery(session.answers.budget);
-    if (!query) {
-      return undefined;
-    }
-
+    const query = artFinderFallbackListQuery();
     const controller = new AbortController();
     let cancelled = false;
 
@@ -124,7 +126,10 @@ export function ArtFinderModal({
         if (cancelled) {
           return;
         }
-        setArtworks(selectArtFinderResults(data?.items));
+        const ranked = rankArtFinderResults(data?.items, session.answers);
+        setArtworks(ranked.artworks);
+        setFallback(ranked.fallback);
+        setDisclosure(ranked.disclosure);
         setEnquiry(nextEnquiry);
         setStatus('ready');
       } catch (caught) {
@@ -145,11 +150,36 @@ export function ArtFinderModal({
   }, [
     open,
     showsResults,
-    session.answers.budget,
+    session.answers,
     reloadToken,
     listArtworks,
     getWhatsappEnquiry,
   ]);
+
+  useEffect(() => {
+    if (!open) {
+      hydratedRef.current = false;
+      return undefined;
+    }
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) {
+        return;
+      }
+      setSession(readArtFinderSession(window.localStorage));
+      hydratedRef.current = true;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !hydratedRef.current) {
+      return;
+    }
+    writeArtFinderSession(window.localStorage, session);
+  }, [open, session]);
 
   useEffect(() => {
     if (!open) {
@@ -171,10 +201,24 @@ export function ArtFinderModal({
   }
 
   function startAgain() {
+    clearArtFinderSession(window.localStorage);
     setSession(resetArtFinderSession());
     setStatus('idle');
     setError(null);
     setArtworks([]);
+    setFallback(false);
+    setDisclosure('');
+  }
+
+  function goBack() {
+    if (loadingResults) {
+      return;
+    }
+    setSession((current) => goBackArtFinder(current));
+    setStatus('idle');
+    setError(null);
+    setArtworks([]);
+    setFallback(false);
   }
 
   function selectOption(optionId) {
@@ -250,9 +294,9 @@ export function ArtFinderModal({
               className="font-display text-3xl leading-tight text-ink"
               tabIndex={-1}
             >
-              Works in your selected budget
+              {fallback ? 'A broader shortlist from the collection' : 'Works matched from the live catalogue'}
             </h2>
-            <p className="mt-3 text-sm text-on-surface-variant">{ART_FINDER_RANKING_DISCLOSURE}</p>
+            <p className="mt-3 text-sm text-on-surface-variant">{disclosure}</p>
             <dl className="art-finder-answers mt-6">
               <div>
                 <dt>Mood preference</dt>
@@ -296,8 +340,8 @@ export function ArtFinderModal({
             {status === 'ready' && artworks.length === 0 ? (
               <div className="mt-8" data-testid="art-finder-empty">
                 <EmptyState
-                  title="No published works match this budget"
-                  description="No catalogue records were invented. A curator can still help from the mood, room and budget you chose."
+                  title="No published works match these answers"
+                  description="No catalogue records were invented, and unpublished or unavailable lots are not recommended. A curator can still help from the mood, room and budget you chose."
                   action={curatorAction(curator, curatorIsExternal)}
                 />
               </div>
@@ -322,6 +366,9 @@ export function ArtFinderModal({
             ) : null}
 
             <div className="art-finder-actions">
+              <Button type="button" variant="secondary" onClick={goBack} {...pendingButtonProps(loadingResults)}>
+                Back
+              </Button>
               <Button type="button" variant="secondary" onClick={startAgain} {...pendingButtonProps(loadingResults)}>
                 Start again
               </Button>
@@ -353,6 +400,13 @@ export function ArtFinderModal({
                 </button>
               ))}
             </div>
+            {session.stepIndex > 0 ? (
+              <div className="art-finder-actions">
+                <Button type="button" variant="secondary" onClick={goBack} data-testid="art-finder-back">
+                  Back
+                </Button>
+              </div>
+            ) : null}
           </div>
         )}
       </div>

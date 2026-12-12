@@ -10,6 +10,7 @@ import {
   removeArtworkImage,
   removeArtworkRakingImage,
   reorderArtworkImages,
+  replaceArtworkHandSigns,
   updateArtwork,
   updateArtworkRakingLightEnabled,
   upsertArtworkRakingImage,
@@ -86,6 +87,11 @@ export async function removeAdminArtworkRakingImage(req, res) {
   return sendSuccess(res, { data });
 }
 
+export async function replaceAdminArtworkHandSigns(req, res) {
+  const data = await replaceArtworkHandSigns(req.params.id, req.body, req.user.id);
+  return sendSuccess(res, { data });
+}
+
 export async function addAdminArtworkMedia(req, res) {
   const data = await addArtworkMedia(req.params.id, req.body, req.user.id);
   return sendSuccess(res, { statusCode: 201, data });
@@ -105,5 +111,6 @@ export default {
   updateAdminArtworkRakingLightEnabled,
   upsertAdminArtworkRakingImage,
   removeAdminArtworkRakingImage,
+  replaceAdminArtworkHandSigns,
   addAdminArtworkMedia,
 };

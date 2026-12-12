@@ -44,4 +44,4 @@ export function verificationStateFromError(error) {
   return 'UNAVAILABLE';
 }
 
-export const VERIFICATION_DISCLAIMER = 'Verification confirms that this number exists in the Art Nzuri authenticity registry and that the details below match the snapshot recorded at issuance. It does not independently prove the physical history of the object.';
+export const VERIFICATION_DISCLAIMER = 'Verification confirms that this number exists in the Art Nzuri authenticity registry and that the details below match the snapshot recorded at issuance. It does not independently prove the physical history of the object, and the house registry does not publish a complete ownership chain.';

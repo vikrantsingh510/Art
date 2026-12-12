@@ -491,7 +491,7 @@ export function GalleryWallPlanner({ artworks = [] }) {
         <SiteBreadcrumbs items={[{ href: '/', label: 'Home' }, { label: 'Gallery wall planner' }]} />
         <h1 className="font-display planner-title">Gallery wall planner</h1>
         <p className="planner-lede">
-          Compose a wall of several works, each drawn at its real size. Choose a layout, set your wall width and colour, and see how the arrangement sits above a 2.2 m sofa.
+          Compose a wall of several works, each drawn at its catalogued size. Choose a layout, set your wall width and colour, and see how the arrangement sits above a 2.2 m sofa. This is a scale-based planning drawing, not a photographically accurate room rendering. Adding works to the bag does not reserve them.
         </p>
       </div>
 

@@ -183,6 +183,20 @@
       "when": 1794740000025,
       "tag": "0025_art_dna_votes",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794750000026,
+      "tag": "0026_artwork_hand_signs",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1794760000027,
+      "tag": "0027_artwork_art_finder",
+      "breakpoints": true
     }
   ]
 }

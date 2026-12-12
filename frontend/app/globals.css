@@ -1915,6 +1915,8 @@ button.home-tool {
   overflow: hidden;
   background: var(--color-stone);
   user-select: none;
+  touch-action: none;
+  cursor: ew-resize;
 }
 
 .handmade-compare-layer {
@@ -2022,6 +2024,17 @@ button.home-tool {
   position: relative;
 }
 
+.raking-light-stage.is-interactive {
+  touch-action: none;
+  cursor: ew-resize;
+  user-select: none;
+}
+
+.raking-light-stage.is-interactive .raking-light-layer,
+.raking-light-stage.is-interactive .raking-light-layer.is-active {
+  pointer-events: none;
+}
+
 .raking-light-layer {
   position: absolute;
   inset: 0;
@@ -2077,6 +2090,47 @@ button.home-tool {
 .raking-light-tick.is-active {
   border-color: var(--color-gold);
   color: var(--color-ink);
+}
+
+.raking-light-tilt-note,
+.ledger-lookup-note,
+.signs-empty-note {
+  color: var(--color-on-surface-variant);
+  font-size: 14px;
+  line-height: 1.55;
+  max-width: 62ch;
+}
+
+.artwork-hand-signs {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.signs-admin-stage {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  background: var(--color-stone);
+  cursor: crosshair;
+}
+
+.signs-admin-list {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.signs-admin-select {
+  font-size: 13px;
+  text-decoration: underline;
+}
+
+.signs-admin-list li.is-active {
+  outline: 1px solid var(--color-fillet);
+  padding: 0.75rem;
 }
 
 .handmade-signs-panel h2 {
@@ -2646,6 +2700,13 @@ button.home-tool {
 .planner-page {
   --planner-side: 340px;
   --planner-gap: 28px;
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planner-frame {
+    box-shadow: none;
+  }
 }
 
 .planner-intro {

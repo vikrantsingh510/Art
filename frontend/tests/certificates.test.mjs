@@ -56,6 +56,7 @@ test('public verification pages cover valid, revoked, not-found and unavailable 
   assert.match(styles, /background: var\(--paper\)/);
   assert.match(styles, /min-height: 3rem/);
   assert.match(VERIFICATION_DISCLAIMER, /does not independently prove/);
+  assert.match(VERIFICATION_DISCLAIMER, /does not publish a complete ownership chain/);
 });
 
 test('certificate numbers are normalised and invalid API errors map to public states', () => {

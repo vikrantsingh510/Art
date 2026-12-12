@@ -12,11 +12,13 @@ import {
   HANDMADE_VIEWING_HREF,
   clampHandmadePercent,
   handmadeDividerStyle,
+  handmadePercentFromClientX,
   handmadePrintClipPath,
   selectHandmadeIllustrationArtwork,
 } from '../lib/handmade.js';
 import {
   BUY_WITH_CONFIDENCE_FEATURES,
+  BUY_WITH_CONFIDENCE_IMAGE_DIR,
   HOMEPAGE_BUY_WITH_CONFIDENCE,
   liveBuyWithConfidenceFeatures,
   selectBuyWithConfidenceIllustration,
@@ -49,6 +51,7 @@ test('handmade route is public and uses the six signs plus honest promises', () 
   assert.equal(HANDMADE_COPY.title, 'How to know a work is truly handmade');
   assert.equal(HANDMADE_COPY.kick, 'Buy with confidence');
   assert.match(HANDMADE_COPY.illustrationNote, /not a scientific or laboratory proof/);
+  assert.match(HANDMADE_COPY.description, /does not by itself guarantee authenticity/);
   assert.deepEqual(
     HANDMADE_SIGNS.map((item) => item.title),
     [
@@ -87,7 +90,13 @@ test('comparison slider clip path follows the range and stays within 0–100', (
   assert.match(slider, /aria-label=\{HANDMADE_COPY\.sliderLabel\}/);
   assert.match(slider, /handmadePrintClipPath/);
   assert.match(slider, /onKeyDown/);
+  assert.match(slider, /onPointerDown/);
+  assert.match(slider, /onPointerMove/);
+  assert.match(slider, /role="slider"/);
   assert.match(slider, /Educational illustration/);
+  assert.equal(handmadePercentFromClientX(50, { left: 0, width: 100 }), 50);
+  assert.equal(handmadePercentFromClientX(-20, { left: 0, width: 100 }), 0);
+  assert.equal(handmadePercentFromClientX(200, { left: 0, width: 100 }), 100);
   assert.doesNotMatch(slider, /svg|art\(P\[/);
 });
 
@@ -165,7 +174,19 @@ test('Buy with Confidence homepage section shows only the live tiles in product 
   assert.doesNotMatch(section, /Signs of the hand|Art DNA|Raking light/);
   assert.match(home, /HomepageBuyWithConfidence/);
   assert.match(home, /HomepageGalleryTechnology/);
-  assert.match(home, /selectBuyWithConfidenceIllustration/);
+  assert.doesNotMatch(home, /selectBuyWithConfidenceIllustration|illustrationArtwork/);
+  const illustrationSrcs = BUY_WITH_CONFIDENCE_FEATURES.map((feature) => feature.imageSrc);
+  assert.equal(new Set(illustrationSrcs).size, BUY_WITH_CONFIDENCE_FEATURES.length);
+  for (const feature of BUY_WITH_CONFIDENCE_FEATURES) {
+    assert.match(feature.imageSrc, new RegExp(`^${BUY_WITH_CONFIDENCE_IMAGE_DIR}/${feature.id}\\.png$`));
+    assert.ok(feature.imageAlt);
+    assert.ok(
+      fs.existsSync(path.join(frontendRoot, 'public', feature.imageSrc.replace(/^\//, ''))),
+      `missing ${feature.imageSrc}`,
+    );
+  }
+  assert.match(section, /feature\.imageSrc/);
+  assert.doesNotMatch(section, /illustrationArtwork|artworkStorefrontImageUrl/);
   const buyIndex = home.indexOf('<HomepageBuyWithConfidence');
   const toolsIndex = home.indexOf('<HomepageGalleryTechnology');
   const houseIndex = home.indexOf('The house');

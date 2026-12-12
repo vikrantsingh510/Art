@@ -43,6 +43,8 @@ const PUBLIC_LIST_FIELDS = [
   'status',
   'isFeatured',
   'guidedLook',
+  'moodTags',
+  'suitableRooms',
   'createdAt',
   'updatedAt',
   'reservedQuantity',
@@ -51,6 +53,7 @@ const PUBLIC_LIST_FIELDS = [
   'artist',
   'images',
   'rakingLight',
+  'handSigns',
   'media',
   'categoryIds',
   'collectionIds',
@@ -94,6 +97,8 @@ function assertListContract(item) {
   assert.equal(Array.isArray(item.artformIds), true);
   assert.equal(Array.isArray(item.artforms), true);
   assert.equal(Array.isArray(item.colourTags), true);
+  assert.equal(Array.isArray(item.moodTags), true);
+  assert.equal(Array.isArray(item.suitableRooms), true);
   assert.equal(typeof item.reservedQuantity, 'number');
   assert.equal(typeof item.availableQuantity, 'number');
   assert.equal(typeof item.isPurchasable, 'boolean');

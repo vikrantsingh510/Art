@@ -29,7 +29,6 @@ import {
   viewingArtworkContext,
   viewingAvailabilityIndicatesOffered,
 } from '../lib/live-studio-viewing.js';
-import { SIGNS_OF_THE_HAND_ROUTE } from '../lib/signs-of-the-hand.js';
 import { WHATSAPP_ME_HOST } from '../lib/whatsapp-enquiry.js';
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,13 +38,13 @@ function read(relativePath) {
 }
 
 const publishedWithoutViewing = [
-  ['signs-of-the-hand', SIGNS_OF_THE_HAND_ROUTE, 'See the signs'],
+  ['signs-of-the-hand', '/signs-of-the-hand', 'See the signs'],
   ['authenticity-ledger', AUTHENTICITY_LEDGER_ROUTE, 'Inspect a ledger'],
   ['original-or-print', HANDMADE_ROUTE, 'Learn the signs'],
 ];
 
 const publishedWithViewing = [
-  ['signs-of-the-hand', SIGNS_OF_THE_HAND_ROUTE, 'See the signs'],
+  ['signs-of-the-hand', '/signs-of-the-hand', 'See the signs'],
   ['authenticity-ledger', AUTHENTICITY_LEDGER_ROUTE, 'Inspect a ledger'],
   ['live-studio-viewing', LIVE_STUDIO_VIEWING_ROUTE, 'Book a viewing'],
   ['original-or-print', HANDMADE_ROUTE, 'Learn the signs'],

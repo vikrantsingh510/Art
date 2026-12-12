@@ -17,6 +17,12 @@ export const metadata = {
 
 async function loadSignsArtwork() {
   try {
+    const recorded = await api.listArtworks({ handSigns: 'available', limit: 8 }).catch(() => ({ items: [] }));
+    const recordedItems = Array.isArray(recorded?.items) ? recorded.items : [];
+    const selected = selectSignsOfTheHandArtwork(recordedItems);
+    if (selected) {
+      return { artwork: selected, error: null };
+    }
     const [featured, latest] = await Promise.all([
       api.listArtworks({ featured: 'true', limit: 8 }),
       api.listArtworks({ limit: 8 }),

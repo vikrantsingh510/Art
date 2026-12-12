@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { GuidedLookModal } from '@/components/guided-look-modal';
 import { createBrowserArtApi } from '@/lib/browser-api';
+import { isGuidedLookAvailable } from '@/lib/guided-look';
 
 export function GuidedLookLauncher({
   artwork = null,
@@ -20,8 +21,10 @@ export function GuidedLookLauncher({
     setLoadingCatalogue(true);
     try {
       const client = await createBrowserArtApi();
-      const data = await client.listArtworks({ limit: 100 });
-      const items = Array.isArray(data?.items) ? data.items.filter((item) => item.status === 'published') : [];
+      const data = await client.listArtworks({ guidedLook: 'available', limit: 100 });
+      const items = Array.isArray(data?.items)
+        ? data.items.filter((item) => item.status === 'published' && isGuidedLookAvailable(item))
+        : [];
       setCatalogue(items);
       setSelected((current) => {
         if (current && items.some((item) => item.id === current.id)) {

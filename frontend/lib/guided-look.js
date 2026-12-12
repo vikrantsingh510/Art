@@ -1,13 +1,13 @@
-import { formatDimensions } from './format.js';
-
 export const GUIDED_LOOK_STEP_IDS = ['overview', 'border', 'heart', 'surface', 'step-back'];
-export const GUIDED_LOOK_STEP_COUNT = GUIDED_LOOK_STEP_IDS.length;
+export const GUIDED_LOOK_MAX_STEPS = 12;
 export const GUIDED_LOOK_DURATION_MS = 1400;
 export const GUIDED_LOOK_AUTO_ADVANCE_MS = 6500;
 export const GUIDED_LOOK_NARRATE_GAP_MS = 900;
 export const GUIDED_LOOK_FULL_REGION = { x: 0, y: 0, width: 1, height: 1 };
+export const GUIDED_LOOK_STEP_KEY_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** Prototype viewBox crops on a 600×750 artboard, as unit fractions of the image. */
+/** Prototype viewBox crops on a 600×750 artboard, as unit fractions of the image.
+ *  Documented only. Production tours never use these as verified observations. */
 export const GUIDED_LOOK_DEFAULT_REGIONS = {
   overview: { ...GUIDED_LOOK_FULL_REGION },
   border: { x: 0, y: 0, width: 232 / 600, height: 290 / 750 },
@@ -44,6 +44,19 @@ export function clampGuidedLookRegion(region) {
     return { ...GUIDED_LOOK_FULL_REGION };
   }
   return { x, y, width, height };
+}
+
+export function normalizeGuidedLookStepId(value, fallback) {
+  const raw = String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  if (GUIDED_LOOK_STEP_KEY_PATTERN.test(raw)) {
+    return raw;
+  }
+  return fallback;
 }
 
 export function guidedLookEase(t) {
@@ -85,139 +98,118 @@ export function guidedLookDurationMs(reducedMotion) {
   return reducedMotion ? 1 : GUIDED_LOOK_DURATION_MS;
 }
 
-function firstSentence(text, fallback) {
-  const trimmed = String(text || '').replace(/\s+/g, ' ').trim();
-  if (!trimmed) {
-    return fallback;
+function mapStep(step, index) {
+  const title = String(step?.title || '').trim();
+  const description = String(step?.description || '').trim();
+  if (!title || !description) {
+    return null;
   }
-  const match = trimmed.match(/^[^.!?]+[.!?]?/);
-  const sentence = (match ? match[0] : trimmed).trim();
-  return sentence.length > 280 ? `${sentence.slice(0, 277).trim()}…` : sentence;
-}
-
-function traditionLabel(artwork) {
-  const categories = Array.isArray(artwork?.categories)
-    ? artwork.categories.map((item) => item?.name).filter(Boolean)
-    : [];
-  if (categories.length) {
-    return categories[0];
-  }
-  return artwork?.medium || artwork?.technique || null;
-}
-
-export function fallbackGuidedLookCopy(artwork = {}) {
-  const title = artwork.title || 'This work';
-  const artist = artwork.artistName || artwork.artist?.name || null;
-  const tradition = traditionLabel(artwork);
-  const dimensions = formatDimensions(artwork);
-  const year = artwork.yearCreated ? String(artwork.yearCreated) : null;
-  const medium = artwork.medium || null;
-  const material = artwork.material || null;
-  const technique = artwork.technique || null;
-  const overviewBody = firstSentence(
-    artwork.description || artwork.story,
-    tradition
-      ? `${tradition} from the Art Nzuri collection.`
-      : 'A closer look at this original work from the Art Nzuri collection.',
-  );
-  const surfaceBits = [
-    medium ? `${medium.replace(/[.!?]$/, '')}.` : null,
-    material ? `The surface is ${material.replace(/[.!?]$/, '')}.` : null,
-    technique ? `It is made ${technique.replace(/[.!?]$/, '')}.` : null,
-  ].filter(Boolean);
-  const surface = surfaceBits.length
-    ? `${surfaceBits.join(' ')} The photograph shows the painted surface as catalogued — no material is claimed beyond these fields.`
-    : 'The photograph shows the painted surface. Medium and material are shown only when they are catalogued.';
-  let stepBack = `${title}${artist ? ` by ${artist}` : ''}`;
-  if (dimensions) {
-    stepBack += ` measures ${dimensions}`;
-  }
-  if (year) {
-    stepBack += dimensions ? `, dated ${year}` : `, dated ${year}`;
-  }
-  stepBack += '. Seen whole, the composition reads as a single work.';
+  const narration = String(step?.narration || '').trim();
+  const published = step?.published === true || (step?.published == null);
   return {
-    overview: {
-      title: tradition || title,
-      description: overviewBody,
-    },
-    border: {
-      title: 'The border',
-      description: 'The outer edge of the painting. This zoom stays on the frame of the image; it does not name a motif that cannot be read from the catalogue.',
-    },
-    heart: {
-      title: 'The heart of the work',
-      description: 'The central area of the composition, where the eye is meant to rest.',
-    },
-    surface: {
-      title: 'Surface and material',
-      description: surface,
-    },
-    'step-back': {
-      title: 'Step back',
-      description: stepBack,
-    },
+    id: normalizeGuidedLookStepId(step?.id, `stop-${index + 1}`),
+    index,
+    sortOrder: Number.isInteger(step?.sortOrder) ? step.sortOrder : index,
+    title,
+    description,
+    narration: narration || null,
+    region: clampGuidedLookRegion(step?.region),
+    zoom: step?.zoom == null ? null : clampGuidedLookNumber(step.zoom, 1, 8, null),
+    published,
   };
 }
 
 export function parseGuidedLookConfig(raw) {
   if (!raw || typeof raw !== 'object') {
-    return { enabled: true, steps: [] };
+    return { available: false, steps: [] };
   }
-  const enabled = raw.enabled !== false;
   const list = Array.isArray(raw.steps) ? raw.steps : [];
-  const steps = list.map((step, index) => {
-    const id = GUIDED_LOOK_STEP_IDS[index] || step?.id || `step-${index + 1}`;
-    const title = String(step?.title || '').trim();
-    const description = String(step?.description || '').trim();
-    if (!title || !description) {
-      return null;
+  const seen = new Set();
+  const steps = [];
+  list.forEach((step, index) => {
+    const mapped = mapStep(step, index);
+    if (!mapped) {
+      return;
     }
-    return {
-      id,
-      title,
-      description,
-      region: clampGuidedLookRegion(step.region || GUIDED_LOOK_DEFAULT_REGIONS[id] || GUIDED_LOOK_FULL_REGION),
-      zoom: step.zoom == null ? null : clampGuidedLookNumber(step.zoom, 1, 8, null),
-    };
-  }).filter(Boolean);
-  return { enabled, steps };
-}
-
-export function buildGuidedLookSteps(artwork) {
-  const config = parseGuidedLookConfig(artwork?.guidedLook);
-  const copy = fallbackGuidedLookCopy(artwork);
-  return GUIDED_LOOK_STEP_IDS.map((id, index) => {
-    const editorial = config.enabled ? config.steps[index] : null;
-    const fallbackRegion = GUIDED_LOOK_DEFAULT_REGIONS[id];
-    const title = editorial?.title || copy[id].title;
-    const description = editorial?.description || copy[id].description;
-    const region = clampGuidedLookRegion(editorial?.region || fallbackRegion);
-    return {
-      id,
-      index,
-      title,
-      description,
-      region,
-      zoom: editorial?.zoom ?? null,
-      source: editorial ? 'editorial' : 'fallback',
-    };
+    let id = mapped.id;
+    let suffix = 2;
+    while (seen.has(id)) {
+      id = normalizeGuidedLookStepId(`${mapped.id}-${suffix}`, `stop-${index + 1}-${suffix}`);
+      suffix += 1;
+    }
+    seen.add(id);
+    steps.push({ ...mapped, id });
   });
+  steps.sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
+  const limited = steps.slice(0, GUIDED_LOOK_MAX_STEPS).map((step, index) => ({
+    ...step,
+    index,
+    sortOrder: index,
+  }));
+  return {
+    available: limited.some((step) => step.published),
+    steps: limited,
+  };
 }
 
-export function wrapGuidedLookIndex(index, length = GUIDED_LOOK_STEP_COUNT) {
-  if (!(length > 0)) {
+export function serializeGuidedLookConfig(config) {
+  const parsed = parseGuidedLookConfig(config);
+  if (!parsed.steps.length) {
+    return null;
+  }
+  return {
+    steps: parsed.steps.map((step, index) => ({
+      id: step.id,
+      sortOrder: index,
+      title: step.title,
+      description: step.description,
+      narration: step.narration,
+      region: step.region,
+      published: step.published === true,
+      ...(step.zoom ? { zoom: step.zoom } : {}),
+    })),
+  };
+}
+
+export function buildGuidedLookSteps(artwork, { includeDrafts = false } = {}) {
+  const parsed = parseGuidedLookConfig(artwork?.guidedLook);
+  const steps = includeDrafts
+    ? parsed.steps
+    : parsed.steps.filter((step) => step.published === true);
+  return steps.map((step, index) => ({ ...step, index }));
+}
+
+export function isGuidedLookAvailable(artwork) {
+  return buildGuidedLookSteps(artwork).length > 0;
+}
+
+export function guidedLookNarrationText(step) {
+  if (!step) {
+    return '';
+  }
+  const spoken = String(step.narration || step.description || '').trim();
+  const title = String(step.title || '').trim();
+  if (title && spoken) {
+    return `${title}. ${spoken}`;
+  }
+  return title || spoken;
+}
+
+export function wrapGuidedLookIndex(index, length) {
+  const total = Number(length) || 0;
+  if (!(total > 0)) {
     return 0;
   }
   const next = Number(index);
   if (!Number.isFinite(next)) {
     return 0;
   }
-  return ((Math.trunc(next) % length) + length) % length;
+  return ((Math.trunc(next) % total) + total) % total;
 }
 
-export function resolveGuidedLookIndex(index, length = GUIDED_LOOK_STEP_COUNT) {
-  if (!(length > 0)) {
+export function resolveGuidedLookIndex(index, length) {
+  const total = Number(length) || 0;
+  if (!(total > 0)) {
     return 0;
   }
   const next = Number(index);
@@ -228,15 +220,19 @@ export function resolveGuidedLookIndex(index, length = GUIDED_LOOK_STEP_COUNT) {
   if (truncated < 0) {
     return 0;
   }
-  if (truncated >= length) {
-    return 0;
+  if (truncated >= total) {
+    return total - 1;
   }
   return truncated;
 }
 
 export function searchGuidedLookArtworks(artworks, query) {
   const list = Array.isArray(artworks) ? artworks : [];
-  const published = list.filter((item) => item?.id && item.status === 'published');
+  const published = list.filter((item) => (
+    item?.id
+    && item.status === 'published'
+    && isGuidedLookAvailable(item)
+  ));
   const needle = String(query || '').trim().toLowerCase();
   if (!needle) {
     return published;
@@ -252,19 +248,14 @@ export function searchGuidedLookArtworks(artworks, query) {
   });
 }
 
-export function serializeGuidedLookConfig(config) {
-  const parsed = parseGuidedLookConfig(config);
-  if (!parsed.enabled && !parsed.steps.length) {
-    return null;
-  }
+export function emptyGuidedLookStep(index = 0) {
   return {
-    enabled: parsed.enabled,
-    steps: parsed.steps.map((step) => ({
-      id: step.id,
-      title: step.title,
-      description: step.description,
-      region: step.region,
-      ...(step.zoom ? { zoom: step.zoom } : {}),
-    })),
+    id: `stop-${index + 1}`,
+    sortOrder: index,
+    title: '',
+    description: '',
+    narration: '',
+    region: { ...GUIDED_LOOK_FULL_REGION },
+    published: false,
   };
 }

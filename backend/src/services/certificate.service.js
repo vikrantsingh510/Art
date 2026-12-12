@@ -438,14 +438,22 @@ export async function verifyCertificateByNumber(publicNumber, { verifiedAt = new
   if (!certificate) {
     throw new ApiError(404, 'Certificate not found.');
   }
-  const images = await dependencies.db
-    .select()
-    .from(artworkImages)
-    .where(eq(artworkImages.artworkId, certificate.artworkId));
+  const [artworkRow] = await dependencies.db
+    .select({ id: artworks.id, status: artworks.status })
+    .from(artworks)
+    .where(eq(artworks.id, certificate.artworkId))
+    .limit(1);
+  const listingIsPublic = artworkRow?.status === 'published';
+  const images = listingIsPublic
+    ? await dependencies.db
+      .select()
+      .from(artworkImages)
+      .where(eq(artworkImages.artworkId, certificate.artworkId))
+    : [];
   const artwork = { id: certificate.artworkId, images };
   const primary = selectPrimaryOriginalImage(artwork);
   return mapPublicCertificate(certificate, {
-    thumbnailStoragePath: primary?.storagePath || null,
+    thumbnailStoragePath: listingIsPublic ? (primary?.storagePath || null) : null,
     verifiedAt,
   });
 }

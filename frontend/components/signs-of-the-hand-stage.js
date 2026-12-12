@@ -109,6 +109,16 @@ export function SignsOfTheHandStage({ artwork = null }) {
     return null;
   }
 
+  if (!annotations.length) {
+    return (
+      <div className="signs-experience" data-testid="signs-of-the-hand-stage">
+        <p className="signs-empty-note" data-testid="signs-of-the-hand-empty">
+          {SIGNS_OF_THE_HAND_COPY.missingArtworkDescription}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="signs-experience" data-testid="signs-of-the-hand-stage">
       <div

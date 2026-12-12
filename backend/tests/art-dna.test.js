@@ -111,7 +111,7 @@ test('art dna migration is forward-only and grants maison_app only', () => {
   assert.doesNotMatch(sql, /GRANT .* TO authenticated/);
   assert.doesNotMatch(sql, /INSERT INTO "art_dna_votes"/);
   assert.doesNotMatch(sql, /UPDATE "artworks"/);
-  assert.equal(journal.entries.at(-1).tag, '0025_art_dna_votes');
+  assert.equal(journal.entries.at(-1).tag, '0027_artwork_art_finder');
 });
 
 test('deck selection uses unique published image works and round-robins traditions', () => {

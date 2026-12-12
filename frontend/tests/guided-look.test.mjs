@@ -7,18 +7,19 @@ import {
   GUIDED_LOOK_DEFAULT_REGIONS,
   GUIDED_LOOK_DURATION_MS,
   GUIDED_LOOK_FULL_REGION,
-  GUIDED_LOOK_STEP_COUNT,
   GUIDED_LOOK_STEP_IDS,
   buildGuidedLookSteps,
   clampGuidedLookRegion,
-  fallbackGuidedLookCopy,
   guidedLookDurationMs,
   guidedLookEase,
+  guidedLookNarrationText,
   guidedLookRegionToTransform,
+  isGuidedLookAvailable,
   lerpGuidedLookRegion,
   parseGuidedLookConfig,
   resolveGuidedLookIndex,
   searchGuidedLookArtworks,
+  serializeGuidedLookConfig,
 } from '../lib/guided-look.js';
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -45,6 +46,18 @@ function artwork(extras = {}) {
   };
 }
 
+function publishedStop(extras = {}) {
+  return {
+    id: extras.id || 'overview',
+    title: extras.title || 'The whole work',
+    description: extras.description || 'A recorded overview of this original.',
+    narration: extras.narration || null,
+    published: extras.published !== false,
+    region: extras.region || GUIDED_LOOK_FULL_REGION,
+    sortOrder: extras.sortOrder ?? 0,
+  };
+}
+
 test('homepage Guided Look opens a shared modal without a prototype href', () => {
   const home = read('components/homepage-gallery-technology.js');
   const pdp = read('app/(gallery)/artwork/[id]/page.js');
@@ -54,28 +67,53 @@ test('homepage Guided Look opens a shared modal without a prototype href', () =>
   assert.match(home, /variant="tool"/);
   assert.doesNotMatch(home, /pichwai-2|tanjore-1|#guide/);
   assert.match(pdp, /<GuidedLookLauncher artwork=\{artwork\}/);
-  assert.match(launcher, /listArtworks\(\{ limit: 100 \}\)/);
+  assert.match(launcher, /guidedLook: 'available'/);
   assert.match(launcher, /status === 'published'/);
   assert.match(launcher, /triggerRef\.current\?\.focus/);
   assert.match(modal, /role="dialog"/);
   assert.match(modal, /aria-modal="true"/);
   assert.match(modal, /Escape/);
+  assert.match(modal, /Restart/);
+  assert.match(modal, /guided-look-empty/);
 });
 
-test('selecting another artwork resets to step 1 and uses that work\'s steps', () => {
-  const lotus = artwork();
+test('unpublished and missing tours stay empty and never invent prototype stops', () => {
+  assert.deepEqual(buildGuidedLookSteps(artwork()), []);
+  assert.equal(isGuidedLookAvailable(artwork()), false);
+  assert.deepEqual(buildGuidedLookSteps(artwork({
+    guidedLook: {
+      steps: [publishedStop({ published: false, title: 'Draft border' })],
+    },
+  })), []);
+  const published = buildGuidedLookSteps(artwork({
+    guidedLook: {
+      available: true,
+      steps: [
+        publishedStop({ id: 'heart', sortOrder: 1, title: 'Lotus heart', description: 'The recorded centre of this work.' }),
+        publishedStop({ id: 'edge', sortOrder: 0, title: 'Painted edge', description: 'A recorded outer edge.' }),
+      ],
+    },
+  }));
+  assert.deepEqual(published.map((step) => step.id), ['edge', 'heart']);
+  assert.equal(published[0].title, 'Painted edge');
+  assert.doesNotMatch(published.map((step) => step.title).join(' '), /The border|The heart of the work/);
+  assert.deepEqual(GUIDED_LOOK_STEP_IDS, ['overview', 'border', 'heart', 'surface', 'step-back']);
+});
+
+test('selecting another artwork uses only that work\'s published stops', () => {
+  const lotus = artwork({
+    guidedLook: { steps: [publishedStop({ title: 'Moon lotus', description: 'A recorded lotus stop.' })] },
+  });
   const dusk = artwork({
     id: '22222222-2222-4222-8222-222222222222',
     title: 'Riverside at Dusk',
-    medium: 'Acrylic',
-    description: 'A river at sundown.',
+    guidedLook: { steps: [publishedStop({ id: 'river', title: 'River light', description: 'A recorded dusk stop.' })] },
   });
   const first = buildGuidedLookSteps(lotus);
   const second = buildGuidedLookSteps(dusk);
   assert.equal(first[0].index, 0);
-  assert.equal(first[0].id, 'overview');
   assert.notEqual(first[0].description, second[0].description);
-  assert.match(second[4].description, /Riverside at Dusk/);
+  assert.equal(second[0].title, 'River light');
   const launcher = read('components/guided-look-launcher.js');
   const modal = read('components/guided-look-modal.js');
   assert.match(launcher, /onSelectArtwork=\{setSelected\}/);
@@ -83,10 +121,13 @@ test('selecting another artwork resets to step 1 and uses that work\'s steps', (
   assert.match(modal, /goToRef\.current\(0\)/);
 });
 
-test('search only returns published catalogue records', () => {
+test('search only returns published works that have a guided look', () => {
   const pool = [
-    artwork({ title: 'Lotus in Moonlight' }),
-    artwork({ id: 'draft', title: 'Hidden draft', status: 'draft' }),
+    artwork({
+      title: 'Lotus in Moonlight',
+      guidedLook: { steps: [publishedStop()] },
+    }),
+    artwork({ id: 'draft', title: 'Hidden draft', status: 'draft', guidedLook: { steps: [publishedStop()] } }),
     artwork({
       id: '33333333-3333-4333-8333-333333333333',
       title: 'A Moment of Innocence',
@@ -97,42 +138,32 @@ test('search only returns published catalogue records', () => {
   assert.equal(lotus.length, 1);
   assert.equal(lotus[0].title, 'Lotus in Moonlight');
   assert.equal(searchGuidedLookArtworks(pool, 'hidden').length, 0);
-  assert.equal(searchGuidedLookArtworks(pool, 'vishal').length, 1);
+  assert.equal(searchGuidedLookArtworks(pool, 'vishal').length, 0);
   assert.equal(searchGuidedLookArtworks(pool, '').every((item) => item.status === 'published'), true);
 });
 
-test('five steps use artwork data and default prototype crop fractions', () => {
-  const steps = buildGuidedLookSteps(artwork());
-  assert.equal(steps.length, GUIDED_LOOK_STEP_COUNT);
-  assert.deepEqual(steps.map((item) => item.id), GUIDED_LOOK_STEP_IDS);
-  assert.deepEqual(steps[0].region, GUIDED_LOOK_FULL_REGION);
-  assert.deepEqual(steps[1].region, clampGuidedLookRegion(GUIDED_LOOK_DEFAULT_REGIONS.border));
-  assert.deepEqual(steps[2].region, clampGuidedLookRegion(GUIDED_LOOK_DEFAULT_REGIONS.heart));
-  assert.deepEqual(steps[3].region, clampGuidedLookRegion(GUIDED_LOOK_DEFAULT_REGIONS.surface));
-  assert.deepEqual(steps[4].region, GUIDED_LOOK_FULL_REGION);
-  assert.match(steps[0].description, /lotus/i);
-  assert.equal(steps[1].title, 'The border');
-  assert.equal(steps[2].title, 'The heart of the work');
-  assert.match(steps[3].description, /Oil on canvas/);
-  assert.match(steps[4].description, /Lotus in Moonlight/);
-  assert.match(steps[4].description, /90 × 120 cm/);
-  assert.match(steps[4].description, /2024/);
-});
-
-test('editorial crop coordinates override fallbacks and invalid crops clamp to the image', () => {
+test('editorial crop coordinates stay inside the image and drafts are omitted from the public tour', () => {
   const steps = buildGuidedLookSteps(artwork({
     guidedLook: {
-      enabled: true,
-      steps: [{
-        title: 'Custom overview',
-        description: 'Editorial overview.',
-        region: { x: 0.1, y: 0.2, width: 0.4, height: 0.3 },
-      }],
+      steps: [
+        {
+          title: 'Custom overview',
+          description: 'Editorial overview.',
+          published: true,
+          region: { x: 0.1, y: 0.2, width: 0.4, height: 0.3 },
+        },
+        {
+          title: 'Draft only',
+          description: 'Should not appear publicly.',
+          published: false,
+          region: GUIDED_LOOK_FULL_REGION,
+        },
+      ],
     },
   }));
+  assert.equal(steps.length, 1);
   assert.equal(steps[0].title, 'Custom overview');
-  assert.equal(steps[0].source, 'editorial');
-  assert.equal(steps[1].source, 'fallback');
+  assert.equal(steps[0].published, true);
   assert.deepEqual(clampGuidedLookRegion({ x: -2, y: 0.9, width: 3, height: 0.5 }), {
     x: 0,
     y: 0.5,
@@ -141,9 +172,14 @@ test('editorial crop coordinates override fallbacks and invalid crops clamp to t
   });
   assert.deepEqual(clampGuidedLookRegion(null), GUIDED_LOOK_FULL_REGION);
   const parsed = parseGuidedLookConfig({
-    steps: [{ title: '', description: 'missing title', region: GUIDED_LOOK_FULL_REGION }],
+    steps: [{ title: '', description: 'missing title', region: GUIDED_LOOK_FULL_REGION, published: true }],
   });
   assert.equal(parsed.steps.length, 0);
+  const serialized = serializeGuidedLookConfig({
+    steps: [publishedStop({ narration: 'Spoken line.' })],
+  });
+  assert.equal(serialized.steps[0].narration, 'Spoken line.');
+  assert.equal(guidedLookNarrationText(serialized.steps[0]), 'The whole work. Spoken line.');
 });
 
 test('zoom transforms preserve aspect and reduced motion skips the 1400ms ease', () => {
@@ -163,17 +199,17 @@ test('zoom transforms preserve aspect and reduced motion skips the 1400ms ease',
   assert.match(modal, /lerpGuidedLookRegion/);
 });
 
-test('previous stays on step 1, next wraps, and copy never invents unpublished works', () => {
-  assert.equal(resolveGuidedLookIndex(-1), 0);
-  assert.equal(resolveGuidedLookIndex(0), 0);
-  assert.equal(resolveGuidedLookIndex(4), 4);
-  assert.equal(resolveGuidedLookIndex(5), 0);
-  const copy = fallbackGuidedLookCopy(artwork({ medium: null, material: null, technique: null, description: '' }));
-  assert.equal(copy.border.description.includes('Pichwai'), false);
-  assert.equal(copy.surface.description.includes('gold leaf'), false);
+test('previous stays on step 1, next does not wrap, and narration can fall back to manual controls', () => {
+  assert.equal(resolveGuidedLookIndex(-1, 5), 0);
+  assert.equal(resolveGuidedLookIndex(0, 5), 0);
+  assert.equal(resolveGuidedLookIndex(4, 5), 4);
+  assert.equal(resolveGuidedLookIndex(5, 5), 4);
   const modal = read('components/guided-look-modal.js');
   assert.match(modal, /stepIndex === 0/);
+  assert.match(modal, /Restart/);
   assert.match(modal, /speakGuidedLookLine/);
+  assert.match(modal, /canSpeakGuidedLook/);
+  assert.match(modal, /Spoken narration is not available/);
   assert.match(modal, /startTanpura/);
   assert.match(modal, /stopGuidedLookSpeech/);
   const speech = read('lib/guided-look-speech.js');
@@ -185,15 +221,21 @@ test('previous stays on step 1, next wraps, and copy never invents unpublished w
   assert.doesNotMatch(tanpura, /new Audio\(/);
 });
 
-test('admin editor and API mapping keep Guided Look optional', () => {
+test('admin editor can add reorder publish and unpublish stops without seeding prototype copy', () => {
   const editor = read('components/guided-look-editor.js');
   const form = read('components/artwork-form.js');
   const schema = fs.readFileSync(path.join(frontendRoot, '../backend/src/db/schema/artworks.schema.js'), 'utf8');
   const service = fs.readFileSync(path.join(frontendRoot, '../backend/src/services/artwork.service.js'), 'utf8');
   assert.match(editor, /Guided look/);
+  assert.match(editor, /Add a stop/);
+  assert.match(editor, /Move up/);
+  assert.match(editor, /Published/);
+  assert.match(editor, /Narration \(optional\)/);
+  assert.doesNotMatch(editor, /Leave off to use fallback copy/);
   assert.match(form, /GuidedLookEditor/);
   assert.match(form, /guidedLook/);
   assert.match(schema, /guidedLook: jsonb\('guided_look'\)/);
-  assert.match(service, /guidedLook: row\.guidedLook \?\? null/);
-  assert.match(service, /guidedLook: payload\.guidedLook \?\? null/);
+  assert.match(service, /publicGuidedLook/);
+  assert.match(service, /adminGuidedLook/);
+  assert.match(service, /serializeGuidedLookConfig/);
 });

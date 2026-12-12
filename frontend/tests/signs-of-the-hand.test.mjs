@@ -5,6 +5,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   BUY_WITH_CONFIDENCE_FEATURES,
+  handSignsHomepageHref,
   liveBuyWithConfidenceFeatures,
 } from '../lib/homepage-buy-with-confidence.js';
 import { HANDMADE_ROUTE } from '../lib/handmade.js';
@@ -40,6 +41,17 @@ const publishedArtwork = {
   title: 'Lotus Grove',
   medium: 'Oil on canvas',
   images: [{ storagePath: '506b0baa-f6e2-4d19-9922-7979b314fa69/1-moment.jpg', isPrimary: true }],
+  handSigns: {
+    available: true,
+    points: [{
+      id: 'point-1',
+      key: 'living-line',
+      x: 30,
+      y: 52,
+      title: 'A living line',
+      body: 'Outlines swell with the brush on this original. This marker does not prove a specific brushstroke.',
+    }],
+  },
 };
 
 test('signs of the hand route is public and educational', () => {
@@ -58,7 +70,7 @@ test('signs of the hand route is public and educational', () => {
   assert.doesNotMatch(page, /refund it in full|blockchain|laboratory authentication/);
   assert.doesNotMatch(page, /#product-tanjore|#handmade|pichwai-0|art\(P\[/);
   assert.match(SIGNS_OF_THE_HAND_COPY.description, /not automated scientific authentication/);
-  assert.match(SIGNS_OF_THE_HAND_COPY.illustrationNote, /editorially/);
+  assert.match(SIGNS_OF_THE_HAND_COPY.illustrationNote, /artwork-specific/);
 });
 
 test('editorial hotspot coordinates stay documented percentages within 0–100', () => {
@@ -82,29 +94,31 @@ test('editorial hotspot coordinates stay documented percentages within 0–100',
   assert.equal(signsLightboxFocus(null), null);
 });
 
-test('annotations use catalogue photography and do not invent gold leaf or signatures', () => {
+test('annotations use published artwork-specific points and stay empty without them', () => {
   assert.equal(selectSignsOfTheHandArtwork([publishedArtwork])?.id, publishedArtwork.id);
   assert.equal(selectSignsOfTheHandArtwork([{ id: 'tanjore-1', title: 'SVG stand-in' }]), null);
+  assert.equal(selectSignsOfTheHandArtwork([{ ...publishedArtwork, handSigns: null }]), null);
   assert.equal(signsArtworkHref(publishedArtwork), `/artwork/${publishedArtwork.id}`);
   assert.equal(signsArtworkHref({ id: 'tanjore-1' }), null);
+  assert.equal(handSignsHomepageHref(publishedArtwork), `/artwork/${publishedArtwork.id}#signs-of-the-hand`);
+  assert.equal(handSignsHomepageHref({ ...publishedArtwork, handSigns: null }), null);
 
   const generic = signsOfTheHandAnnotations({ title: 'Untitled' });
-  assert.deepEqual(
-    generic.map((item) => item.title),
-    ['A living line', 'Small differences', 'Continuous pigment', 'The painted surface', 'Edges and paperwork'],
-  );
-  assert.equal(generic.every((item) => item.source === 'editorial'), true);
+  assert.deepEqual(generic, []);
   assert.doesNotMatch(JSON.stringify(generic), /gold leaf|gesso|signature matches/i);
-  assert.match(generic[4].body, /does not claim a signature is visible/);
 
   const oil = signsOfTheHandAnnotations(publishedArtwork);
-  assert.equal(oil[3].title, 'Catalogued materials');
-  assert.match(oil[3].body, /Oil on canvas/);
-  assert.match(oil[3].body, /do not claim laboratory identification/);
+  assert.equal(oil.length, 1);
+  assert.equal(oil[0].title, 'A living line');
+  assert.equal(oil[0].source, 'artwork');
+  assert.equal(oil[0].x, 30);
+  assert.match(oil[0].body, /does not prove a specific brushstroke/);
 
-  const gilt = signsOfTheHandAnnotations({ medium: 'Gold leaf on gesso' });
-  assert.equal(gilt[3].title, 'Catalogued gold or relief');
-  assert.match(gilt[3].body, /does not confirm gold leaf/);
+  const draftOnly = signsOfTheHandAnnotations({
+    ...publishedArtwork,
+    handSigns: { available: false, points: [{ title: 'Draft', body: 'Hidden', x: 10, y: 10 }] },
+  });
+  assert.deepEqual(draftOnly, []);
 });
 
 test('stage opens a zoom lightbox on click and has no hover magnifier', () => {
@@ -133,12 +147,24 @@ test('stage opens a zoom lightbox on click and has no hover magnifier', () => {
 
 test('homepage publishes Signs of the Hand with the other live Buy with Confidence tiles', () => {
   assert.deepEqual(
-    liveBuyWithConfidenceFeatures().map((item) => item.id),
-    ['signs-of-the-hand', 'authenticity-ledger', 'original-or-print'],
+    liveBuyWithConfidenceFeatures().map((item) => [item.id, item.href]),
+    [
+      ['signs-of-the-hand', SIGNS_OF_THE_HAND_ROUTE],
+      ['authenticity-ledger', '/authenticity-ledger'],
+      ['original-or-print', HANDMADE_ROUTE],
+    ],
   );
   assert.deepEqual(
-    liveBuyWithConfidenceFeatures({ viewingRequestAvailable: true }).map((item) => item.id),
-    ['signs-of-the-hand', 'authenticity-ledger', 'live-studio-viewing', 'original-or-print'],
+    liveBuyWithConfidenceFeatures({
+      viewingRequestAvailable: true,
+      handSignsArtworkHref: `/artwork/${publishedArtwork.id}#signs-of-the-hand`,
+    }).map((item) => [item.id, item.href]),
+    [
+      ['signs-of-the-hand', `/artwork/${publishedArtwork.id}#signs-of-the-hand`],
+      ['authenticity-ledger', '/authenticity-ledger'],
+      ['live-studio-viewing', '/live-studio-viewing'],
+      ['original-or-print', HANDMADE_ROUTE],
+    ],
   );
   assert.equal(
     BUY_WITH_CONFIDENCE_FEATURES.find((item) => item.id === 'signs-of-the-hand').href,
@@ -174,6 +200,8 @@ test('homepage publishes Signs of the Hand with the other live Buy with Confiden
     'utf8',
   );
   assert.match(data, /href: SIGNS_OF_THE_HAND_ROUTE/);
+  assert.match(home, /handSigns: 'available'/);
+  assert.match(home, /handSignsArtworkHref/);
   assert.match(home, /HomepageBuyWithConfidence/);
   assert.match(handmade, /HandmadeCompareSlider/);
   assert.doesNotMatch(gallery, /signs-of-the-hand|SIGNS_OF_THE_HAND_ROUTE/);
@@ -184,4 +212,9 @@ test('homepage publishes Signs of the Hand with the other live Buy with Confiden
   assert.match(prototype, /function hands\(/);
   assert.match(read('app/globals.css'), /prefers-reduced-motion: reduce[\s\S]*\.signs-hotspot/);
   assert.match(read('app/globals.css'), /\.home-confidence-grid\[data-count="2"\]/);
+  const pdp = read('app/(gallery)/artwork/[id]/page.js');
+  const manager = read('components/artwork-hand-signs-manager.js');
+  assert.match(pdp, /ArtworkHandSigns/);
+  assert.match(manager, /replaceArtworkHandSigns/);
+  assert.match(read('components/signs-of-the-hand-stage.js'), /signs-of-the-hand-empty/);
 });

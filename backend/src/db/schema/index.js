@@ -1,5 +1,5 @@
 /**
- * Drizzle schema barrel — 45 tables (44 previous + art_dna_votes).
+ * Drizzle schema barrel — 46 tables (45 previous + artwork_hand_signs).
  *
  * Identity provisioning:
  *   1. Supabase Auth creates `auth.users`.
@@ -102,3 +102,4 @@ export {
 } from './certificates.schema.js';
 export { commissionRequests } from './commission-requests.schema.js';
 export { artDnaVotes } from './art-dna-votes.schema.js';
+export { artworkHandSigns } from './artwork-hand-signs.schema.js';

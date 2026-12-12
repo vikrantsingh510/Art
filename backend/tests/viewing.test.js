@@ -53,7 +53,7 @@ test('0023 viewing customer identity is the latest viewing schema', () => {
   assert.equal(fs.existsSync(path.join(backendRoot, 'src/db/migrations/0023_viewing_mode_slot_unique.sql')), false);
   const parsed = JSON.parse(journal);
   assert.equal(parsed.entries[23]?.tag, '0023_viewing_customer_user');
-  assert.equal(parsed.entries.at(-1).tag, '0025_art_dna_votes');
+  assert.equal(parsed.entries.at(-1).tag, '0027_artwork_art_finder');
 });
 
 test('session rules: 30 minutes, 24h advance, 12h change cutoff, pending age', () => {

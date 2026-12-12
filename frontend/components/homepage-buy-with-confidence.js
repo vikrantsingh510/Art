@@ -6,15 +6,14 @@ import {
   HOMEPAGE_BUY_WITH_CONFIDENCE,
   liveBuyWithConfidenceFeatures,
 } from '@/lib/homepage-buy-with-confidence';
-import { artworkStorefrontImageUrl, primaryArtworkImage } from '@/lib/media';
 
 export function HomepageBuyWithConfidence({
-  illustrationArtwork = null,
   viewingRequestAvailable = false,
   rakingLightArtworkHref = null,
   masterpieceStoryArtworkHref = null,
   commissionAvailable = false,
   artDnaAvailable = false,
+  handSignsArtworkHref = null,
 } = {}) {
   const features = liveBuyWithConfidenceFeatures({
     viewingRequestAvailable,
@@ -22,14 +21,11 @@ export function HomepageBuyWithConfidence({
     masterpieceStoryArtworkHref,
     commissionAvailable,
     artDnaAvailable,
+    handSignsArtworkHref,
   });
   if (features.length === 0) {
     return null;
   }
-
-  const image = primaryArtworkImage(illustrationArtwork);
-  const imageUrl = artworkStorefrontImageUrl(illustrationArtwork, image);
-  const imageAlt = image?.altText || illustrationArtwork?.title || '';
 
   return (
     <section
@@ -54,10 +50,10 @@ export function HomepageBuyWithConfidence({
                 data-confidence-feature={feature.id}
               >
                 <span className="home-confidence-art">
-                  {imageUrl ? (
+                  {feature.imageSrc ? (
                     <Image
-                      src={imageUrl}
-                      alt={imageAlt}
+                      src={feature.imageSrc}
+                      alt={feature.imageAlt || ''}
                       fill
                       unoptimized
                       sizes="(min-width: 1024px) 22vw, (min-width: 768px) 44vw, 100vw"

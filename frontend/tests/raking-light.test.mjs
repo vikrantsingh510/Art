@@ -18,6 +18,10 @@ import {
   rakingLightIndexForAngle,
   rakingLightSliderIndex,
   rakingLightVisibleAngles,
+  rakingLayerOpacities,
+  rakingPositionFromClientX,
+  rakingPositionFromGamma,
+  snapRakingPosition,
 } from '../lib/raking-light.js';
 import { MAGNIFIER_BLOCKING_SELECTORS } from '../lib/artwork-zoom.js';
 import { orderedGalleryImages } from '../lib/artwork-gallery.js';
@@ -171,6 +175,8 @@ test('PDP inspector uses a labelled slider and honest photographed copy', () => 
   assert.match(inspector, /max="2"/);
   assert.match(inspector, /onInput/);
   assert.match(inspector, /onKeyDown/);
+  assert.match(inspector, /onPointerDown/);
+  assert.match(inspector, /onPointerMove/);
   assert.match(inspector, /ArrowLeft/);
   assert.match(css, /touch-action:\s*manipulation/);
   assert.match(inspector, /RAKING_LIGHT_COPY\.exit/);
@@ -179,7 +185,9 @@ test('PDP inspector uses a labelled slider and honest photographed copy', () => 
   assert.match(inspector, /onError/);
   assert.match(inspector, /prefers-reduced-motion|raking-light-layer/);
   assert.match(css, /prefers-reduced-motion:\s*reduce[\s\S]*\.raking-light-layer/);
-  assert.doesNotMatch(inspector, /DeviceOrientation|requestPermission|tiltSet|lpToggle|mix-blend|radial-gradient|gyroscope/);
+  assert.match(inspector, /DeviceOrientationEvent\.requestPermission/);
+  assert.match(inspector, /data-testid="raking-light-tilt"/);
+  assert.doesNotMatch(inspector, /tiltSet|lpToggle|mix-blend|radial-gradient|gyroscope/);
   assert.doesNotMatch(inspector, /scientifically verifies|detects gold|reconstructs/);
   assert.match(RAKING_LIGHT_COPY.disclosure, /does not move a physical lamp/);
   assert.match(RAKING_LIGHT_COPY.disclosure, /verify authenticity/);
@@ -236,4 +244,25 @@ test('homepage raking-light tile appears when a published artwork has a complete
 test('visible angles preload the selected photograph and its neighbour only', () => {
   assert.deepEqual(rakingLightVisibleAngles('center'), ['center', 'left', 'right']);
   assert.deepEqual(rakingLightVisibleAngles('right'), ['right', 'center']);
+});
+
+test('raking light blends captured stills from pointer position and snaps under reduced motion', () => {
+  assert.deepEqual(rakingLayerOpacities(0), { left: 1, center: 0, right: 0 });
+  assert.deepEqual(rakingLayerOpacities(1), { left: 0, center: 1, right: 0 });
+  assert.deepEqual(rakingLayerOpacities(2), { left: 0, center: 0, right: 1 });
+  assert.deepEqual(rakingLayerOpacities(0.5), { left: 0.5, center: 0.5, right: 0 });
+  assert.equal(rakingPositionFromClientX(50, { left: 0, width: 100 }), 1);
+  assert.equal(rakingPositionFromGamma(0), 1);
+  assert.equal(rakingPositionFromGamma(-45), 0);
+  assert.equal(rakingPositionFromGamma(45), 2);
+  assert.equal(rakingPositionFromGamma('nope'), null);
+  assert.equal(snapRakingPosition(0.4, { reducedMotion: true }), 0);
+  assert.equal(snapRakingPosition(0.6, { reducedMotion: true }), 1);
+  assert.equal(snapRakingPosition(0.4, { reducedMotion: false }), 0.4);
+  const inspector = read('components/artwork-raking-light.js');
+  assert.match(inspector, /prefers-reduced-motion: reduce/);
+  assert.match(inspector, /RAKING_LIGHT_COPY\.tiltDenied/);
+  assert.match(inspector, /RAKING_LIGHT_COPY\.tiltUnsupported/);
+  assert.match(inspector, /async function onTiltToggle/);
+  assert.doesNotMatch(inspector, /useEffect\(\(\) => \{\s*[\s\S]{0,200}requestPermission/);
 });

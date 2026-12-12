@@ -10,6 +10,10 @@ export const AUTHENTICITY_LEDGER_COPY = {
   description:
     'Art Nzuri keeps a house authenticity registry for issued works. A certificate number can be checked on this site. Registry verification is not blockchain, not laboratory authentication, and not a record of ownership transfers.',
   registryTitle: 'The Art Nzuri authenticity registry',
+  lookupKick: 'Check a certificate',
+  lookupTitle: 'Look up an issued Art Nzuri number',
+  lookupNote:
+    'This lookup uses the house authenticity registry. A valid result confirms the number and the snapshot recorded at issuance. The registry does not publish an ownership chain, blockchain proof, or laboratory authentication.',
   demoKick: 'Illustrative demonstration',
   demoTitle: 'A sample chain, so you can see how a break is flagged',
   demoModelNote:
@@ -50,7 +54,7 @@ export const AUTHENTICITY_LEDGER_EXPLAINERS = [
   },
   {
     title: 'How buyers verify',
-    body: 'Enter the grouped number from the certificate, beginning with ANZ, on the public verify page. The site looks up that number in the house registry and shows the current status.',
+    body: 'Enter the grouped number from the certificate, beginning with ANZ, on this page or on the public verify page. The site looks up that number in the house registry and shows the current status: verified, revoked, unknown, or temporarily unavailable.',
   },
   {
     title: 'What verification does not prove',

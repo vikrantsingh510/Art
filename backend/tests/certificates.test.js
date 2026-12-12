@@ -103,7 +103,7 @@ test('certificate migration is forward-only and does not seed records', () => {
   assert.doesNotMatch(sql, /GRANT DELETE ON TABLE "certificates"/);
   assert.doesNotMatch(sql, /INSERT INTO "certificates"/);
   assert.equal(journal.entries[18]?.tag, '0018_certificates');
-  assert.equal(journal.entries.at(-1).tag, '0025_art_dna_votes');
+  assert.equal(journal.entries.at(-1).tag, '0027_artwork_art_finder');
 });
 
 test('certificate numbers are high-entropy grouped Crockford Base32', () => {
@@ -187,6 +187,9 @@ test('public verification payload omits private fields', () => {
   assert.equal(Object.prototype.hasOwnProperty.call(mapped, 'fingerprintSha256'), false);
   assert.equal(Object.prototype.hasOwnProperty.call(mapped, 'documentStoragePath'), false);
   assert.equal(Object.prototype.hasOwnProperty.call(mapped, 'revocationReason'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(mapped, 'artworkId'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(mapped, 'ownershipChain'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(mapped, 'status'), false);
 });
 
 test('QR payload is only the public verification URL and PDFs are genuine', async () => {

@@ -11,12 +11,13 @@ import {
   GUIDED_LOOK_FULL_REGION,
   buildGuidedLookSteps,
   guidedLookDurationMs,
+  guidedLookNarrationText,
   guidedLookTransformStyle,
   lerpGuidedLookRegion,
   searchGuidedLookArtworks,
   resolveGuidedLookIndex,
 } from '@/lib/guided-look';
-import { speakGuidedLookLine, stopGuidedLookSpeech } from '@/lib/guided-look-speech';
+import { canSpeakGuidedLook, speakGuidedLookLine, stopGuidedLookSpeech } from '@/lib/guided-look-speech';
 import { artworkStorefrontImageUrl, primaryArtworkImage } from '@/lib/media';
 import { isTanpuraOn, startTanpura, stopTanpura, subscribeTanpura } from '@/lib/tanpura';
 
@@ -55,6 +56,7 @@ export function GuidedLookModal({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [speechUnavailable, setSpeechUnavailable] = useState(false);
 
   const steps = useMemo(() => (artwork ? buildGuidedLookSteps(artwork) : []), [artwork]);
   const step = steps[stepIndex] || null;
@@ -111,13 +113,16 @@ export function GuidedLookModal({
       }
     };
     if (narrate) {
-      const ok = speakGuidedLookLine(`${next.title}. ${next.description}`, (finished) => {
+      const ok = speakGuidedLookLine(guidedLookNarrationText(next), (finished) => {
         if (finished) {
           advance();
         }
       });
-      if (!ok && nextIndex < steps.length - 1) {
-        timerRef.current = setTimeout(() => goToRef.current(nextIndex + 1), GUIDED_LOOK_AUTO_ADVANCE_MS);
+      if (!ok) {
+        setSpeechUnavailable(true);
+        if (nextIndex < steps.length - 1) {
+          timerRef.current = setTimeout(() => goToRef.current(nextIndex + 1), GUIDED_LOOK_AUTO_ADVANCE_MS);
+        }
       }
       return;
     }
@@ -161,6 +166,7 @@ export function GuidedLookModal({
       setRegion(GUIDED_LOOK_FULL_REGION);
       setStepIndex(0);
       setNarrate(false);
+      setSpeechUnavailable(false);
       setPickerOpen(!artwork);
       setQuery('');
       if (artwork) {
@@ -250,11 +256,21 @@ export function GuidedLookModal({
     if (!step) {
       return;
     }
-    speakGuidedLookLine(`${step.title}. ${step.description}`, (finished) => {
+    if (!canSpeakGuidedLook()) {
+      setSpeechUnavailable(true);
+      if (stepIndex < steps.length - 1) {
+        timerRef.current = setTimeout(() => goTo(stepIndex + 1), GUIDED_LOOK_AUTO_ADVANCE_MS);
+      }
+      return;
+    }
+    const ok = speakGuidedLookLine(guidedLookNarrationText(step), (finished) => {
       if (finished && stepIndex < steps.length - 1) {
         timerRef.current = setTimeout(() => goTo(stepIndex + 1), GUIDED_LOOK_NARRATE_GAP_MS);
       }
     });
+    if (!ok) {
+      setSpeechUnavailable(true);
+    }
   }
 
   function onTanpura() {
@@ -302,7 +318,11 @@ export function GuidedLookModal({
               />
             </div>
           ) : (
-            <p className="gl-empty">Choose a published work to begin the guided look.</p>
+            <p className="gl-empty">
+              {artwork
+                ? 'This work does not yet have a published guided look.'
+                : 'Choose a published work with a recorded guided look.'}
+            </p>
           )}
         </div>
 
@@ -332,7 +352,7 @@ export function GuidedLookModal({
                 {loadingCatalogue ? (
                   <p className="gl-pick-empty">Loading the collection…</p>
                 ) : matches.length === 0 ? (
-                  <p className="gl-pick-empty">No published works match that search.</p>
+                  <p className="gl-pick-empty">No published guided looks match that search.</p>
                 ) : (
                   <ul className="gl-pick-list">
                     {matches.map((item) => {
@@ -369,7 +389,11 @@ export function GuidedLookModal({
               <p>{step.description}</p>
             </>
           ) : (
-            <p>Select a work from the collection. The tour uses that artwork’s catalogue image and details.</p>
+            <p data-testid="guided-look-empty">
+              {artwork
+                ? 'A guided look has not been published for this work. The salon does not invent tour stops from catalogue copy or from the prototype.'
+                : 'Select a work that has a published guided look. Tours are artwork-specific and are not generated automatically.'}
+            </p>
           )}
 
           <div className="glctl">
@@ -377,27 +401,35 @@ export function GuidedLookModal({
               type="button"
               className="gl-btn"
               aria-label="Previous"
-              disabled={!artwork || stepIndex === 0}
+              disabled={!artwork || !steps.length || stepIndex === 0}
               onClick={() => goTo(stepIndex - 1)}
             >
               ‹
             </button>
             <span className="gl-step" aria-live="polite">
-              {artwork ? `${stepIndex + 1} / ${steps.length}` : '—'}
+              {artwork && steps.length ? `${stepIndex + 1} / ${steps.length}` : '—'}
             </span>
             <button
               type="button"
               className="gl-btn gl-btn-gold"
-              disabled={!artwork}
+              disabled={!artwork || !steps.length || stepIndex >= steps.length - 1}
               onClick={() => goTo(stepIndex + 1)}
             >
               Next ›
             </button>
             <button
               type="button"
+              className="gl-btn"
+              disabled={!artwork || !steps.length || stepIndex === 0}
+              onClick={() => goTo(0)}
+            >
+              Restart
+            </button>
+            <button
+              type="button"
               className={`gl-btn${narrate ? ' is-on' : ''}`}
               aria-pressed={narrate}
-              disabled={!artwork}
+              disabled={!artwork || !steps.length}
               onClick={onNarrate}
             >
               Narrate
@@ -419,6 +451,9 @@ export function GuidedLookModal({
               Close
             </button>
           </div>
+          {speechUnavailable ? (
+            <p className="gl-note">Spoken narration is not available in this browser. You can still move through the stops by hand.</p>
+          ) : null}
           {tanpuraUnavailable ? (
             <p className="gl-note">Tanpura is not available in this browser.</p>
           ) : null}

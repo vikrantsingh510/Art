@@ -299,6 +299,7 @@ export function createArtApi(options = {}) {
     updateArtworkRakingLightEnabled: (id, body, options) => client.patch(`/admin/artworks/${id}/raking-light`, body, options),
     upsertArtworkRakingImage: (id, angle, body, options) => client.put(`/admin/artworks/${id}/raking-light/${angle}`, body, options),
     removeArtworkRakingImage: (id, angle, options) => client.delete(`/admin/artworks/${id}/raking-light/${angle}`, options),
+    replaceArtworkHandSigns: (id, body, options) => client.put(`/admin/artworks/${id}/hand-signs`, body, options),
     adminArtworkMasterpieceStory: (id, options) => client.get(`/admin/artworks/${id}/masterpiece-story`, options),
     saveArtworkMasterpieceStory: (id, body, options) => client.put(`/admin/artworks/${id}/masterpiece-story`, body, options),
     patchArtworkMasterpieceStory: (id, body, options) => client.patch(`/admin/artworks/${id}/masterpiece-story`, body, options),
