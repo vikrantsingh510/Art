@@ -305,15 +305,16 @@ test('FAQ accordion renders heading, questions and independent expand state', ()
   assert.equal(openIds.has(loaded.items[1].id), true);
 });
 
-test('homepage FAQ does not stack section bottom padding on top of footer margin', () => {
+test('homepage FAQ keeps matching bottom padding before the advisory band', () => {
   const component = read('components/homepage-faq.js');
   const page = read('app/(gallery)/(salon)/page.js');
   const footer = read('components/site-footer.js');
 
-  assert.match(component, /page-shell pt-16 md:pt-20/);
-  assert.doesNotMatch(component, /py-16 md:py-20|pb-16|pb-20/);
+  assert.match(component, /page-shell pt-16 pb-16 md:pt-20 md:pb-20/);
+  assert.doesNotMatch(component, /py-16 md:py-20/);
   assert.match(component, /mb-8 md:mb-10/);
   assert.match(component, /py-4 text-left font-display/);
+  assert.match(page, /<HomepageFaq faq=\{faq\} \/>[\s\S]*<HomepageAdvisory/);
   assert.match(footer, /className="site-footer w-full mt-20"/);
   assert.match(footer, /page-shell pt-16 md:pt-20 pb-12/);
   assert.match(read('app/globals.css'), /\.site-main:has\(\.home-advisory\) \+ \.site-footer \{[\s\S]*margin-top:\s*0/);
