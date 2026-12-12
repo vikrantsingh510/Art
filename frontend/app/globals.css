@@ -3775,8 +3775,8 @@ button.home-tool {
   width: 100%;
   min-width: 0;
   height: 22rem;
-  background: var(--color-olive);
-  color: var(--color-ivory);
+  background: #1b1619;
+  color: #f5ede6;
   text-decoration: none;
 }
 
@@ -3808,7 +3808,7 @@ button.home-tool {
 }
 
 .homepage-collection-fallback {
-  background: var(--color-olive);
+  background: #1b1619;
 }
 
 .homepage-collection-veil,
@@ -3819,11 +3819,11 @@ button.home-tool {
 }
 
 .homepage-collection-veil {
-  background: linear-gradient(to top, rgba(17, 17, 16, 0.84) 0%, rgba(17, 17, 16, 0.38) 46%, rgba(17, 17, 16, 0.1) 72%, transparent 100%);
+  background: linear-gradient(to top, rgba(18, 16, 18, 0.86) 0%, rgba(18, 16, 18, 0.46) 48%, rgba(18, 16, 18, 0.14) 72%, transparent 100%);
 }
 
 .homepage-collection-veil-boost {
-  background: rgba(17, 17, 16, 0.2);
+  background: rgba(18, 16, 18, 0.28);
   opacity: 0;
   transition: opacity var(--motion-slow) var(--motion-ease);
 }
@@ -3837,6 +3837,12 @@ button.home-tool {
   gap: 0.45rem;
   max-width: min(42rem, 92%);
   padding: 1.2rem 1.2rem 1.3rem;
+  color: #f5ede6;
+  text-shadow: 0 1px 16px rgba(18, 16, 18, 0.45);
+}
+
+.homepage-collection-kicker {
+  color: color-mix(in srgb, #f5ede6 72%, #b8913f 28%);
 }
 
 @media (min-width: 768px) {
@@ -3865,7 +3871,7 @@ button.home-tool {
   max-width: 38rem;
   font-size: 13px;
   line-height: 1.55;
-  color: color-mix(in srgb, var(--color-ivory) 82%, transparent);
+  color: rgba(245, 237, 230, 0.88);
 }
 
 .homepage-collection-cta {
@@ -3878,7 +3884,7 @@ button.home-tool {
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-ivory);
+  color: #f5ede6;
   opacity: 1;
   transition: opacity var(--motion-slow) var(--motion-ease);
 }
@@ -3886,6 +3892,29 @@ button.home-tool {
 .homepage-collection-cta-arrow {
   display: inline-block;
   transition: transform var(--motion-slow) var(--motion-ease);
+}
+
+html.nz-dark .homepage-collection-veil {
+  background: linear-gradient(
+    to top,
+    rgba(18, 16, 18, 0.94) 0%,
+    rgba(18, 16, 18, 0.62) 44%,
+    rgba(18, 16, 18, 0.22) 68%,
+    transparent 100%
+  );
+}
+
+html.nz-dark .homepage-collection-veil-boost {
+  background: rgba(18, 16, 18, 0.36);
+}
+
+html.nz-dark .homepage-collection-kicker,
+html.nz-dark .homepage-collection-cta {
+  color: #e4c57a;
+}
+
+html.nz-dark .homepage-collection-title {
+  color: #f5ede6;
 }
 
 .editorial-card-title,

@@ -40,7 +40,7 @@ export function HomepageCollectionShowcase({ collections }) {
             <span className="homepage-collection-veil" aria-hidden="true" />
             <span className="homepage-collection-veil-boost" aria-hidden="true" />
             <span className="homepage-collection-copy">
-              <span className="label-sm text-ivory/80">Collection</span>
+              <span className="label-sm homepage-collection-kicker">Collection</span>
               <span className="homepage-collection-title font-display">{collection.name}</span>
               <span className="homepage-collection-description">{description}</span>
               <span className="homepage-collection-cta">

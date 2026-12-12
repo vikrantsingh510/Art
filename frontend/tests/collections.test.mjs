@@ -232,6 +232,10 @@ test('homepage collection showcase overlays copy, clips hover zoom and keeps CTA
   assert.doesNotMatch(showcase, /<section/);
   assert.doesNotMatch(showcase, /from '\.\/reveal'|from '@\/components\/reveal'/);
   assert.match(styles, /\.homepage-collection-panel[\s\S]*overflow:\s*hidden/);
+  assert.match(styles, /\.homepage-collection-panel[\s\S]*color:\s*#f5ede6/);
+  assert.match(styles, /html\.nz-dark \.homepage-collection-veil/);
+  assert.match(showcase, /homepage-collection-kicker/);
+  assert.doesNotMatch(showcase, /text-ivory/);
   assert.match(styles, /@media \(hover: hover\) and \(prefers-reduced-motion: no-preference\)[\s\S]*\.homepage-collection-panel:hover \.homepage-collection-media img[\s\S]*scale\(1\.03\)/);
   assert.match(styles, /@media \(hover: hover\)[\s\S]*\.homepage-collection-cta[\s\S]*opacity:\s*0/);
   assert.match(styles, /\.homepage-collection-cta \{[\s\S]*opacity:\s*1/);
