@@ -77,8 +77,9 @@ test('artist detail lists published artworks and preserves story and works ancho
 
 test('artwork detail links associated artists to /artists/{slug}', () => {
   const detail = read('app/(gallery)/artwork/[id]/page.js');
-  assert.match(detail, /artwork\.artist\?\.slug/);
-  assert.match(detail, /href=\{`\/artists\/\$\{artwork\.artist\.slug\}`\}/);
+  assert.match(detail, /pdpArtistSlug\(artwork\)/);
+  assert.match(detail, /`\/artists\/\$\{artistSlug\}`/);
+  assert.match(detail, /href=\{artistHref\}/);
 });
 
 test('admin artwork form uses an artist selector instead of free-text attribution', () => {

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { previewAspectRatio } from '@/lib/ar-assets/storefront';
 import { ARTWORK_LIGHTBOX_MS, shouldDeferLightboxExit } from '@/lib/artwork-lightbox';
 import { galleryHasControls, orderedGalleryImages, swipeDirection, wrapGalleryIndex } from '@/lib/artwork-gallery';
+import { galleryThumbLabel } from '@/lib/artwork-pdp';
 import { ArtworkImage } from './artwork-image';
 import { ArtworkLightboxZoom } from './artwork-lightbox-zoom';
 import { ArtworkMagnifier } from './artwork-magnifier';
@@ -150,7 +151,7 @@ export function ArtworkGallery({ artwork }) {
     >
       <div
         ref={stageRef}
-        className="relative"
+        className="relative pdp-stage"
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
       >
@@ -201,13 +202,14 @@ export function ArtworkGallery({ artwork }) {
         ) : null}
       </div>
       {showControls ? (
-        <div className="grid grid-cols-5 gap-2" role="tablist" aria-label="Artwork images">
+        <div className="pdp-thumbs" role="tablist" aria-label="Artwork images">
           {images.map((image, imageIndex) => (
             <button
               key={image.id}
               type="button"
               role="tab"
               aria-selected={imageIndex === selectedIndex}
+              aria-label={galleryThumbLabel(image, imageIndex)}
               className={`artwork-gallery-thumb${imageIndex === selectedIndex ? ' is-active' : ''}`}
               onClick={() => setIndex(imageIndex)}
             >
@@ -217,7 +219,7 @@ export function ArtworkGallery({ artwork }) {
                 sizes="120px"
                 className="pointer-events-none"
               />
-              <span className="sr-only">{image.altText || `Image ${imageIndex + 1}`}</span>
+              <span className="sr-only">{galleryThumbLabel(image, imageIndex)}</span>
             </button>
           ))}
         </div>

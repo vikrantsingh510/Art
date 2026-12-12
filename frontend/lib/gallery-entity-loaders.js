@@ -7,6 +7,7 @@ import { isCommissionAvailable } from './commission-an-artist';
 import { isLiveStudioViewingOffered, VIEWING_MODES } from './live-studio-viewing';
 import { getAccessToken } from './session';
 import { EMPTY_SITE_SETTINGS, resolveSiteSettings } from './site-settings';
+import { selectRelatedArtworks, pdpArtformSlug } from './artwork-pdp';
 import { asEntityList } from './storefront-nav';
 import { isArtworkInWishlist } from './wishlist-favourite';
 
@@ -49,6 +50,27 @@ export const loadWishlist = cache(async function loadWishlist() {
     return { id: null, items: [], count: 0 };
   }
   return api.getWishlist({ token });
+});
+
+export const loadRelatedArtworks = cache(async function loadRelatedArtworks(artwork) {
+  if (!artwork?.id) {
+    return [];
+  }
+  const artform = pdpArtformSlug(artwork);
+  try {
+    const data = await api.listArtworks({
+      artform: artform || undefined,
+      limit: 12,
+    });
+    const selected = selectRelatedArtworks(artwork, data?.items);
+    if (selected.length > 0 || !artform) {
+      return selected;
+    }
+    const fallback = await api.listArtworks({ limit: 12 });
+    return selectRelatedArtworks(artwork, fallback?.items);
+  } catch {
+    return [];
+  }
 });
 
 export async function loadArtworkFavouriteSaved(artworkId) {

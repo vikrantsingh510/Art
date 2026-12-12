@@ -470,10 +470,11 @@ test('detail gallery constrains the main artwork to the first viewport without c
   assert.match(css, /\.artwork-detail-frame img\s*\{[^}]*object-position:\s*center/);
   assert.doesNotMatch(css, /\.artwork-detail-frame img\s*\{[^}]*object-fit:\s*cover/);
 
-  assert.match(page, /md:grid-cols-12/);
-  assert.match(page, /md:col-span-7/);
-  assert.match(page, /md:col-span-5/);
-  assert.match(page, /md:items-start/);
+  assert.match(page, /className="pdp"/);
+  assert.match(page, /pdp-gallery/);
+  assert.match(page, /pdp-info/);
+  assert.match(css, /\.pdp\s*\{/);
+  assert.match(css, /minmax\(0,\s*1\.15fr\) minmax\(0,\s*1fr\)/);
   assert.match(page, /AddToCartButton/);
   assert.match(page, /AddToWishlistButton/);
   assert.match(page, /ArtworkArPanel/);
@@ -499,8 +500,8 @@ test('detail artwork max-height leaves the full painting in the first desktop vi
   for (const viewport of viewports) {
     const maxHeight = viewport.height - chrome - viewport.gutter;
     const pageGutter = viewport.width >= 768 ? 128 : 48;
-    const columnWidth = viewport.width >= 768
-      ? ((viewport.width - pageGutter) * 7) / 12
+    const columnWidth = viewport.width >= 901
+      ? ((viewport.width - pageGutter) * 1.15) / 2.15
       : viewport.width - pageGutter;
     const fittedWidth = Math.min(columnWidth, maxHeight * portraitAspect);
     const fittedHeight = fittedWidth / portraitAspect;
@@ -540,7 +541,11 @@ test('artwork gallery lightbox fades without changing swipe, keyboard or physica
   assert.match(gallery, /event\.key === 'ArrowLeft'/);
   assert.match(gallery, /event\.key === 'Escape'/);
   assert.match(gallery, /artwork-gallery-thumb/);
+  assert.match(gallery, /pdp-thumbs/);
+  assert.match(gallery, /pdp-stage/);
   assert.match(gallery, /artwork-gallery-stage/);
+  assert.match(css, /\.pdp-thumbs \.artwork-gallery-thumb/);
+  assert.match(css, /flex: 0 0 84px/);
   assert.match(gallery, /key=\{selected\.id\}/);
   assert.match(gallery, /fit="physical"/);
   assert.match(gallery, /priority/);

@@ -20,6 +20,7 @@ test('gallery entity loaders are request-scoped React.cache wrappers', () => {
   assert.match(loaders, /loadCart/);
   assert.match(loaders, /loadWishlist/);
   assert.match(loaders, /loadArtworkFavouriteSaved/);
+  assert.match(loaders, /loadRelatedArtworks/);
   assert.match(loaders, /loadWhatsappEnquiry/);
   assert.match(loaders, /loadHomepageHero/);
   assert.match(loaders, /loadHomepageFeaturedArtist/);
@@ -40,6 +41,7 @@ test('artwork, artist, collection and journal routes reuse the cached entity loa
 
   assert.match(artwork, /loadArtworkById\(id\)/);
   assert.match(artwork, /loadArtworkFavouriteSaved\(artwork\.id\)/);
+  assert.match(artwork, /loadRelatedArtworks\(artwork\)/);
   assert.match(artwork, /loadWhatsappEnquiry\(\)/);
   assert.match(artwork, /generateMetadata/);
   assert.match(artwork, /notFound\(\)/);
