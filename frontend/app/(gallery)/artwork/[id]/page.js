@@ -11,6 +11,7 @@ import { ArtworkPdpShare } from '@/components/artwork-pdp-share';
 import { ArtworkRakingLight } from '@/components/artwork-raking-light';
 import { ArtworkSizeGuide } from '@/components/artwork-size-guide';
 import { AddToCartButton, AddToWishlistButton } from '@/components/collection-actions';
+import { PdpPurchaseBar } from '@/components/pdp-purchase-bar';
 import { Button } from '@/components/ui';
 import { GuidedLookLauncher } from '@/components/guided-look-launcher';
 import { MasterpieceStoryLauncher } from '@/components/masterpiece-story-launcher';
@@ -124,20 +125,11 @@ export default async function ArtworkDetailPage({ params }) {
 
   return (
     <div className="page-shell py-6 md:py-8">
-      <SiteBreadcrumbs
-        items={[
-          { href: '/', label: 'Home' },
-          { href: pdpArtformHref(artwork), label: artformLabel || 'Shop' },
-          { label: artwork.title },
-        ]}
-      />
-
       <section className="pdp">
         <div className="pdp-gallery">
           <ArtworkRakingLight artwork={artwork}>
             <ArtworkGallery key={artwork.id} artwork={artwork} />
           </ArtworkRakingLight>
-          <ArtworkHandSigns artwork={artwork} />
           {dimensions ? (
             <p className="text-sm text-patina">
               Actual size {dimensions}. The on-screen photograph is illustrative and is not centimetre-accurate.
@@ -148,12 +140,21 @@ export default async function ArtworkDetailPage({ params }) {
             </p>
           )}
           <p className="pdp-gallery-note">
-            Hover to magnify. Select the image for deep zoom. Magnification uses the original catalogue photograph when it is available.
+            <span className="pdp-zoom-touch">Tap image to zoom. </span>
+            <span className="pdp-zoom-hover">Hover to magnify. </span>
+            Select the image for deep zoom. Magnification uses the original catalogue photograph when it is available.
           </p>
         </div>
 
         <aside className="pdp-info">
           <Reveal className="pdp-info-inner">
+            <SiteBreadcrumbs
+              items={[
+                { href: '/', label: 'Home' },
+                { href: pdpArtformHref(artwork), label: artformLabel || 'Shop' },
+                { label: artwork.title },
+              ]}
+            />
             {eyebrow ? <p className="kick">{eyebrow}</p> : null}
             <h1 className="pdp-title">{artwork.title}</h1>
             {artistName ? (
@@ -194,8 +195,10 @@ export default async function ArtworkDetailPage({ params }) {
             </div>
             <p className="sm mute">{framing[0]?.note}</p>
 
-            <AddToCartButton artworkId={artwork.id} purchasable={artwork.isPurchasable} nextPath={`/artwork/${artwork.id}`} />
-            <AddToWishlistButton artworkId={artwork.id} saved={saved} nextPath={`/artwork/${artwork.id}`} />
+            <div className="pdp-inline-acquire space-y-3">
+              <AddToCartButton artworkId={artwork.id} purchasable={artwork.isPurchasable} nextPath={`/artwork/${artwork.id}`} />
+              <AddToWishlistButton artworkId={artwork.id} saved={saved} nextPath={`/artwork/${artwork.id}`} />
+            </div>
 
             <div className="pdp-actions" data-testid="pdp-collector">
               <a className="pdp-action pdp-action-gold" href={`#${PDP_WALL_FRAGMENT}`}>
@@ -303,6 +306,15 @@ export default async function ArtworkDetailPage({ params }) {
           </Reveal>
         </aside>
       </section>
+
+      <ArtworkHandSigns artwork={artwork} />
+      <PdpPurchaseBar
+        artworkId={artwork.id}
+        purchasable={artwork.isPurchasable}
+        priceLabel={formatInrFromPaise(artwork.pricePaise)}
+        saved={saved}
+        nextPath={`/artwork/${artwork.id}`}
+      />
 
       <div id={PDP_WALL_FRAGMENT} className="pdp-wall">
         <ArtworkSizeGuide artwork={artwork} visualization={visualization} />

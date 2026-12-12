@@ -312,7 +312,8 @@ test('mobile filter drawer uses existing form state and accessible close behavio
   assert.match(filters, /Close filters/);
   assert.match(filters, /setDrawerOpen\(false\)/);
   assert.match(filters, /document\.body\.style\.overflow = 'hidden'/);
-  assert.match(styles, /@media \(max-width: 1000px\)[\s\S]*\.explore-filt\.is-open/);
+  assert.match(styles, /@media \(max-width: 1023\.98px\)[\s\S]*\.explore-filt\.is-open/);
+  assert.match(styles, /@media \(max-width: 767\.98px\)[\s\S]*\.explore-filt\.is-open[\s\S]*max-height:/);
   assert.match(styles, /\.explore-filt-overlay\.is-open/);
   assert.doesNotMatch(filters, /from 'vaul'|@radix-ui|headlessui/);
 });

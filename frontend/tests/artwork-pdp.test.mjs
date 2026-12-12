@@ -193,7 +193,7 @@ test('production PDP layout reuses live gallery, cart, wishlist and collector to
   assert.match(css, /\.pdp \{[\s\S]*overflow-x:\s*clip/);
   assert.match(css, /\.pdp-thumbs \{[\s\S]*overflow-x:\s*auto/);
   assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.pdp-stage/);
-  assert.match(css, /\.pdp-info \{[\s\S]*padding-bottom: 4\.5rem/);
+  assert.match(css, /\.pdp-info \{[\s\S]*padding-bottom: calc\(var\(--pdp-purchase-bar-height\)/);
   assert.equal(PDP_WALL_FRAGMENT, 'pdp-wall');
   assert.match(PDP_SHIPPING_COPY.body, /not as a flat promise/);
   assert.match(PDP_CARE_COPY.body, /Do not wipe/);

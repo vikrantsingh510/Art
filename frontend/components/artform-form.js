@@ -250,6 +250,7 @@ export function ArtformForm({ artform = null, mode = 'create' }) {
         />
       </section>
 
+      <div className="admin-sticky-actions">
       <ActionStatus pending={pending} pendingLabel="Saving artform" message={message} error={error} />
 
       <div className="flex flex-wrap gap-3">
@@ -257,6 +258,7 @@ export function ArtformForm({ artform = null, mode = 'create' }) {
           {pending ? <ButtonLoader label="Saving" /> : 'Save artform'}
         </button>
         <a className="btn-secondary" href="/admin/artforms">Cancel</a>
+      </div>
       </div>
     </form>
   );

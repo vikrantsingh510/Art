@@ -355,7 +355,7 @@ export function CommissionAnArtistForm({
         </label>
 
         {formError ? <p className="commission-error" role="alert">{formError}</p> : null}
-        <button className="btn-primary" type="submit" disabled={submitting || !artist}>
+        <button className="btn-primary commission-submit" type="submit" disabled={submitting || !artist}>
           {submitting ? 'Sending your brief…' : 'Send my brief'}
         </button>
       </aside>

@@ -601,6 +601,7 @@ export function HomepageHeroForm({ hero = null }) {
         )}
       </div>
 
+      <div className="admin-sticky-actions">
       <ActionStatus
         pending={pending}
         pendingLabel={fields.slides.some((slide) => slide.pendingFile) ? 'Publishing hero images' : 'Saving hero settings'}
@@ -620,6 +621,7 @@ export function HomepageHeroForm({ hero = null }) {
         >
           Restore default
         </button>
+      </div>
       </div>
     </form>
   );

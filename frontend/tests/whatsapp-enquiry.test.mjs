@@ -150,7 +150,11 @@ test('floating WhatsApp widget renders a Chat on WhatsApp control', () => {
   assert.match(styles, /\.whatsapp-float[\s\S]*safe-area-inset-bottom/);
   assert.match(styles, /\.whatsapp-float[\s\S]*border-radius:\s*40px/);
   assert.match(styles, /\.whatsapp-float[\s\S]*var\(--color-gold\)/);
-  assert.match(styles, /@media \(max-width: 1000px\)[\s\S]*\.whatsapp-float[\s\S]*74px/);
+  assert.match(styles, /--whatsapp-clearance/);
+  assert.match(styles, /@media \(max-width: 767\.98px\)[\s\S]*\.whatsapp-float[\s\S]*var\(--whatsapp-clearance\)/);
+  const goldRule = styles.indexOf('border-radius: 40px');
+  const clearanceRule = styles.indexOf('bottom: var(--whatsapp-clearance)');
+  assert.equal(goldRule > -1 && clearanceRule > goldRule, true);
 });
 
 test('gallery layout mounts the floating WhatsApp widget from the cached loader', () => {

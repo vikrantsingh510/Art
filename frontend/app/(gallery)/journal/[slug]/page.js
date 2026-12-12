@@ -102,7 +102,9 @@ export default async function JournalDetailPage({ params }) {
       </header>
       <div className="page-shell pb-16">
         <Reveal>
-          <MarkdownBody markdown={blog.body} />
+          <div className="max-w-3xl">
+            <MarkdownBody markdown={blog.body} />
+          </div>
         </Reveal>
       </div>
       {(blog.artworks || []).length > 0 ? (

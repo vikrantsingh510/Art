@@ -47,7 +47,7 @@ export default async function ArtistsPage() {
           <EmptyState title="No artists on view" description="When an artist is published, they will appear here." />
         ) : (
           <Reveal>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-12">
             {items.map((artist) => (
               <ArtistCard key={artist.id} artist={artist} />
             ))}

@@ -52,7 +52,14 @@ export default async function AdminCustomersPage({ searchParams }) {
         page={data.page}
         limit={data.limit}
         total={data.total}
-        makeHref={(next) => `/admin/customers?page=${next}`}
+        makeHref={(next) => {
+          const query = new URLSearchParams();
+          query.set('page', String(next));
+          if (params.localQ) {
+            query.set('localQ', params.localQ);
+          }
+          return `/admin/customers?${query.toString()}`;
+        }}
       />
     </div>
   );

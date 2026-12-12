@@ -38,7 +38,7 @@ export default async function AdminCollectionsPage() {
         />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="admin-table w-full text-left text-sm">
             <thead>
               <tr className="label-md text-patina border-b border-fillet">
                 <th className="py-3">Cover</th>
@@ -55,7 +55,7 @@ export default async function AdminCollectionsPage() {
                 const coverUrl = collectionCoverUrl(collection.coverImagePath, collection.updatedAt);
                 return (
                   <tr key={collection.id} className="border-b border-fillet">
-                    <td className="py-4">
+                    <td className="py-4" data-label="Cover">
                       {coverUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={coverUrl} alt="" className="h-14 w-20 object-cover bg-surface-container-low" />
@@ -63,14 +63,14 @@ export default async function AdminCollectionsPage() {
                         <div className="h-14 w-20 bg-surface-container-low" />
                       )}
                     </td>
-                    <td>
+                    <td data-label="Name">
                       <Link href={`/admin/collections/${collection.id}/edit`}>{collection.name}</Link>
                     </td>
-                    <td>{collection.slug}</td>
-                    <td>{collection.artworkCount ?? 0}</td>
-                    <td>{collection.isPublished ? 'Published' : 'Draft'}</td>
-                    <td>{formatDate(collection.updatedAt)}</td>
-                    <td>
+                    <td data-label="Slug">{collection.slug}</td>
+                    <td data-label="Artworks">{collection.artworkCount ?? 0}</td>
+                    <td data-label="Status">{collection.isPublished ? 'Published' : 'Draft'}</td>
+                    <td data-label="Updated">{formatDate(collection.updatedAt)}</td>
+                    <td className="admin-table-actions">
                       <Link href={`/admin/collections/${collection.id}/edit`} className="text-link">Edit</Link>
                     </td>
                   </tr>

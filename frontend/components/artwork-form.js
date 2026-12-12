@@ -18,6 +18,7 @@ import {
 import { ArtworkArReadiness } from './artwork-ar-readiness';
 import { GuidedLookEditor } from './guided-look-editor';
 import { ActionStatus, ButtonLoader } from './loading';
+import { CheckboxMultiSelect } from './checkbox-multi-select';
 import { Field } from './ui';
 import { ArtformMultiSelect, ColourMultiSelect, MediumSelect } from './artwork-classification-fields';
 import {
@@ -389,13 +390,13 @@ export function ArtworkForm({ artwork, categories, collections, artists = [], ar
         <Field label="Technique">
           <input className="field-input" name="technique" defaultValue={artwork?.technique || ''} />
         </Field>
-        <Field label="Category">
-          <select className="field-input h-32" name="categoryIds" multiple defaultValue={artwork?.categoryIds || []}>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>{category.name}</option>
-            ))}
-          </select>
-        </Field>
+        <CheckboxMultiSelect
+          name="categoryIds"
+          label="Category"
+          options={categories}
+          defaultValue={artwork?.categoryIds || []}
+          emptyLabel="No categories are available yet."
+        />
       </section>
 
       <section className="space-y-5">
@@ -473,18 +474,16 @@ export function ArtworkForm({ artwork, categories, collections, artists = [], ar
 
       <section className="space-y-5">
         <h2 className="font-display text-2xl">Taxonomy</h2>
-        <Field
+        <CheckboxMultiSelect
+          name="collectionIds"
           label="Collections"
           hint={collections.length === 0
             ? 'Create a hanging under Collections before assigning this lot. Existing memberships are left unchanged while this list is empty.'
-            : 'Hold Ctrl or Cmd to select more than one hanging. Saving without a change leaves memberships intact.'}
-        >
-          <select className="field-input h-32" name="collectionIds" multiple defaultValue={artwork?.collectionIds || []}>
-            {collections.map((collection) => (
-              <option key={collection.id} value={collection.id}>{collection.name}</option>
-            ))}
-          </select>
-        </Field>
+            : 'Select every hanging this lot belongs to. Saving without a change leaves memberships intact.'}
+          options={collections}
+          defaultValue={artwork?.collectionIds || []}
+          emptyLabel="Create a hanging under Collections before assigning this lot."
+        />
       </section>
 
       <section className="space-y-5">
@@ -557,15 +556,17 @@ export function ArtworkForm({ artwork, categories, collections, artists = [], ar
         primaryItem={imageItems.find((item) => item.isPrimary) || imageItems[0] || null}
       />
 
-      <ActionStatus pending={pending} pendingLabel={savingLabel} message={uploadNote} error={error} />
-      <button
-        className="btn-primary"
-        type="submit"
-        disabled={pending || managerHasBlockingError(imageItems, constraints)}
-        aria-busy={pending}
-      >
-        {pending ? <ButtonLoader label={savingLabel} /> : savingLabel}
-      </button>
+      <div className="admin-sticky-actions">
+        <ActionStatus pending={pending} pendingLabel={savingLabel} message={uploadNote} error={error} />
+        <button
+          className="btn-primary"
+          type="submit"
+          disabled={pending || managerHasBlockingError(imageItems, constraints)}
+          aria-busy={pending}
+        >
+          {pending ? <ButtonLoader label={savingLabel} /> : savingLabel}
+        </button>
+      </div>
     </form>
   );
 }

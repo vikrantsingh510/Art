@@ -43,7 +43,7 @@ export default async function AdminArtformsPage() {
         />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="admin-table w-full text-left text-sm">
             <thead>
               <tr className="label-md text-patina border-b border-fillet">
                 <th className="py-3">Cover</th>
@@ -60,7 +60,7 @@ export default async function AdminArtformsPage() {
                 const coverUrl = artformDedicatedCoverUrl(artform.coverImagePath, artform.updatedAt);
                 return (
                   <tr key={artform.id} className="border-b border-fillet">
-                    <td className="py-4">
+                    <td className="py-4" data-label="Cover">
                       {coverUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={coverUrl} alt="" className="h-14 w-20 object-cover bg-surface-container-low" />
@@ -68,14 +68,14 @@ export default async function AdminArtformsPage() {
                         <div className="h-14 w-20 bg-surface-container-low" />
                       )}
                     </td>
-                    <td>
+                    <td data-label="Name">
                       <Link href={`/admin/artforms/${artform.id}/edit`}>{artform.name}</Link>
                     </td>
-                    <td>{artform.slug}</td>
-                    <td>{exhibitionLabel(artform.exhibition)}</td>
-                    <td>{artform.isActive === false ? 'Inactive' : 'Active'}</td>
-                    <td>{formatDate(artform.updatedAt)}</td>
-                    <td>
+                    <td data-label="Slug">{artform.slug}</td>
+                    <td data-label="Exhibition">{exhibitionLabel(artform.exhibition)}</td>
+                    <td data-label="Status">{artform.isActive === false ? 'Inactive' : 'Active'}</td>
+                    <td data-label="Updated">{formatDate(artform.updatedAt)}</td>
+                    <td className="admin-table-actions">
                       <Link href={`/admin/artforms/${artform.id}/edit`} className="text-link">Edit</Link>
                     </td>
                   </tr>

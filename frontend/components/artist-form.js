@@ -363,6 +363,7 @@ export function ArtistForm({ artist = null, mode = 'create', featuredArtistId = 
         <p className="label-md text-patina mb-3">Biography preview</p>
         <MarkdownBody markdown={fields.biography} />
       </div>
+      <div className="admin-sticky-actions">
       <ActionStatus pending={pending} pendingLabel="Saving artist" message={message} error={error} />
       <div className="flex flex-wrap gap-3">
         <button className="btn-secondary" type="button" {...pendingButtonProps(pending)} onClick={() => persist('draft')}>
@@ -381,6 +382,7 @@ export function ArtistForm({ artist = null, mode = 'create', featuredArtistId = 
             Delete
           </button>
         ) : null}
+      </div>
       </div>
     </form>
   );

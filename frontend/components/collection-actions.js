@@ -17,13 +17,16 @@ import { showToast } from '@/lib/toast';
 import { IconHeart } from './icons';
 import { ActionStatus, ButtonLoader } from './loading';
 
-export function AddToCartButton({ artworkId, purchasable, nextPath }) {
+export function AddToCartButton({ artworkId, purchasable, nextPath, compact = false }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   if (!purchasable) {
+    if (compact) {
+      return null;
+    }
     return (
       <p className="notice">This work is not currently available for acquisition. Quantity cannot be requested.</p>
     );
@@ -58,17 +61,21 @@ export function AddToCartButton({ artworkId, purchasable, nextPath }) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className={compact ? undefined : 'space-y-3'}>
       <button className="btn-primary w-full" type="button" {...pendingButtonProps(pending)} onClick={add}>
         {pending ? <ButtonLoader label="Adding…" /> : 'Add to bag'}
       </button>
-      <p className="text-xs text-patina">Adds the unique original to your bag. Payment is not taken at this step.</p>
-      <ActionStatus pending={pending} pendingLabel="Adding to bag" message={message} error={error} />
+      {compact ? null : (
+        <p className="text-xs text-patina">Adds the unique original to your bag. Payment is not taken at this step.</p>
+      )}
+      {compact ? null : (
+        <ActionStatus pending={pending} pendingLabel="Adding to bag" message={message} error={error} />
+      )}
     </div>
   );
 }
 
-export function AddToWishlistButton({ artworkId, saved: savedProp = false, nextPath }) {
+export function AddToWishlistButton({ artworkId, saved: savedProp = false, nextPath, compact = false, className = '' }) {
   const router = useRouter();
   const serverSaved = Boolean(savedProp);
   const [override, setOverride] = useState(null);
@@ -143,9 +150,9 @@ export function AddToWishlistButton({ artworkId, saved: savedProp = false, nextP
   }
 
   return (
-    <div className="space-y-3">
+    <div className={compact ? className : `space-y-3 ${className}`.trim()}>
       <button
-        className="btn-secondary artwork-wishlist-cta w-full"
+        className={`btn-secondary artwork-wishlist-cta${compact ? '' : ' w-full'}`}
         type="button"
         aria-pressed={saved}
         data-saved={saved ? 'true' : 'false'}
@@ -155,6 +162,8 @@ export function AddToWishlistButton({ artworkId, saved: savedProp = false, nextP
       >
         {pending ? (
           <ButtonLoader label={saved ? 'Saving…' : 'Removing…'} />
+        ) : compact ? (
+          <IconHeart className="artwork-wishlist-cta-icon shrink-0" filled={saved} />
         ) : (
           <>
             <IconHeart className="artwork-wishlist-cta-icon shrink-0" filled={saved} />
@@ -162,11 +171,13 @@ export function AddToWishlistButton({ artworkId, saved: savedProp = false, nextP
           </>
         )}
       </button>
-      <ActionStatus
-        pending={pending}
-        pendingLabel={saved ? 'Saving to wishlist' : 'Removing from wishlist'}
-        error={error}
-      />
+      {compact ? null : (
+        <ActionStatus
+          pending={pending}
+          pendingLabel={saved ? 'Saving to wishlist' : 'Removing from wishlist'}
+          error={error}
+        />
+      )}
     </div>
   );
 }

@@ -8,7 +8,7 @@ export function AccountNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="space-y-3" aria-label="Collector dossier">
+    <nav className="account-nav" aria-label="Collector dossier">
       {ACCOUNT_NAV_LINKS.map((link) => {
         const active = isAccountNavActive(pathname, link.href);
         return (

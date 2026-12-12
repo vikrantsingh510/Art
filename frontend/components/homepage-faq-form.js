@@ -290,11 +290,13 @@ export function HomepageFaqForm({ settings = null }) {
         )}
       </div>
 
+      <div className="admin-sticky-actions">
       <ActionStatus pending={pending} pendingLabel="Saving FAQ settings" message={message} error={error} />
 
       <button className="btn-primary" type="submit" {...pendingButtonProps(pending)}>
         {pending ? <ButtonLoader label="Saving" /> : 'Save changes'}
       </button>
+      </div>
     </form>
   );
 }

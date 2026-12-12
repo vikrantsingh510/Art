@@ -100,7 +100,7 @@ export default async function AdminArtworksPage({ searchParams }) {
         <EmptyState title="No artworks in this filter" />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="admin-table w-full text-left text-sm">
             <thead>
               <tr className="label-md text-patina border-b border-fillet">
                 <th className="py-3">Artwork</th>
@@ -114,16 +114,16 @@ export default async function AdminArtworksPage({ searchParams }) {
             <tbody>
               {data.items.map((artwork) => (
                 <tr key={artwork.id} className="border-b border-fillet">
-                  <td className="py-4">
+                  <td className="py-4" data-label="Artwork">
                     <Link href={`/admin/artworks/${artwork.id}/edit`}>{artwork.title}</Link>
                   </td>
-                  <td>{artwork.artistName}</td>
-                  <td>{artwork.status}</td>
-                  <td data-testid="admin-artwork-colours">
+                  <td data-label="Artist">{artwork.artistName}</td>
+                  <td data-label="Status">{artwork.status}</td>
+                  <td data-testid="admin-artwork-colours" data-label="Colours">
                     {colourClassificationLabel(artwork)}
                   </td>
-                  <td>{formatInrFromPaise(artwork.pricePaise)}</td>
-                  <td>
+                  <td data-label="Valuation">{formatInrFromPaise(artwork.pricePaise)}</td>
+                  <td className="admin-table-actions">
                     <div className="flex flex-col items-end gap-2">
                       {canShowArchiveAction(artwork) ? (
                         <ArchiveArtworkButton artworkId={artwork.id} title={artwork.title} />

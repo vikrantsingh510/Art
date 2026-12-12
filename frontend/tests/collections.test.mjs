@@ -28,7 +28,7 @@ test('customer navigation includes Collections at /collections', () => {
     assert.match(source, /Collections/);
   }
   assert.match(header, /whitespace-nowrap/);
-  assert.match(css, /@media \(max-width: 1000px\)[\s\S]*\.site-mega-nav/);
+  assert.match(css, /@media \(max-width: 1023\.98px\)[\s\S]*\.site-mega-nav/);
 });
 
 test('admin navigation lists Collections separately from Artwork collection', () => {

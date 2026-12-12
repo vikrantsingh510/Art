@@ -24,7 +24,7 @@ export default async function AccountLayout({ children }) {
   }
 
   return (
-    <div className="page-shell py-12 grid grid-cols-1 lg:grid-cols-12 gap-12">
+    <div className="page-shell py-8 md:py-12 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12">
       <aside className="lg:col-span-3 space-y-6">
         <div>
           <p className="label-sm text-patina">Collector dossier</p>

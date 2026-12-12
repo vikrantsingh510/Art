@@ -61,7 +61,7 @@ export default async function AdminViewingsPage({ searchParams }) {
       ) : null}
       {!loadError && data.items.length > 0 ? (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-left">
+          <table className="admin-table w-full text-left">
             <thead>
               <tr className="border-b border-fillet label-sm text-patina">
                 <th className="py-3 pr-4">Reference</th>
@@ -74,13 +74,13 @@ export default async function AdminViewingsPage({ searchParams }) {
             <tbody>
               {data.items.map((booking) => (
                 <tr key={booking.id} className={`border-b border-fillet ${booking.status === 'pending_approval' ? 'viewing-pending-row' : ''}`}>
-                  <td className="py-4 pr-4">
+                  <td className="py-4 pr-4" data-label="Reference">
                     <Link href={`/admin/viewings/${booking.id}`} className="text-link">{booking.reference}</Link>
                   </td>
-                  <td className="py-4 pr-4">{booking.status.replaceAll('_', ' ')}</td>
-                  <td className="py-4 pr-4">{formatAdminViewingTime(booking.startsAt, booking.businessTimezone)}</td>
-                  <td className="py-4 pr-4">{booking.pendingAge || '—'}</td>
-                  <td className="py-4">{booking.customerName}</td>
+                  <td className="py-4 pr-4" data-label="Status">{booking.status.replaceAll('_', ' ')}</td>
+                  <td className="py-4 pr-4" data-label="When">{formatAdminViewingTime(booking.startsAt, booking.businessTimezone)}</td>
+                  <td className="py-4 pr-4" data-label="Waiting">{booking.pendingAge || '—'}</td>
+                  <td className="py-4" data-label="Collector">{booking.customerName}</td>
                 </tr>
               ))}
             </tbody>

@@ -63,7 +63,7 @@ export default async function AdminCommissionsPage({ searchParams }) {
       ) : null}
       {!loadError && data.items.length > 0 ? (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-left">
+          <table className="admin-table w-full text-left">
             <thead>
               <tr className="border-b border-fillet label-sm text-patina">
                 <th className="py-3 pr-4">Reference</th>
@@ -76,13 +76,13 @@ export default async function AdminCommissionsPage({ searchParams }) {
             <tbody>
               {data.items.map((item) => (
                 <tr key={item.id} className="border-b border-fillet">
-                  <td className="py-4 pr-4">
+                  <td className="py-4 pr-4" data-label="Reference">
                     <Link href={`/admin/commissions/${item.id}`} className="text-link">{item.reference}</Link>
                   </td>
-                  <td className="py-4 pr-4">{statusLabel(item.status)}</td>
-                  <td className="py-4 pr-4">{item.artist?.name || '—'}</td>
-                  <td className="py-4 pr-4">{item.customerName}</td>
-                  <td className="py-4">{item.createdAt ? new Date(item.createdAt).toLocaleString() : '—'}</td>
+                  <td className="py-4 pr-4" data-label="Status">{statusLabel(item.status)}</td>
+                  <td className="py-4 pr-4" data-label="Artist">{item.artist?.name || '—'}</td>
+                  <td className="py-4 pr-4" data-label="Collector">{item.customerName}</td>
+                  <td className="py-4" data-label="Received">{item.createdAt ? new Date(item.createdAt).toLocaleString() : '—'}</td>
                 </tr>
               ))}
             </tbody>

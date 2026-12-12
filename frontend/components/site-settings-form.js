@@ -203,11 +203,12 @@ export function SiteSettingsForm({ settings = null, artworks = [] }) {
         </span>
       </label>
 
-      <ActionStatus pending={pending} pendingLabel="Saving site settings" message={message} error={error} />
-
-      <button className="btn-primary" type="submit" {...pendingButtonProps(pending)}>
-        {pending ? <ButtonLoader label="Saving" /> : 'Save site settings'}
-      </button>
+      <div className="admin-sticky-actions">
+        <ActionStatus pending={pending} pendingLabel="Saving site settings" message={message} error={error} />
+        <button className="btn-primary" type="submit" {...pendingButtonProps(pending)}>
+          {pending ? <ButtonLoader label="Saving" /> : 'Save site settings'}
+        </button>
+      </div>
     </form>
   );
 }

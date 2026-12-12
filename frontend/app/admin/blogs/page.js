@@ -52,7 +52,7 @@ export default async function AdminBlogsPage({ searchParams }) {
         <EmptyState title="No journal entries in this filter" />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="admin-table w-full text-left text-sm">
             <thead>
               <tr className="label-md text-patina border-b border-fillet">
                 <th className="py-3">Title</th>
@@ -65,13 +65,13 @@ export default async function AdminBlogsPage({ searchParams }) {
             <tbody>
               {data.items.map((blog) => (
                 <tr key={blog.id} className="border-b border-fillet">
-                  <td className="py-4">
+                  <td className="py-4" data-label="Title">
                     <Link href={`/admin/blogs/${blog.id}/edit`}>{blog.title}</Link>
                   </td>
-                  <td>{blog.slug}</td>
-                  <td>{blog.status}</td>
-                  <td>{blog.publishedAt ? new Date(blog.publishedAt).toLocaleDateString('en-IN') : '—'}</td>
-                  <td>
+                  <td data-label="Slug">{blog.slug}</td>
+                  <td data-label="Status">{blog.status}</td>
+                  <td data-label="Published">{blog.publishedAt ? new Date(blog.publishedAt).toLocaleDateString('en-IN') : '—'}</td>
+                  <td className="admin-table-actions">
                     {blog.status === 'published' ? (
                       <Link href={`/journal/${blog.slug}`} className="text-link">View</Link>
                     ) : null}

@@ -100,11 +100,13 @@ export function WhatsappSettingsForm({ settings = null }) {
         />
       </Field>
 
+      <div className="admin-sticky-actions">
       <ActionStatus pending={pending} pendingLabel="Saving settings" message={message} error={error} />
 
       <button className="btn-primary" type="submit" {...pendingButtonProps(pending)}>
         {pending ? <ButtonLoader label="Saving" /> : 'Save settings'}
       </button>
+      </div>
     </form>
   );
 }

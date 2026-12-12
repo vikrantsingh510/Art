@@ -280,6 +280,7 @@ export function BlogForm({ blog = null, mode = 'create' }) {
         <p className="label-md text-patina mb-3">Preview</p>
         <MarkdownBody markdown={fields.body} />
       </div>
+      <div className="admin-sticky-actions">
       <ActionStatus pending={pending} pendingLabel="Saving journal entry" message={message} error={error} />
       <div className="flex flex-wrap gap-3">
         <button className="btn-secondary" type="button" {...pendingButtonProps(pending)} onClick={() => persist('draft')}>
@@ -298,6 +299,7 @@ export function BlogForm({ blog = null, mode = 'create' }) {
             Delete
           </button>
         ) : null}
+      </div>
       </div>
     </form>
   );

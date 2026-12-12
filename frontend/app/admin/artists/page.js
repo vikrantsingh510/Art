@@ -58,7 +58,7 @@ export default async function AdminArtistsPage({ searchParams }) {
         <EmptyState title="No artists in this filter" />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="admin-table w-full text-left text-sm">
             <thead>
               <tr className="label-md text-patina border-b border-fillet">
                 <th className="py-3">Name</th>
@@ -72,20 +72,20 @@ export default async function AdminArtistsPage({ searchParams }) {
             <tbody>
               {data.items.map((artist) => (
                 <tr key={artist.id} className="border-b border-fillet">
-                  <td className="py-4">
+                  <td className="py-4" data-label="Name">
                     <Link href={`/admin/artists/${artist.id}/edit`}>{artist.name}</Link>
                   </td>
-                  <td>{artist.slug}</td>
-                  <td>{artist.status}</td>
-                  <td>
+                  <td data-label="Slug">{artist.slug}</td>
+                  <td data-label="Status">{artist.status}</td>
+                  <td data-label="Homepage">
                     {featuredArtistId && String(artist.id) === String(featuredArtistId) ? (
                       <span className="label-sm text-patina">Spotlight</span>
                     ) : (
                       '—'
                     )}
                   </td>
-                  <td>{artist.publishedAt ? new Date(artist.publishedAt).toLocaleDateString('en-IN') : '—'}</td>
-                  <td>
+                  <td data-label="Published">{artist.publishedAt ? new Date(artist.publishedAt).toLocaleDateString('en-IN') : '—'}</td>
+                  <td className="admin-table-actions">
                     {artist.status === 'published' ? (
                       <Link href={`/artists/${artist.slug}`} className="text-link">View</Link>
                     ) : null}

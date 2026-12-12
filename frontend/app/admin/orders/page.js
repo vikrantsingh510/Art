@@ -82,7 +82,7 @@ export default async function AdminOrdersPage({ searchParams }) {
       ) : null}
       {data.items.length > 0 ? (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[48rem] text-left">
+          <table className="admin-table w-full text-left">
             <thead>
               <tr className="border-b border-fillet label-sm text-patina">
                 <th className="py-3 pr-4">Order</th>
@@ -97,24 +97,24 @@ export default async function AdminOrdersPage({ searchParams }) {
             <tbody>
               {data.items.map((order) => (
                 <tr key={order.id} className="border-b border-fillet align-top">
-                  <td className="py-4 pr-4">
+                  <td className="py-4 pr-4" data-label="Order">
                     <Link href={`/admin/orders/${order.id}`} className="text-link">{order.orderNumber}</Link>
                     <p className="text-xs text-patina mt-1">{order.id}</p>
                   </td>
-                  <td className="py-4 pr-4 text-sm">{formatDate(order.placedAt)}</td>
-                  <td className="py-4 pr-4 text-sm">
+                  <td className="py-4 pr-4 text-sm" data-label="Placed">{formatDate(order.placedAt)}</td>
+                  <td className="py-4 pr-4 text-sm" data-label="Collector">
                     {order.customerFullName || 'Unnamed'}
                     <p className="text-xs text-patina mt-1">{order.customerPhone || 'No phone'}</p>
                   </td>
-                  <td className="py-4 pr-4">{order.itemCount}</td>
-                  <td className="py-4 pr-4">{formatInrFromPaise(order.totalPaise)}</td>
-                  <td className="py-4 pr-4 text-sm">
+                  <td className="py-4 pr-4" data-label="Items">{order.itemCount}</td>
+                  <td className="py-4 pr-4" data-label="Total">{formatInrFromPaise(order.totalPaise)}</td>
+                  <td className="py-4 pr-4 text-sm" data-label="Status">
                     {orderStatusLabel(order.status)}
                     {order.reservationExpiresAt ? (
                       <p className="text-xs text-patina mt-1">Hold until {formatDate(order.reservationExpiresAt)}</p>
                     ) : null}
                   </td>
-                  <td className="py-4 text-sm">{order.paymentStatus || '—'}</td>
+                  <td className="py-4 text-sm" data-label="Payment">{order.paymentStatus || '—'}</td>
                 </tr>
               ))}
             </tbody>

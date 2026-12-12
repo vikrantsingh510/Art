@@ -272,6 +272,7 @@ export function CollectionForm({ collection = null, mode = 'create' }) {
         <CollectionArtworkPicker selected={selectedArtworks} onChange={setSelectedArtworks} />
       </section>
 
+      <div className="admin-sticky-actions">
       <ActionStatus pending={pending} pendingLabel="Saving collection" message={message} error={error} />
 
       <div className="flex flex-wrap gap-3">
@@ -287,6 +288,7 @@ export function CollectionForm({ collection = null, mode = 'create' }) {
           {pending ? <ButtonLoader label="Publishing" /> : 'Save and publish'}
         </button>
         <a className="btn-secondary" href="/admin/collections">Cancel</a>
+      </div>
       </div>
     </form>
   );

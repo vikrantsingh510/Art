@@ -84,7 +84,7 @@ export function AdminViewingAvailability({ initialAvailability, token }) {
             {WEEKDAYS.map((label, weekday) => {
               const row = (schedule.hours || []).find((item) => item.weekday === weekday);
               return (
-                <div key={label} className="grid grid-cols-[7rem_2rem_8rem_8rem] gap-2 items-center text-sm">
+                <div key={label} className="viewing-hours-row text-sm">
                   <span>{label}</span>
                   <input type="checkbox" name={`enabled-${weekday}`} defaultChecked={Boolean(row?.isEnabled)} />
                   <input type="time" className="field-input" name={`start-${weekday}`} defaultValue={minutesToInput(row?.startMinute ?? 11 * 60)} />

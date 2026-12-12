@@ -17,7 +17,7 @@ export function ArtistCard({ artist }) {
               fill
               unoptimized
               sizes="(min-width: 1024px) 33vw, 100vw"
-              className="object-cover"
+              className="object-cover object-top"
             />
           </div>
         ) : (
