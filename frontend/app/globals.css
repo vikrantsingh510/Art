@@ -1495,7 +1495,15 @@ html.nz-dark .site-theme-toggle .moon {
 }
 
 .home-band {
-  padding: clamp(2.5rem, 6vw, 5.5rem) 0;
+  --home-band-space: clamp(2.75rem, 5.2vw, 4.5rem);
+  padding-block: var(--home-band-space);
+}
+
+.home-band:not(.home-band-soft):not(.home-band-dark)
+  + .home-band:not(.home-band-soft):not(.home-band-dark),
+.home-band-soft + .home-band-soft,
+.home-band-dark + .home-band-dark {
+  padding-top: 0;
 }
 
 .home-band-soft {

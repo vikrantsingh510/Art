@@ -69,6 +69,11 @@ test('homepage shade swatches sit below Explore by Artform and use canonical col
   assert.match(styles, /\.home-shade-swatch:focus-visible/);
   assert.match(styles, /@media \(hover: hover\) and \(pointer: fine\)/);
   assert.match(styles, /prefers-reduced-motion:\s*reduce[\s\S]*\.home-shade-swatch i/);
+  assert.match(styles, /--home-band-space:\s*clamp\(/);
+  assert.match(
+    styles,
+    /\.home-band:not\(\.home-band-soft\):not\(\.home-band-dark\)\s*\+\s*\.home-band:not\(\.home-band-soft\):not\(\.home-band-dark\)[\s\S]*padding-top:\s*0/,
+  );
 });
 
 test('shade cards navigate with canonical colour query params and map prototype aliases', () => {
