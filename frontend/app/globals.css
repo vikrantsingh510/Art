@@ -1608,10 +1608,52 @@ html.nz-dark .site-theme-toggle .moon {
 }
 
 .home-curator {
+  --curator-header: 7rem;
+  --curator-gutter: 5.5rem;
+  --curator-max-h: calc(100dvh - var(--curator-header) - var(--curator-gutter));
   display: grid;
   grid-template-columns: 1fr;
-  gap: clamp(1.5rem, 5vw, 5rem);
+  gap: clamp(1.5rem, 3.5vw, 3.5rem);
   align-items: center;
+  max-width: 1280px;
+  margin-inline: auto;
+}
+
+@supports (height: 100svh) {
+  .home-curator {
+    --curator-max-h: calc(100svh - var(--curator-header) - var(--curator-gutter));
+  }
+}
+
+.home-curator-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+}
+
+.home-curator-media {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+}
+
+.home-curator-stage .artwork-image-frame {
+  width: min(100%, calc(var(--curator-max-h) * var(--artwork-aspect, 0.8)));
+  max-width: 100%;
+  max-height: var(--curator-max-h);
+  height: auto;
+  margin-inline: auto;
+}
+
+.home-curator-stage .artwork-image-frame img {
+  object-fit: contain;
+  object-position: center;
+}
+
+.home-curator-copy {
+  min-width: 0;
 }
 
 .home-curator-copy h2 {
@@ -3311,10 +3353,6 @@ button.home-tool {
 }
 
 @media (min-width: 768px) {
-  .home-curator {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  }
-
   .home-budget-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -3335,6 +3373,13 @@ button.home-tool {
 }
 
 @media (min-width: 1024px) {
+  .home-curator {
+    --curator-header: 8.75rem;
+    --curator-gutter: 6rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(2rem, 3.2vw, 4rem);
+  }
+
   .home-trust {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -4478,6 +4523,11 @@ button.home-tool {
   .home-spotlight-card .artwork-card-media:hover .artwork-image-frame {
     background-color: transparent;
     box-shadow: none;
+  }
+
+  .home-curator-stage.artwork-card-media:hover .artwork-image-frame {
+    background-color: var(--color-surface-container-low);
+    box-shadow: inset 0 0 0 1px transparent;
   }
 
   .artwork-card-media:hover .artwork-image-frame img {
