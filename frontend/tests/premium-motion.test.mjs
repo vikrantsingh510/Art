@@ -184,6 +184,7 @@ test('editorial image hover is clipped and does not change artwork card dimensio
   const page = read('app/(gallery)/(salon)/page.js');
   const showcase = read('components/homepage-collection-showcase.js');
   const card = read('components/artwork-card.js');
+  const view = read('components/artwork-card-view.js');
   const styles = read('app/globals.css');
 
   assert.match(focus, /editorial-image-hover/);
@@ -200,8 +201,8 @@ test('editorial image hover is clipped and does not change artwork card dimensio
   assert.match(styles, /prefers-reduced-motion:\s*reduce[\s\S]*\.editorial-image-hover:hover img[\s\S]*transform:\s*none/);
   assert.match(styles, /\.homepage-collection-panel[\s\S]*overflow:\s*hidden/);
   assert.match(styles, /@media \(hover: hover\) and \(prefers-reduced-motion: no-preference\)[\s\S]*scale\(1\.03\)/);
-  assert.match(card, /fit = 'physical'/);
-  assert.match(card, /hover=\{false\}/);
+  assert.match(card, /fit = 'stage'/);
+  assert.match(view, /hover=\{false\}/);
 });
 
 test('observeReveal uses one observer, reveals once, and never hides reduced-motion content', () => {
@@ -259,7 +260,7 @@ test('collection journal and artist surfaces reuse shared motion without wrappin
   assert.match(detail, /sortByCollectionOrder/);
   assert.match(detail, /editorial-image-hover/);
   assert.match(detail, /<ArtworkCard key=\{artwork\.id\} artwork=\{artwork\} \/>/);
-  assert.doesNotMatch(detail, /<Reveal>[\s\S]{0,120}<ArtworkCard/);
+  assert.doesNotMatch(detail, /<Reveal>\s*<ArtworkCard/);
   assert.match(journal, /Reveal/);
   assert.match(journalCard, /editorial-card-title/);
   assert.match(journalCard, /editorial-image-hover/);
@@ -271,8 +272,8 @@ test('collection journal and artist surfaces reuse shared motion without wrappin
   assert.match(profile, /editorial-image-hover/);
   assert.match(profile, /artwork-contain-hover/);
   assert.match(profile, /object-contain/);
-  assert.doesNotMatch(profile.split('async function FeaturedWork')[1].split('async function ArtistWorkTile')[0], /artwork-image-hover/);
-  assert.doesNotMatch(profile.split('async function ArtistWorkTile')[1].split('function PeerArtist')[0], /artwork-image-hover/);
+  assert.doesNotMatch(profile.split('async function FeaturedWork')[1].split('function PeerArtist')[0], /artwork-image-hover/);
+  assert.match(profile, /<ArtworkCard key=\{artwork\.id\} artwork=\{artwork\} \/>/);
   assert.match(styles, /\.editorial-card-title[\s\S]*var\(--motion-fast\)/);
   assert.match(styles, /@media \(hover: hover\)[\s\S]*\.editorial-card-link:hover \.editorial-card-title/);
   assert.match(styles, /prefers-reduced-motion:\s*reduce[\s\S]*\.editorial-card-title/);

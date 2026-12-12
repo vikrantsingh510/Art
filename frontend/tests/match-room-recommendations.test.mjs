@@ -263,6 +263,7 @@ test('recommendation view distinguishes loading, error, unclassified and empty g
 test('recommendation UI uses real artwork links and does not alter the homepage tile', () => {
   const panel = read('components/match-room-recommendations.js');
   const card = read('components/match-room-recommendation-card.js');
+  const view = read('components/artwork-card-view.js');
   const studio = read('components/match-room-studio.js');
   const page = read('app/dev/match-room/page.js');
   const detector = read('components/match-room-colour-detector.js');
@@ -283,9 +284,11 @@ test('recommendation UI uses real artwork links and does not alter the homepage 
   assert.match(panel, /Show fewer Harmonise artworks/);
   assert.match(panel, /\$\{testId\}-explore/);
   assert.match(panel, /match-room-catalogue-truncated/);
-  assert.match(card, /\/artwork\/\$\{artwork\.id\}/);
-  assert.match(card, /formatInrFromPaise/);
-  assert.match(card, /ArtworkImage/);
+  assert.match(card, /ArtworkCardView/);
+  assert.match(card, /showFavourite=\{false\}/);
+  assert.match(view, /\/artwork\/\$\{artwork\.id\}/);
+  assert.match(view, /formatInrFromPaise/);
+  assert.match(view, /ArtworkImage/);
   assert.match(studio, /MatchRoomColourDetector/);
   assert.match(studio, /matchRoomActiveCategories/);
   assert.match(page, /MatchRoomStudio/);

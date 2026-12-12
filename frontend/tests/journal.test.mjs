@@ -75,6 +75,7 @@ test('homepage journal teaser uses compact 16:10 cards without changing the list
 test('journal detail links related artworks to /artwork/{id}', () => {
   const detail = read('app/(gallery)/journal/[slug]/page.js');
   const card = read('components/artwork-card.js');
+  const view = read('components/artwork-card-view.js');
   const journalCard = read('components/journal-card.js');
   assert.match(detail, /ArtworkCard/);
   assert.match(detail, /blog\.artworks/);
@@ -82,8 +83,9 @@ test('journal detail links related artworks to /artwork/{id}', () => {
   assert.match(detail, /editorial-image-hover/);
   assert.match(journalCard, /editorial-image-hover/);
   assert.match(journalCard, /editorial-card-title/);
-  assert.match(card, /href=\{`\/artwork\/\$\{artwork\.id\}`\}/);
-  assert.match(card, /hover=\{false\}/);
+  assert.match(card, /ArtworkCardView/);
+  assert.match(view, /href=\{`\/artwork\/\$\{artwork\.id\}`\}/);
+  assert.match(view, /hover=\{false\}/);
 });
 
 test('cover upload uses the artwork-images blogs/{blogId}/cover.{ext} prefix', () => {

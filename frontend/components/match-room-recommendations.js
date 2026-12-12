@@ -33,7 +33,7 @@ function RecommendationGroup({
       <h2 id={`${testId}-heading`} className="font-display text-2xl">{heading}</h2>
       <p className="mt-2 text-sm text-on-surface-variant">{supporting}</p>
       {visible.length > 0 ? (
-        <div className="explore-grid mt-8">
+        <div className="artwork-listing-grid mt-8">
           {visible.map((artwork) => (
             <MatchRoomRecommendationCard key={artwork.id} artwork={artwork} />
           ))}

@@ -311,7 +311,7 @@ export default async function ArtworkDetailPage({ params }) {
       {related.length > 0 ? (
         <section className="pdp-related" aria-labelledby="pdp-related-heading">
           <h2 id="pdp-related-heading" className="pdp-related-title">You may also love</h2>
-          <div className="explore-grid">
+          <div className="artwork-listing-grid">
             {related.map((item) => (
               <ArtworkCard key={item.id} artwork={item} />
             ))}

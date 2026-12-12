@@ -355,7 +355,7 @@ export function ArtDnaQuiz({ deckPayload, signedIn = false }) {
                     <Link key={artwork.id} href={`/artwork/${artwork.id}`} className="dna-rec">
                       <span className="dna-rec-art">
                         {recUrl ? (
-                          <Image src={recUrl} alt={recImage?.altText || artwork.title} fill unoptimized className="object-cover" />
+                          <Image src={recUrl} alt={recImage?.altText || artwork.title} fill unoptimized className="object-contain" />
                         ) : null}
                       </span>
                       <b>{artwork.title}</b>

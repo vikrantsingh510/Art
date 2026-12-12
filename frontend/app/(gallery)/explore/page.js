@@ -51,7 +51,7 @@ export default async function ExplorePage({ searchParams }) {
   return (
     <>
       <p className="explore-count">{artworks.total} {artworks.total === 1 ? 'work' : 'works'}</p>
-      <div className="explore-grid">
+      <div className="artwork-listing-grid">
         {artworks.items.map((artwork) => (
           <ArtworkCard key={artwork.id} artwork={artwork} />
         ))}

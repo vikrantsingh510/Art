@@ -57,9 +57,11 @@ test('artist detail lists published artworks and preserves story and works ancho
   assert.match(detail, /listArtists/);
   assert.match(profile, /artwork\.story/);
   assert.match(profile, /FeaturedWork/);
-  assert.match(profile, /ArtistWorkTile/);
+  assert.match(profile, /ArtworkCard/);
+  assert.match(profile, /artwork-listing-grid/);
   assert.match(profile, /ArtworkFavouriteButton/);
-  assert.match(profile, /absolute top-3 left-3 bg-surface\/90/);
+  assert.doesNotMatch(profile, /ArtistWorkTile/);
+  assert.doesNotMatch(profile, /absolute top-3 left-3 bg-surface\/90/);
   assert.match(profile, /artist\.artworks/);
   assert.match(profile, /href=\{`\/artwork\/\$\{artwork\.id\}`\}/);
   assert.match(profile, /id="story"/);
@@ -67,12 +69,12 @@ test('artist detail lists published artworks and preserves story and works ancho
   assert.match(profile, /editorial-image-hover/);
   assert.match(profile, /artwork-contain-hover/);
   assert.match(profile, /object-contain/);
-  assert.doesNotMatch(profile.split('async function FeaturedWork')[1].split('async function ArtistWorkTile')[0], /artwork-image-hover/);
+  assert.doesNotMatch(profile.split('async function FeaturedWork')[1].split('function PeerArtist')[0], /artwork-image-hover/);
   assert.match(profile, /The story behind the work/);
   assert.match(profile, /Selected works/);
   assert.match(profile, /Discover more original art/);
   assert.doesNotMatch(profile, /Born 1986|Meera Sen-Gupta|Devendra Varma|Ananya Ghosh|VÉRITÉ|#VER-ATELIER/);
-  assert.match(card, /href=\{`\/artwork\/\$\{artwork\.id\}`\}/);
+  assert.match(card, /ArtworkCardView/);
 });
 
 test('artwork detail links associated artists to /artists/{slug}', () => {

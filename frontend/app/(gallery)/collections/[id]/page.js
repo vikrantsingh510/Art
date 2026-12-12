@@ -79,7 +79,7 @@ export default async function CollectionDetailPage({ params }) {
           <EmptyState title="This hanging has no published works yet." />
         ) : (
           <Reveal>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-16">
+            <div className="artwork-listing-grid">
               {artworks.map((artwork) => (
                 <ArtworkCard key={artwork.id} artwork={artwork} />
               ))}

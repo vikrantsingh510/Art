@@ -233,7 +233,7 @@ export function CommissionAnArtistForm({
                     <Link key={work.id} href={`/artwork/${work.id}`} className="commission-work">
                       <span className="commission-work-art">
                         {url ? (
-                          <Image src={url} alt={image?.altText || work.title} fill unoptimized className="object-cover" />
+                          <Image src={url} alt={image?.altText || work.title} fill unoptimized className="object-contain" />
                         ) : null}
                       </span>
                       <span className="sm">{work.title}</span>

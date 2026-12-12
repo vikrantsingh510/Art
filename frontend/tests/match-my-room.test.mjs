@@ -64,6 +64,7 @@ test('photo processing stays in the browser and recommendations keep Phase 3 con
   const studio = read('components/match-room-studio.js');
   const recs = read('components/match-room-recommendations.js');
   const card = read('components/match-room-recommendation-card.js');
+  const view = read('components/artwork-card-view.js');
   const page = read('app/(gallery)/match-my-room/page.js');
 
   assert.match(detector, /Upload room photo/);
@@ -89,6 +90,8 @@ test('photo processing stays in the browser and recommendations keep Phase 3 con
   assert.match(recs, /Explore all Harmonise artworks/);
   assert.match(recs, /Explore all Statement Contrast artworks/);
   assert.match(detector, /JPEG, PNG, WebP or GIF/);
-  assert.match(card, /\/artwork\/\$\{artwork\.id\}/);
-  assert.match(card, /formatInrFromPaise/);
+  assert.match(card, /ArtworkCardView/);
+  assert.match(card, /showFavourite=\{false\}/);
+  assert.match(view, /\/artwork\/\$\{artwork\.id\}/);
+  assert.match(view, /formatInrFromPaise/);
 });

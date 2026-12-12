@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { ArtworkCard } from '@/components/artwork-card';
 import { ArtworkFavouriteButton } from '@/components/artwork-favourite-button';
 import { MarkdownBody } from '@/components/markdown-body';
 import { Reveal } from '@/components/reveal';
@@ -86,58 +87,6 @@ async function FeaturedWork({ artwork }) {
         </div>
       </div>
     </div>
-  );
-}
-
-async function ArtistWorkTile({ artwork }) {
-  const image = primaryArtworkImage(artwork);
-  const imageUrl = artworkStorefrontImageUrl(artwork, image);
-  const dimensions = formatDimensions(artwork);
-  const available = availabilityLabel(artwork);
-  const meta = [artwork.medium, dimensions].filter(Boolean).join(' · ');
-  const saved = await loadArtworkFavouriteSaved(artwork.id);
-
-  return (
-    <article className="bg-surface border border-fillet flex flex-col justify-between min-w-0">
-      <div>
-        <div className="relative">
-          <Link href={`/artwork/${artwork.id}`} className="artwork-contain-hover block relative aspect-[4/3] bg-surface-container overflow-hidden">
-            {imageUrl ? (
-              <Image
-                src={imageUrl}
-                alt={image?.altText || artwork.title}
-                fill
-                unoptimized
-                sizes="(min-width: 1024px) 30vw, 100vw"
-                className="object-contain"
-              />
-            ) : null}
-            <span className="absolute top-3 left-3 bg-surface/90 label-sm text-ink uppercase tracking-widest px-2.5 py-1">
-              {available}
-            </span>
-          </Link>
-          <ArtworkFavouriteButton artworkId={artwork.id} saved={saved} />
-        </div>
-        <div className="p-6 space-y-2">
-          {dimensions ? (
-            <p className="label-sm text-outline uppercase tracking-wider">{dimensions}</p>
-          ) : null}
-          <h3 className="font-display text-[22px] italic leading-8 text-ink">
-            <Link href={`/artwork/${artwork.id}`}>{artwork.title}</Link>
-          </h3>
-          {meta ? <p className="text-[13px] leading-5 text-on-surface-variant">{meta}</p> : null}
-          <div className="pt-4 border-t border-fillet flex justify-between items-baseline gap-3">
-            <span className="label-sm text-outline">Valuation</span>
-            <span className="font-display text-[18px] text-ink">{formatInrFromPaise(artwork.pricePaise)}</span>
-          </div>
-        </div>
-      </div>
-      <div className="px-6 pb-6 pt-2">
-        <Button href={`/artwork/${artwork.id}`} variant="secondary" className="w-full">
-          Inspect artwork
-        </Button>
-      </div>
-    </article>
   );
 }
 
@@ -337,9 +286,9 @@ export function ArtistProfile({ artist, peers = [] }) {
             <Reveal className="space-y-8">
               {featured ? <FeaturedWork artwork={featured} /> : null}
               {remaining.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-8">
+                <div className="artwork-listing-grid">
                   {remaining.map((artwork) => (
-                    <ArtistWorkTile key={artwork.id} artwork={artwork} />
+                    <ArtworkCard key={artwork.id} artwork={artwork} />
                   ))}
                 </div>
               ) : null}

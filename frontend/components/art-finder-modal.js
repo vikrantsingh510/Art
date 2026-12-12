@@ -348,7 +348,7 @@ export function ArtFinderModal({
             ) : null}
 
             {status === 'ready' && artworks.length > 0 ? (
-              <div className="explore-grid mt-8" data-testid="art-finder-grid">
+              <div className="artwork-listing-grid mt-8" data-testid="art-finder-grid">
                 {artworks.map((artwork) => (
                   <ArtworkCardView
                     key={artwork.id}

@@ -204,7 +204,7 @@ export default async function HomePage() {
             action={<Button href="/contact" variant="secondary">Make an inquiry</Button>}
           />
         ) : catalogueArtworks.length === 0 ? null : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-16">
+          <div className="artwork-listing-grid">
             {catalogueArtworks.map((artwork) => (
               <ArtworkCard key={artwork.id} artwork={artwork} />
             ))}

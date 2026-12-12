@@ -48,6 +48,13 @@ export function availabilityLabel(artwork) {
   return 'Unavailable';
 }
 
+export function listingAvailabilityLabel(artwork) {
+  if (!artwork || artwork.isPurchasable) {
+    return null;
+  }
+  return availabilityLabel(artwork);
+}
+
 export function orderStatusLabel(status) {
   const labels = {
     pending_payment: 'Payment pending',

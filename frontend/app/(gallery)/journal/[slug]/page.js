@@ -112,7 +112,7 @@ export default async function JournalDetailPage({ params }) {
             <p className="label-sm text-patina">On view</p>
             <h2 className="font-display text-3xl mt-2">Related artworks</h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-16">
+          <div className="artwork-listing-grid">
             {blog.artworks.map((artwork) => (
               <ArtworkCard key={artwork.id} artwork={artwork} />
             ))}

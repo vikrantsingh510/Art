@@ -92,7 +92,7 @@ export function ArtworkFavouriteButton({ artworkId, saved: savedProp = false }) 
     <div className="absolute top-3 right-3 z-10">
       <button
         type="button"
-        className={`artwork-favourite-button inline-flex h-12 w-12 items-center justify-center bg-transparent disabled:opacity-60${saved ? ' is-saved' : ''}`}
+        className={`artwork-favourite-button inline-flex h-12 w-12 items-center justify-center disabled:opacity-60${saved ? ' is-saved' : ''}`}
         aria-label={label}
         title={error || label}
         aria-pressed={saved}

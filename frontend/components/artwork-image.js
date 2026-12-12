@@ -24,7 +24,9 @@ export function ArtworkImage({
     className,
   ].filter(Boolean).join(' ');
 
-  const aspect = fit === 'physical' ? previewAspectRatio(artwork) : { width: 4, height: 5, source: 'salon' };
+  const aspect = fit === 'physical'
+    ? previewAspectRatio(artwork)
+    : { width: 4, height: 5, source: fit === 'stage' ? 'stage' : 'salon' };
   const frameStyle = {
     aspectRatio: `${aspect.width} / ${aspect.height}`,
     '--artwork-aspect': String(aspect.width / aspect.height),

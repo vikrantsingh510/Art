@@ -59,13 +59,16 @@ test('favourite labels and login next path stay on the approved copy', () => {
 
 test('artwork card overlays the heart outside the image navigation link', () => {
   const card = read('components/artwork-card.js');
+  const view = read('components/artwork-card-view.js');
   assert.match(card, /showFavourite = true/);
   assert.match(card, /loadArtworkFavouriteSaved/);
-  assert.match(card, /ArtworkFavouriteButton/);
-  assert.match(card, /<Link href=\{`\/artwork\/\$\{artwork\.id\}`\} className="block">/);
-  assert.match(card, /<\/Link>\s*\{showFavourite \? \(/);
-  assert.match(card, /ArtworkFavouriteButton artworkId=\{artwork\.id\} saved=\{saved\}/);
+  assert.match(card, /ArtworkCardView/);
+  assert.match(view, /ArtworkFavouriteButton/);
+  assert.match(view, /<Link href=\{`\/artwork\/\$\{artwork\.id\}`\} className="block">/);
+  assert.match(view, /<\/Link>\s*\{showFavourite \? \(/);
+  assert.match(view, /ArtworkFavouriteButton artworkId=\{artwork\.id\} saved=\{saved\}/);
   assert.doesNotMatch(card, /useEffect|useState|'use client'/);
+  assert.doesNotMatch(view, /useEffect|useState|'use client'/);
 });
 
 test('favourite button toggles the existing wishlist APIs with pending and login redirect', () => {
@@ -96,21 +99,24 @@ test('favourite button toggles the existing wishlist APIs with pending and login
   assert.doesNotMatch(button, /useQuery|QueryClient|react-query/i);
 
   const styles = read('app/globals.css');
-  assert.match(styles, /\.artwork-favourite-button[\s\S]*background:\s*transparent/);
-  assert.match(styles, /\.artwork-favourite-icon[\s\S]*drop-shadow/);
-  assert.match(styles, /\.artwork-favourite-button\.is-saved[\s\S]*fill:\s*var\(--color-ivory\)/);
-  assert.match(styles, /\.artwork-favourite-button\.is-saved[\s\S]*stroke:\s*var\(--color-ivory\)/);
+  assert.match(styles, /\.artwork-favourite-button[\s\S]*background:\s*var\(--color-surface\)/);
+  assert.match(styles, /\.artwork-favourite-button[\s\S]*border-radius:\s*50%/);
+  assert.match(styles, /\.artwork-favourite-button[\s\S]*color:\s*var\(--color-ink\)/);
+  assert.match(styles, /\.artwork-favourite-button\.is-saved[\s\S]*color:\s*var\(--color-antique\)/);
+  assert.match(styles, /\.artwork-favourite-button\.is-saved[\s\S]*fill:\s*currentColor/);
+  assert.match(styles, /\.artwork-favourite-button:focus-visible[\s\S]*outline:\s*2px solid var\(--color-antique\)/);
   assert.doesNotMatch(styles, /\.artwork-favourite-button\.is-saved[\s\S]{0,400}fill:\s*var\(--color-secondary\)/);
-  assert.doesNotMatch(styles, /\.artwork-favourite-button[\s\S]{0,120}background:\s*#/);
+  assert.doesNotMatch(styles, /\.artwork-favourite-button \{[^}]*background:\s*#/);
 });
 
-test('artist profile tiles show the heart and keep the availability badge off the heart', () => {
+test('artist profile featured work keeps the heart and remaining works use ArtworkCard', () => {
   const profile = read('components/artist-profile.js');
   assert.match(profile, /ArtworkFavouriteButton/);
   assert.match(profile, /loadArtworkFavouriteSaved/);
   assert.match(profile, /async function FeaturedWork/);
-  assert.match(profile, /async function ArtistWorkTile/);
-  assert.match(profile, /absolute top-3 left-3 bg-surface\/90/);
+  assert.match(profile, /ArtworkCard/);
+  assert.doesNotMatch(profile, /ArtistWorkTile/);
+  assert.doesNotMatch(profile, /absolute top-3 left-3 bg-surface\/90/);
   assert.doesNotMatch(profile, /absolute top-3 right-3 bg-surface\/90/);
 });
 

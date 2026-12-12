@@ -71,6 +71,7 @@ test('premium motion tokens and Batch A interactions stay CSS-only', () => {
   const pageTransition = read('components/page-transition.js');
   const artworkImage = read('components/artwork-image.js');
   const artworkCard = read('components/artwork-card.js');
+  const artworkCardView = read('components/artwork-card-view.js');
 
   assert.match(css, /--motion-fast:\s*180ms/);
   assert.match(css, /--motion:\s*280ms/);
@@ -104,7 +105,8 @@ test('premium motion tokens and Batch A interactions stay CSS-only', () => {
   assert.match(pageTransition, /page-enter/);
   assert.match(artworkImage, /artwork-image-fade/);
   assert.match(artworkImage, /ArtworkImageFade/);
-  assert.match(artworkCard, /hover=\{false\}/);
+  assert.match(artworkCard, /ArtworkCardView/);
+  assert.match(artworkCardView, /hover=\{false\}/);
 });
 
 test('route loading coverage is in place for data-heavy salon and console pages', () => {

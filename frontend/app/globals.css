@@ -4747,7 +4747,8 @@ button.home-tool {
   .artwork-image-hover:hover,
   .editorial-image-hover:hover img,
   .homepage-collection-panel:hover .homepage-collection-media img,
-  .homepage-collection-panel:focus-visible .homepage-collection-media img {
+  .homepage-collection-panel:focus-visible .homepage-collection-media img,
+  .artwork-favourite-button:hover:not(:disabled) .artwork-favourite-icon {
     transform: none;
   }
 
@@ -5201,10 +5202,27 @@ button.home-tool {
   color: var(--color-on-surface-variant);
 }
 
+.artwork-listing-grid,
 .explore-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 1.75rem 1.35rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .artwork-listing-grid,
+  .explore-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.75rem 1.75rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .artwork-listing-grid,
+  .explore-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3.5rem 2rem;
+  }
 }
 
 @media (max-width: 1000px) {
@@ -5264,13 +5282,6 @@ button.home-tool {
   }
 }
 
-@media (max-width: 600px) {
-  .explore-grid {
-    grid-template-columns: 1fr;
-    gap: 2rem 0.75rem;
-  }
-}
-
 .account-nav-link {
   transition: color var(--motion-fast) var(--motion-ease), border-color var(--motion) var(--motion-ease);
 }
@@ -5304,18 +5315,21 @@ button.home-tool {
 }
 
 .artwork-favourite-button {
-  background: transparent;
+  background: var(--color-surface);
   border: 0;
-  box-shadow: none;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-fillet) 88%, transparent),
+    0 1px 6px color-mix(in srgb, var(--color-ink) 14%, transparent);
   cursor: pointer;
-  color: var(--color-ivory);
+  color: var(--color-ink);
 }
 
 .artwork-favourite-icon {
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
   overflow: visible;
-  transition: transform 200ms ease-out, filter 200ms ease-out;
+  transition: transform 200ms ease-out, color 200ms ease-out;
 }
 
 .artwork-favourite-icon path {
@@ -5323,32 +5337,32 @@ button.home-tool {
   stroke-linecap: round;
 }
 
-.artwork-favourite-button:not(.is-saved) .artwork-favourite-icon,
-.artwork-favourite-button[data-saved='false'] .artwork-favourite-icon {
-  filter:
-    drop-shadow(0 1px 2px rgba(17, 17, 16, 0.78))
-    drop-shadow(0 0 1px rgba(17, 17, 16, 0.5));
-}
-
 .artwork-favourite-button:not(.is-saved) .artwork-favourite-icon path,
 .artwork-favourite-button[data-saved='false'] .artwork-favourite-icon path {
   fill: none;
-  stroke: var(--color-ivory);
-  stroke-width: 2.15;
+  stroke: currentColor;
+  stroke-width: 1.6;
 }
 
-.artwork-favourite-button.is-saved .artwork-favourite-icon,
-.artwork-favourite-button[data-saved='true'] .artwork-favourite-icon {
-  filter:
-    drop-shadow(0 1px 2px rgba(17, 17, 16, 0.78))
-    drop-shadow(0 0 1px rgba(17, 17, 16, 0.5));
+.artwork-favourite-button.is-saved,
+.artwork-favourite-button[data-saved='true'] {
+  color: var(--color-antique);
 }
 
 .artwork-favourite-button.is-saved .artwork-favourite-icon path,
 .artwork-favourite-button[data-saved='true'] .artwork-favourite-icon path {
-  fill: var(--color-ivory);
-  stroke: var(--color-ivory);
-  stroke-width: 1.85;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.45;
+}
+
+.artwork-favourite-button:hover:not(:disabled) {
+  background: var(--color-ivory);
+  color: var(--color-plum);
+}
+
+html.nz-dark .artwork-favourite-button:hover:not(:disabled) {
+  color: var(--color-antique);
 }
 
 .artwork-favourite-button:hover:not(:disabled) .artwork-favourite-icon {
@@ -7040,8 +7054,11 @@ button.home-tool {
 .commission-work-art {
   position: relative;
   display: block;
-  background: #1d1416;
   overflow: hidden;
+}
+
+.commission-artist-pic {
+  background: #1d1416;
 }
 
 .commission-artist-pic {
@@ -7058,6 +7075,12 @@ button.home-tool {
 .commission-work-art {
   aspect-ratio: 3 / 4;
   margin-bottom: 0.35rem;
+  background: var(--color-surface-container-low);
+}
+
+.commission-work-art img {
+  object-fit: contain;
+  object-position: center;
 }
 
 .commission-steps {
@@ -7267,9 +7290,14 @@ button.home-tool {
   position: relative;
   display: block;
   aspect-ratio: 3 / 4;
-  background: #1d1416;
+  background: var(--color-surface-container-low);
   margin-bottom: 0.4rem;
   overflow: hidden;
+}
+
+.dna-rec-art img {
+  object-fit: contain;
+  object-position: center;
 }
 
 @media (max-width: 600px) {

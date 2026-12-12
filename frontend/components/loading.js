@@ -1,5 +1,3 @@
-import { previewAspectRatio } from '@/lib/ar-assets/storefront';
-
 export function Skeleton({ className = '' }) {
   return <div className={`skeleton-block ${className}`} aria-hidden="true" />;
 }
@@ -66,18 +64,13 @@ export function SectionSkeleton({ lines = 3 }) {
 }
 
 export function ArtworkCardSkeleton({ artwork } = {}) {
-  const aspect = artwork
-    ? previewAspectRatio(artwork)
-    : { width: 4, height: 5, source: 'fallback' };
   return (
-    <article className="space-y-4" aria-hidden="true">
-      <ImagePlaceholder aspectRatio={`${aspect.width} / ${aspect.height}`} />
-      <Skeleton className="h-2 w-20" />
+    <article className="artwork-card space-y-4 min-w-0" aria-hidden="true" data-artwork-id={artwork?.id || undefined}>
+      <ImagePlaceholder aspectRatio="4 / 5" />
       <Skeleton className="h-7 w-3/4" />
       <Skeleton className="h-4 w-1/2" />
-      <hr className="hairline" />
       <Skeleton className="h-3 w-2/5" />
-      <Skeleton className="h-4 w-24" />
+      <Skeleton className="h-5 w-24" />
     </article>
   );
 }
@@ -85,7 +78,7 @@ export function ArtworkCardSkeleton({ artwork } = {}) {
 export function ArtworkGridSkeleton({
   count = 6,
   artworks,
-  className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-16',
+  className = 'artwork-listing-grid',
 }) {
   const items = Array.isArray(artworks) && artworks.length > 0
     ? artworks

@@ -25,7 +25,7 @@ export default async function WishlistPage() {
           action={<Button href="/explore" variant="secondary">Explore the collection</Button>}
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+        <div className="artwork-listing-grid">
           {items.map((item) => (
             item.artwork ? (
               <div key={item.id} className="space-y-4">

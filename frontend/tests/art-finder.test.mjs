@@ -418,8 +418,10 @@ test('Art Finder modal uses the production listArtworks client and honest result
   assert.match(modal, /artFinderFallbackListQuery/);
   assert.match(modal, /rankArtFinderResults/);
   assert.match(modal, /ArtworkCardView/);
-  assert.match(cardView, /availabilityLabel\(artwork\)/);
+  assert.match(modal, /artwork-listing-grid/);
+  assert.match(cardView, /listingAvailabilityLabel\(artwork\)/);
   assert.match(cardView, /formatInrFromPaise\(artwork\.pricePaise\)/);
+  assert.match(cardView, /fit = 'stage'/);
   assert.match(modal, /EmptyState/);
   assert.match(modal, /ErrorState/);
   assert.match(modal, /InlineLoader/);
