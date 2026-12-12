@@ -32,6 +32,20 @@ export default async function AccountPage() {
               : ''}
           </p>
         </Link>
+        <Link href="/account/commissions" className="editorial-card-link border border-fillet p-6">
+          <p className="label-md text-patina">Commissions</p>
+          <p className="editorial-card-title font-display text-2xl mt-2">Artist briefs</p>
+          <p className="text-sm text-on-surface-variant mt-3">
+            Briefs you sent while signed in, with their salon status.
+          </p>
+        </Link>
+        <Link href="/account/art-dna" className="editorial-card-link border border-fillet p-6">
+          <p className="label-md text-patina">Art DNA</p>
+          <p className="editorial-card-title font-display text-2xl mt-2">Collector reading</p>
+          <p className="text-sm text-on-surface-variant mt-3">
+            Traditions and colours from works you loved, saved to this account.
+          </p>
+        </Link>
         <Link href="/account/orders" className="editorial-card-link border border-fillet p-6">
           <p className="label-md text-patina">Orders</p>
           <p className="editorial-card-title font-display text-2xl mt-2">Reservation history</p>

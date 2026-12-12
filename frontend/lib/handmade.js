@@ -2,7 +2,7 @@ import { artworkStorefrontImageUrl } from './media.js';
 
 export const HANDMADE_ROUTE = '/handmade';
 export const HANDMADE_VERIFY_HREF = '/verify';
-export const HANDMADE_VIEWING_HREF = '/contact';
+export const HANDMADE_VIEWING_HREF = '/live-studio-viewing';
 
 export const HANDMADE_COPY = {
   breadcrumb: 'Original or print?',
@@ -58,7 +58,7 @@ export const HANDMADE_PROMISES = [
   },
   {
     title: 'See it before you buy',
-    body: 'Request a private viewing through the salon. A live studio booking calendar is not on this site yet.',
+    body: 'Request a private studio viewing on this website. Choose a mode, date and time; the salon confirms the request before a meeting link is issued. Pending requests do not include a video link.',
   },
   {
     title: 'Authenticity information',

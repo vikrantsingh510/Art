@@ -90,6 +90,35 @@ export const EMAIL_TEMPLATES = {
       ].filter((line) => line !== '').join('\n');
     },
   },
+  'commission.submitted_customer': {
+    subject: 'We received your commission brief',
+    text(payload) {
+      return [
+        greeting(payload),
+        '',
+        `We have received commission request ${payload.reference || ''}. This is an acknowledgement, not a confirmed price or delivery date.`,
+        payload.artistName ? `Artist: ${payload.artistName}.` : '',
+        payload.artformName ? `Tradition: ${payload.artformName}.` : '',
+        'The salon will review the brief with the artist and contact you before any payment is requested.',
+        '',
+        "Maison d'Art",
+      ].filter((line) => line !== '').join('\n');
+    },
+  },
+  'commission.submitted_admin': {
+    subject: 'New commission request',
+    text(payload) {
+      return [
+        'A collector submitted a commission brief.',
+        `Reference: ${payload.reference || ''}`,
+        payload.artistName ? `Artist: ${payload.artistName}` : '',
+        payload.artformName ? `Tradition: ${payload.artformName}` : '',
+        'Review the request in the curatorial console. Price and timing are agreed with the collector outside this form.',
+        '',
+        "Maison d'Art",
+      ].filter(Boolean).join('\n');
+    },
+  },
   'viewing.requested_admin': {
     subject: 'New live studio viewing request',
     text(payload) {

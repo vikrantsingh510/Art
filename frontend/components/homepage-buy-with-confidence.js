@@ -13,11 +13,15 @@ export function HomepageBuyWithConfidence({
   viewingRequestAvailable = false,
   rakingLightArtworkHref = null,
   masterpieceStoryArtworkHref = null,
+  commissionAvailable = false,
+  artDnaAvailable = false,
 } = {}) {
   const features = liveBuyWithConfidenceFeatures({
     viewingRequestAvailable,
     rakingLightArtworkHref,
     masterpieceStoryArtworkHref,
+    commissionAvailable,
+    artDnaAvailable,
   });
   if (features.length === 0) {
     return null;

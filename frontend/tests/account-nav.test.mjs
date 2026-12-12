@@ -17,6 +17,7 @@ test('nested account pages highlight their own nav item', () => {
   assert.equal(isAccountNavActive('/account/viewings/ANZ-VW-TEST', '/account/viewings'), true);
   assert.equal(isAccountNavActive('/account/orders', '/account/orders'), true);
   assert.equal(isAccountNavActive('/account/orders/lot-1', '/account/orders'), true);
+  assert.equal(isAccountNavActive('/account/art-dna', '/account/art-dna'), true);
 });
 
 test('profile is not treated as addresses or orders', () => {
@@ -28,6 +29,6 @@ test('profile is not treated as addresses or orders', () => {
 test('account dossier lists the collector side-menu destinations', () => {
   assert.deepEqual(
     ACCOUNT_NAV_LINKS.map((link) => link.label),
-    ['Overview', 'Profile', 'Addresses', 'Wishlist', 'Bag', 'Studio viewings', 'Orders'],
+    ['Overview', 'Profile', 'Addresses', 'Wishlist', 'Bag', 'Studio viewings', 'Commissions', 'Art DNA', 'Orders'],
   );
 });

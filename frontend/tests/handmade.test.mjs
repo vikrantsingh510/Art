@@ -32,7 +32,7 @@ function read(relativePath) {
 test('handmade route is public and uses the six signs plus honest promises', () => {
   assert.equal(HANDMADE_ROUTE, '/handmade');
   assert.equal(HANDMADE_VERIFY_HREF, '/verify');
-  assert.equal(HANDMADE_VIEWING_HREF, '/contact');
+  assert.equal(HANDMADE_VIEWING_HREF, '/live-studio-viewing');
   assert.equal(fs.existsSync(path.join(frontendRoot, 'app/(gallery)/handmade/page.js')), true);
 
   const page = read('app/(gallery)/handmade/page.js');
@@ -65,8 +65,13 @@ test('handmade route is public and uses the six signs plus honest promises', () 
     ['Signed originals', 'Certificate and ledger', 'See it before you buy', 'Authenticity information'],
   );
   assert.match(HANDMADE_PROMISES[1].body, /does not independently prove/);
+  assert.match(HANDMADE_PROMISES[2].body, /on this website/);
+  assert.match(HANDMADE_PROMISES[2].body, /salon confirms the request/);
+  assert.doesNotMatch(HANDMADE_PROMISES[2].body, /calendar is not on this site|write to the salon/);
   assert.match(HANDMADE_PROMISES[3].body, /do not claim/);
   assert.doesNotMatch(JSON.stringify(HANDMADE_PROMISES), /refund it in full/);
+  assert.doesNotMatch(read('lib/handmade.js'), /A live studio booking calendar is not on this site yet/);
+  assert.doesNotMatch(page, /href=\{?['"]\/contact['"]\}?/);
 });
 
 test('comparison slider clip path follows the range and stays within 0–100', () => {
@@ -137,6 +142,10 @@ test('Buy with Confidence homepage section shows only the live tiles in product 
       assert.equal(feature.href, '/authenticity-ledger');
     } else if (feature.id === 'live-studio-viewing') {
       assert.equal(feature.href, '/live-studio-viewing');
+    } else if (feature.id === 'commission-an-artist') {
+      assert.equal(feature.href, '/commission-an-artist');
+    } else if (feature.id === 'art-dna') {
+      assert.equal(feature.href, '/art-dna');
     } else {
       assert.equal('href' in feature, false);
     }

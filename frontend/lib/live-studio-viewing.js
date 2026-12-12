@@ -26,10 +26,10 @@ export const LIVE_STUDIO_VIEWING_COPY = {
   kick: 'Buy with confidence',
   title: 'See it live before you buy',
   description:
-    'Join a private 30-minute viewing. Choose a published work or any work, pick a time at least 24 hours ahead, and the salon will confirm. The slot is held while we review your request. A Google Meet link is sent only after confirmation.',
+    'Join a private 30-minute viewing. Choose a published work or any work, select a viewing mode, then an available date and time at least 24 hours ahead. Submitting a request holds the 30-minute slot while the salon reviews it. Booking is not confirmed until the salon approves. Confirmed video bookings receive a Google Meet link when conference creation succeeds. In-person viewings are at the Gurugram studio. Pending requests do not include a video link.',
   experienceTitle: 'On the call you will see',
   disclosure:
-    'Submitting a request reserves the selected 30-minute slot while the salon reviews it. It is not confirmed until you receive confirmation. Video links are not issued before then. Pending holds are released only when the salon approves, rejects or cancels the request.',
+    'Submitting a request reserves the selected 30-minute slot while the salon reviews it. It is not confirmed until you receive confirmation. Confirmed video bookings receive a Google Meet link when conference creation succeeds. In-person viewings are at the Gurugram studio. Pending bookings do not receive a video link. Pending holds are released only when the salon approves, rejects or cancels the request.',
   fallback:
     'No times are published yet. You can still write to the salon if a contact channel is available.',
   whatsappCta: LIVE_STUDIO_VIEWING_WHATSAPP_CTA,
@@ -59,7 +59,7 @@ export const LIVE_STUDIO_VIEWING_EXPERIENCE = [
   },
   {
     title: 'Video or in person',
-    body: 'A video viewing or in-person studio visit can be discussed with the team. The salon confirms which is possible after you write.',
+    body: 'Choose a curator video call, an artist-studio video call, or an in-person visit at the Gurugram studio when you request a time. The salon confirms the request. A Google Meet link is issued only after confirmation, and only when conference creation succeeds. Pending bookings do not receive a video link.',
   },
 ];
 
@@ -169,4 +169,35 @@ export function resolveLiveStudioViewingChannels({
 
 export function hasLiveStudioViewingContactChannel({ enquiry = null, contactEmail = null } = {}) {
   return resolveLiveStudioViewingChannels({ enquiry, contactEmail }).available;
+}
+
+function publicAvailabilityHasOpenSlot(payload) {
+  const days = payload?.days;
+  if (!Array.isArray(days)) {
+    return false;
+  }
+  return days.some((day) => Array.isArray(day?.slots) && day.slots.length > 0);
+}
+
+/**
+ * Whether the public availability payload shows that online viewing can be offered.
+ * Trusts hoursConfigured when present so a fully booked window still counts as offered.
+ * Never treats missing or failed payloads as available.
+ */
+export function viewingAvailabilityIndicatesOffered(payload) {
+  if (!payload || typeof payload !== 'object') {
+    return false;
+  }
+  if (payload.hoursConfigured === true) {
+    return true;
+  }
+  if (payload.hoursConfigured === false) {
+    return false;
+  }
+  return publicAvailabilityHasOpenSlot(payload);
+}
+
+export function isLiveStudioViewingOffered(payloads) {
+  const list = Array.isArray(payloads) ? payloads : [payloads];
+  return list.some((payload) => viewingAvailabilityIndicatesOffered(payload));
 }

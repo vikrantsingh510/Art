@@ -1,6 +1,5 @@
 /**
- * Drizzle schema barrel — 43 tables (37 previous + viewing resources, hours,
- * exceptions, bookings, booking artworks, booking events).
+ * Drizzle schema barrel — 45 tables (44 previous + art_dna_votes).
  *
  * Identity provisioning:
  *   1. Supabase Auth creates `auth.users`.
@@ -41,6 +40,7 @@ export {
   viewingModeEnum,
   viewingResourceTypeEnum,
   webhookProcessingStatusEnum,
+  commissionRequestStatusEnum,
 } from './enums.js';
 export {
   APP_SETTING_HOMEPAGE_FAQ,
@@ -100,3 +100,5 @@ export {
   certificateVerifyAttempts,
   certificates,
 } from './certificates.schema.js';
+export { commissionRequests } from './commission-requests.schema.js';
+export { artDnaVotes } from './art-dna-votes.schema.js';

@@ -154,6 +154,8 @@ test('homepage publishes Signs of the Hand with the other live Buy with Confiden
       || feature.id === 'authenticity-ledger'
       || feature.id === 'live-studio-viewing'
       || feature.id === 'original-or-print'
+      || feature.id === 'commission-an-artist'
+      || feature.id === 'art-dna'
     ) {
       continue;
     }

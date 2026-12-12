@@ -15,6 +15,7 @@ import {
   buildLiveStudioViewingRequestMessage,
   buildLiveStudioViewingWhatsappHref,
   hasLiveStudioViewingContactChannel,
+  isLiveStudioViewingOffered,
   isGenuinePublicContactEmail,
   isLiveStudioViewingArtworkId,
   isLiveStudioViewingWhatsappAvailable,
@@ -26,6 +27,7 @@ import {
   LIVE_STUDIO_VIEWING_WHATSAPP_CTA,
   resolveLiveStudioViewingChannels,
   viewingArtworkContext,
+  viewingAvailabilityIndicatesOffered,
 } from '../lib/live-studio-viewing.js';
 import { SIGNS_OF_THE_HAND_ROUTE } from '../lib/signs-of-the-hand.js';
 import { WHATSAPP_ME_HOST } from '../lib/whatsapp-enquiry.js';
@@ -78,7 +80,17 @@ test('live studio viewing route is a public booking page with real availability'
   assert.doesNotMatch(page, /vwslot|vwday|:00 IST/);
   assert.equal(LIVE_STUDIO_VIEWING_EXPERIENCE.length, 5);
   assert.match(LIVE_STUDIO_VIEWING_COPY.description, /30-minute viewing/);
+  assert.match(LIVE_STUDIO_VIEWING_COPY.description, /select a viewing mode/);
+  assert.match(LIVE_STUDIO_VIEWING_COPY.description, /available date and time/);
+  assert.match(LIVE_STUDIO_VIEWING_COPY.description, /not confirmed until the salon approves/);
+  assert.match(LIVE_STUDIO_VIEWING_COPY.description, /Google Meet link when conference creation succeeds/);
+  assert.match(LIVE_STUDIO_VIEWING_COPY.description, /Gurugram studio/);
+  assert.match(LIVE_STUDIO_VIEWING_COPY.description, /Pending requests do not include a video link/);
   assert.match(LIVE_STUDIO_VIEWING_COPY.disclosure, /not confirmed until you receive confirmation/);
+  assert.match(LIVE_STUDIO_VIEWING_COPY.disclosure, /Pending bookings do not receive a video link/);
+  assert.match(LIVE_STUDIO_VIEWING_EXPERIENCE[4].body, /Choose a curator video call/);
+  assert.doesNotMatch(LIVE_STUDIO_VIEWING_COPY.description, /after you write|must write|write to the salon to confirm/);
+  assert.doesNotMatch(JSON.stringify(LIVE_STUDIO_VIEWING_EXPERIENCE), /after you write|must write|write to the salon to confirm/);
   assert.match(booking, /Any work, or several/);
   assert.match(booking, /getViewingAvailability/);
   assert.match(booking, /createBrowserArtApi/);
@@ -185,7 +197,7 @@ test('booking client posts only viewing APIs and never embeds a video iframe', (
   assert.doesNotMatch(booking, /<video|iframe|daily\.co/);
 });
 
-test('homepage publishes Live studio viewing only when a contact channel is available', () => {
+test('homepage publishes Live studio viewing from public availability, not contact channels', () => {
   assert.deepEqual(
     liveBuyWithConfidenceFeatures().map((item) => [item.id, item.href, item.cta]),
     publishedWithoutViewing,
@@ -193,6 +205,22 @@ test('homepage publishes Live studio viewing only when a contact channel is avai
   assert.deepEqual(
     liveBuyWithConfidenceFeatures({ viewingRequestAvailable: true }).map((item) => [item.id, item.href, item.cta]),
     publishedWithViewing,
+  );
+  assert.equal(isLiveStudioViewingOffered(null), false);
+  assert.equal(isLiveStudioViewingOffered([]), false);
+  assert.equal(isLiveStudioViewingOffered([null, { error: 'unavailable' }]), false);
+  assert.equal(viewingAvailabilityIndicatesOffered({ hoursConfigured: false, days: [{ slots: [{}] }] }), false);
+  assert.equal(viewingAvailabilityIndicatesOffered({ hoursConfigured: true, days: [] }), true);
+  assert.equal(isLiveStudioViewingOffered([
+    { hoursConfigured: false, days: [] },
+    { hoursConfigured: true, days: [] },
+  ]), true);
+  assert.equal(isLiveStudioViewingOffered([{ days: [{ date: '2027-03-08', slots: [{ startsAt: '2027-03-08T05:30:00.000Z' }] }] }]), true);
+  assert.equal(hasLiveStudioViewingContactChannel({}), false);
+  assert.equal(
+    isLiveStudioViewingOffered([{ hoursConfigured: true }]),
+    true,
+    'missing WhatsApp or email must not hide a configured viewing service',
   );
 
   const live = BUY_WITH_CONFIDENCE_FEATURES.find((item) => item.id === LIVE_STUDIO_VIEWING_FEATURE_ID);
@@ -203,6 +231,8 @@ test('homepage publishes Live studio viewing only when a contact channel is avai
       || feature.id === 'authenticity-ledger'
       || feature.id === 'live-studio-viewing'
       || feature.id === 'original-or-print'
+      || feature.id === 'commission-an-artist'
+      || feature.id === 'art-dna'
     ) {
       continue;
     }
@@ -212,12 +242,18 @@ test('homepage publishes Live studio viewing only when a contact channel is avai
   const data = read('lib/homepage-buy-with-confidence.js');
   const section = read('components/homepage-buy-with-confidence.js');
   const home = read('app/(gallery)/(salon)/page.js');
+  const loaders = read('lib/gallery-entity-loaders.js');
   const gallery = read('components/homepage-gallery-technology.js');
   const styles = read('app/globals.css');
   assert.match(data, /href: LIVE_STUDIO_VIEWING_ROUTE/);
   assert.match(section, /liveBuyWithConfidenceFeatures\(\{/);
-  assert.match(home, /hasLiveStudioViewingContactChannel/);
-  assert.match(home, /viewingRequestAvailable=/);
+  assert.match(home, /loadLiveStudioViewingOffered/);
+  assert.match(home, /viewingRequestAvailable=\{viewingRequestAvailable === true\}/);
+  assert.doesNotMatch(home, /hasLiveStudioViewingContactChannel/);
+  assert.doesNotMatch(home, /loadWhatsappEnquiry|loadSiteSettings/);
+  assert.match(loaders, /export const loadLiveStudioViewingOffered = cache\(/);
+  assert.match(loaders, /getViewingAvailability/);
+  assert.doesNotMatch(loaders, /adminViewingAvailability|\/admin\/viewings/);
   assert.match(home, /HomepageGalleryTechnology/);
   assert.doesNotMatch(gallery, /live-studio-viewing|LIVE_STUDIO_VIEWING_ROUTE/);
   assert.match(styles, /\.home-confidence-grid\[data-count="4"\]/);

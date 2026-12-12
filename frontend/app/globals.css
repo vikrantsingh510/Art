@@ -3313,7 +3313,9 @@ button.home-tool {
   }
 
   .home-confidence-grid[data-count="5"],
-  .home-confidence-grid[data-count="6"] {
+  .home-confidence-grid[data-count="6"],
+  .home-confidence-grid[data-count="7"],
+  .home-confidence-grid[data-count="8"] {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
@@ -6595,6 +6597,326 @@ button.home-tool {
 @media (prefers-reduced-motion: reduce) {
   .masterpiece-story-image,
   .home-confidence-card {
+    transition: none;
+  }
+}
+
+.commission-page {
+  overflow-x: clip;
+}
+
+.commission-layout {
+  display: grid;
+  gap: 2rem;
+  align-items: start;
+  min-width: 0;
+}
+
+.commission-traditions,
+.commission-artists,
+.commission-works,
+.commission-chips,
+.commission-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.75rem 0 0;
+}
+
+.commission-tradition,
+.commission-chip,
+.commission-seg button {
+  border: 1px solid var(--fillet, #d9c9d1);
+  background: transparent;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+.commission-tradition.is-on,
+.commission-chip.is-on,
+.commission-artist.is-on,
+.commission-seg button.is-on {
+  border-color: var(--primary, #6b2d3c);
+  color: var(--primary, #6b2d3c);
+}
+
+.commission-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.commission-chip i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.commission-artists {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.commission-artist {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr;
+  gap: 0.75rem;
+  align-items: center;
+  border: 1px solid var(--fillet, #d9c9d1);
+  padding: 0.6rem;
+  text-align: left;
+  background: transparent;
+  width: 100%;
+}
+
+.commission-artist-pic,
+.commission-work-art {
+  position: relative;
+  display: block;
+  background: #1d1416;
+  overflow: hidden;
+}
+
+.commission-artist-pic {
+  width: 3.5rem;
+  height: 4.2rem;
+}
+
+.commission-works {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.8rem;
+}
+
+.commission-work-art {
+  aspect-ratio: 3 / 4;
+  margin-bottom: 0.35rem;
+}
+
+.commission-steps {
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: decimal inside;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.commission-steps span {
+  display: block;
+  margin-top: 0.2rem;
+}
+
+.commission-side {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.commission-field {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 500;
+}
+
+.commission-sum {
+  border: 1px solid var(--fillet, #d9c9d1);
+  padding: 1rem;
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+}
+
+.commission-sum div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.commission-note,
+.commission-error {
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.commission-error {
+  color: var(--error, #8a1f2b);
+  margin: 0;
+}
+
+.commission-brief {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-left: 3px solid var(--primary, #6b2d3c);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+@media (min-width: 1000px) {
+  .commission-layout {
+    grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+    gap: 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .commission-tradition,
+  .commission-chip,
+  .commission-artist {
+    transition: none;
+  }
+}
+
+.dna-page {
+  overflow-x: clip;
+}
+
+.dna-quiz {
+  max-width: 780px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.dna-deck {
+  position: relative;
+  height: min(60vh, 540px);
+  margin: 22px auto 18px;
+  max-width: 400px;
+  user-select: none;
+}
+
+.dna-card {
+  position: absolute;
+  inset: 0;
+  background: var(--paper, #fff);
+  border: 1px solid var(--fillet, #d9c9d1);
+  display: flex;
+  flex-direction: column;
+  cursor: grab;
+  touch-action: pan-y;
+  transition: transform 0.32s, opacity 0.32s;
+}
+
+.dna-card-art {
+  position: relative;
+  flex: 1;
+  background: #1d1416;
+  overflow: hidden;
+}
+
+.dna-card-cap {
+  padding: 14px;
+  text-align: left;
+}
+
+.dna-actions {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+}
+
+.dna-actions button {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 1px solid var(--fillet, #d9c9d1);
+  background: var(--paper, #fff);
+  font-size: 24px;
+}
+
+.dna-actions .is-love {
+  color: #b8313f;
+}
+
+.dna-result {
+  max-width: 780px;
+}
+
+.dna-traits {
+  margin: 18px 0 8px;
+}
+
+.dna-trait {
+  display: grid;
+  grid-template-columns: minmax(0, 190px) 1fr 48px;
+  gap: 12px;
+  align-items: center;
+  font-size: 15px;
+  margin: 9px 0;
+}
+
+.dna-trait i {
+  display: block;
+  height: 10px;
+  background: var(--soft, #f7f4f0);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.dna-trait i b {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #b8913f, #e4c57a);
+  border-radius: 5px;
+}
+
+.dna-trait-na {
+  grid-column: 2 / -1;
+  font-size: 13px;
+}
+
+.dna-pills,
+.dna-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.dna-pill {
+  border: 1px solid var(--fillet, #d9c9d1);
+  padding: 0.35rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.dna-palette i {
+  flex: 1;
+  min-width: 2rem;
+  height: 46px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #0001;
+}
+
+.dna-recs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.dna-rec {
+  text-align: left;
+}
+
+.dna-rec-art {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  background: #1d1416;
+  margin-bottom: 0.4rem;
+  overflow: hidden;
+}
+
+@media (max-width: 600px) {
+  .dna-trait {
+    grid-template-columns: 120px 1fr 40px;
+    font-size: 13.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dna-card,
+  .dna-trait i b {
     transition: none;
   }
 }

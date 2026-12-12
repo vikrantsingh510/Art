@@ -357,6 +357,21 @@ export function publicSlotPayload(slot, customerTimezone) {
   };
 }
 
+/**
+ * Whether a mode has at least one enabled weekly window.
+ * Public callers may learn that booking is offered; they must not receive hour rows.
+ */
+export function viewingHoursConfigured(hours) {
+  return (Array.isArray(hours) ? hours : []).some((row) => {
+    if (!row || row.isEnabled === false) {
+      return false;
+    }
+    const start = Number(row.startMinute);
+    const end = Number(row.endMinute);
+    return Number.isFinite(start) && Number.isFinite(end) && end > start;
+  });
+}
+
 export default {
   SESSION_MINUTES,
   SESSION_MS,
@@ -385,6 +400,7 @@ export default {
   availableSlotsForSchedule,
   slotMatchesSchedule,
   publicSlotPayload,
+  viewingHoursConfigured,
   addCalendarDays,
   wallTimeToUtc,
 };

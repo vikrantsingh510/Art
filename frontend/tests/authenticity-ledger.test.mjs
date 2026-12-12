@@ -126,7 +126,7 @@ test('homepage publishes Buy with Confidence tiles in product order', () => {
     ],
   );
   for (const feature of BUY_WITH_CONFIDENCE_FEATURES) {
-    if (feature.id === 'signs-of-the-hand' || feature.id === 'authenticity-ledger' || feature.id === 'live-studio-viewing' || feature.id === 'original-or-print') {
+    if (feature.id === 'signs-of-the-hand' || feature.id === 'authenticity-ledger' || feature.id === 'live-studio-viewing' || feature.id === 'original-or-print' || feature.id === 'commission-an-artist' || feature.id === 'art-dna') {
       continue;
     }
     assert.equal('href' in feature, false);
@@ -142,6 +142,13 @@ test('homepage publishes Buy with Confidence tiles in product order', () => {
     path.resolve(frontendRoot, '../design-reference/art-nzuri/index.html'),
     'utf8',
   );
+  const ledgerCard = BUY_WITH_CONFIDENCE_FEATURES.find((item) => item.id === 'authenticity-ledger');
+  assert.match(ledgerCard.description, /numbered certificate/);
+  assert.match(ledgerCard.description, /illustration/);
+  assert.doesNotMatch(ledgerCard.description, /digital fingerprints|ownership|provenance chain|the chain shows it/);
+  assert.equal(AUTHENTICITY_LEDGER_VERIFY_HREF, '/verify');
+  assert.match(AUTHENTICITY_LEDGER_COPY.demoKick, /Illustrative demonstration/);
+  assert.match(AUTHENTICITY_LEDGER_COPY.demoModelNote, /not the production certificate verification algorithm/);
   assert.match(data, /href: AUTHENTICITY_LEDGER_ROUTE/);
   assert.match(home, /HomepageBuyWithConfidence/);
   assert.doesNotMatch(gallery, /authenticity-ledger|AUTHENTICITY_LEDGER_ROUTE/);

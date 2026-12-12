@@ -10,6 +10,7 @@ export const ADMIN_NAV_LINKS = [
   { href: '/admin/artforms', label: 'Artforms' },
   { href: '/admin/artists', label: 'Artists' },
   { href: '/admin/viewings', label: 'Studio viewings' },
+  { href: '/admin/commissions', label: 'Commissions' },
   { href: '/admin/orders', label: 'Orders' },
   { href: '/admin/customers', label: 'Customers' },
 ];

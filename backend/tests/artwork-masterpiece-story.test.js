@@ -24,6 +24,11 @@ import { resetStorageConstraintsDependencies, setStorageConstraintsDependencies 
 import { client } from '../src/config/database.js';
 import { ApiError } from '../src/utils/ApiError.js';
 import { api, stopTestServer } from './helpers/http.js';
+import {
+  LOTUS_IN_MOONLIGHT_ARTWORK_ID,
+  LOTUS_IN_MOONLIGHT_MASTERPIECE_STORY,
+  lotusInMoonlightStoryPutBody,
+} from '../../frontend/lib/lotus-in-moonlight-masterpiece-story.js';
 
 const backendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const customerId = '11111111-1111-4111-8111-111111111111';
@@ -399,4 +404,59 @@ test('admin story CRUD, reorder, publish rules, and public retrieval stay consis
       });
     }
   }
+});
+
+test('Lotus in Moonlight fixture is a complete seven-stop story with bounded regions', () => {
+  const body = lotusInMoonlightStoryPutBody({ enabled: false });
+  assert.equal(LOTUS_IN_MOONLIGHT_ARTWORK_ID, '8f3171f4-acbf-4024-a8d8-c7471b3644d5');
+  assert.equal(body.steps.length, 7);
+  assert.equal(body.enabled, false);
+  assert.deepEqual(masterpiecePublishErrors({
+    introHeading: body.introHeading,
+    introDescription: body.introDescription,
+    steps: body.steps,
+  }), []);
+  for (const step of body.steps) {
+    assert.equal(masterpieceRegionError(step.region), null, step.heading);
+  }
+  assert.deepEqual(body.steps[0].region, { x: 0, y: 0, width: 1, height: 1 });
+  assert.deepEqual(body.steps[6].region, { x: 0, y: 0, width: 1, height: 1 });
+  assert.equal(masterpieceStoryPutBody.safeParse(body).success, true);
+  assert.doesNotMatch(JSON.stringify(body), /Tanjore|Thanjavur|peacock|gold foil|Emerald Arch/i);
+  assert.equal(LOTUS_IN_MOONLIGHT_MASTERPIECE_STORY.steps.length, 7);
+});
+
+test('published Lotus in Moonlight story is public, unpublished stories stay 404', async (t) => {
+  const health = await api('/api/v1/health/db');
+  if (health.status !== 200) {
+    t.skip('database is not reachable from this environment');
+    return;
+  }
+
+  const publicStory = await api(`/api/v1/artworks/${LOTUS_IN_MOONLIGHT_ARTWORK_ID}/masterpiece-story`);
+  if (publicStory.status === 404) {
+    t.skip('Lotus in Moonlight story is not published in this environment');
+    return;
+  }
+
+  assert.equal(publicStory.status, 200);
+  assert.equal(publicStory.json.data.heading, LOTUS_IN_MOONLIGHT_MASTERPIECE_STORY.introHeading);
+  assert.equal(publicStory.json.data.steps.length, 7);
+  assert.deepEqual(
+    publicStory.json.data.steps.map((step) => step.heading),
+    LOTUS_IN_MOONLIGHT_MASTERPIECE_STORY.steps.map((step) => step.heading),
+  );
+  assert.equal(Object.hasOwn(publicStory.json.data.steps[0], 'id'), false);
+  assert.deepEqual(publicStory.json.data.steps[0].region, { x: 0, y: 0, width: 1, height: 1 });
+  assert.deepEqual(
+    publicStory.json.data.steps[1].region,
+    LOTUS_IN_MOONLIGHT_MASTERPIECE_STORY.steps[1].region,
+  );
+
+  const listed = await api('/api/v1/artworks?masterpieceStory=available&limit=20');
+  assert.equal(listed.status, 200);
+  const match = listed.json.data.items.find((item) => item.id === LOTUS_IN_MOONLIGHT_ARTWORK_ID);
+  assert.ok(match);
+  assert.equal(match.masterpieceStoryAvailable, true);
+  assert.equal(match.title, 'Lotus in Moonlight');
 });

@@ -2,6 +2,9 @@ import { cache } from 'react';
 import { api } from './api';
 import { emptyPublicHomepageFaq, resolveHomepageFaq } from './homepage-faq';
 import { resolveHomepageHero } from './homepage-hero';
+import { isArtDnaAvailable } from './art-dna';
+import { isCommissionAvailable } from './commission-an-artist';
+import { isLiveStudioViewingOffered, VIEWING_MODES } from './live-studio-viewing';
 import { getAccessToken } from './session';
 import { EMPTY_SITE_SETTINGS, resolveSiteSettings } from './site-settings';
 import { asEntityList } from './storefront-nav';
@@ -105,6 +108,40 @@ export const loadSiteSettings = cache(async function loadSiteSettings() {
     return resolveSiteSettings(settings);
   } catch {
     return resolveSiteSettings(EMPTY_SITE_SETTINGS);
+  }
+});
+
+/**
+ * Homepage-only: whether any viewing mode has salon hours configured.
+ * Uses the public availability API (hoursConfigured, not slot lists as the gate).
+ * Fail closed on errors so a missing API never invents availability.
+ */
+export const loadLiveStudioViewingOffered = cache(async function loadLiveStudioViewingOffered() {
+  const payloads = await Promise.all(VIEWING_MODES.map(async (mode) => {
+    try {
+      return await api.getViewingAvailability({ mode: mode.id, days: 14 });
+    } catch {
+      return null;
+    }
+  }));
+  return isLiveStudioViewingOffered(payloads);
+});
+
+export const loadCommissionAvailable = cache(async function loadCommissionAvailable() {
+  try {
+    const options = await api.getCommissionOptions();
+    return isCommissionAvailable(options);
+  } catch {
+    return false;
+  }
+});
+
+export const loadArtDnaAvailable = cache(async function loadArtDnaAvailable() {
+  try {
+    const deck = await api.getArtDnaDeck();
+    return isArtDnaAvailable(deck);
+  } catch {
+    return false;
   }
 });
 

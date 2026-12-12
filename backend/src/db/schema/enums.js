@@ -114,3 +114,12 @@ export const viewingExceptionTypeEnum = pgEnum('viewing_exception_type', [
   'blocked',
   'unavailability',
 ]);
+
+export const commissionRequestStatusEnum = pgEnum('commission_request_status', [
+  'submitted',
+  'under_review',
+  'awaiting_customer',
+  'approved',
+  'declined',
+  'completed',
+]);

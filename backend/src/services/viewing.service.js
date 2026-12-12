@@ -25,6 +25,7 @@ import {
   modeUsesMeet,
   parseTimeZone,
   publicSlotPayload,
+  viewingHoursConfigured,
   sessionEnd,
   SLOT_HOLDING_STATUSES,
   slotMatchesSchedule,
@@ -440,6 +441,7 @@ export async function getPublicAvailability({
     businessTimezone: BUSINESS_TIMEZONE,
     sessionMinutes: 30,
     minAdvanceHours: 24,
+    hoursConfigured: viewingHoursConfigured(maps.hours),
     days: groupSlotsByDay(slots, tz),
   };
 }

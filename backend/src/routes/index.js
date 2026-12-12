@@ -15,6 +15,8 @@ import { searchPublicRouter } from './search.routes.js';
 import { certificatePublicRouter } from './certificate.routes.js';
 import { settingsPublicRouter } from './settings.routes.js';
 import { viewingAdminRouter, viewingPublicRouter } from './viewing.routes.js';
+import { commissionPublicRouter } from './commission.routes.js';
+import { artDnaPublicRouter } from './art-dna.routes.js';
 
 const apiRouter = Router();
 
@@ -31,6 +33,8 @@ apiRouter.use('/homepage', homepagePublicRouter);
 apiRouter.use('/search', searchPublicRouter);
 apiRouter.use('/settings', settingsPublicRouter);
 apiRouter.use('/viewings', viewingPublicRouter);
+apiRouter.use('/commissions', commissionPublicRouter);
+apiRouter.use('/art-dna', artDnaPublicRouter);
 apiRouter.use('/certificates', certificatePublicRouter);
 apiRouter.use('/cart', requireAuth, cartRouter);
 apiRouter.use('/wishlist', requireAuth, wishlistRouter);

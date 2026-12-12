@@ -26,6 +26,12 @@ import {
   resizeMasterpieceRegion,
 } from '../lib/masterpiece-region.js';
 import {
+  LOTUS_IN_MOONLIGHT_ARTWORK_ID,
+  LOTUS_IN_MOONLIGHT_MASTERPIECE_STORY,
+  MASTERPIECE_FULL_FRAME,
+  lotusInMoonlightStoryPutBody,
+} from '../lib/lotus-in-moonlight-masterpiece-story.js';
+import {
   emptyMasterpieceStory,
   isMasterpieceStoryComplete,
   masterpiecePublishErrors,
@@ -192,6 +198,8 @@ test('admin visual editor and storefront experience are wired without replacing 
   assert.match(experience, /prefers-reduced-motion/);
   assert.match(experience, /Previous detail/);
   assert.match(experience, /masterpieceTransformStyle/);
+  assert.match(experience, /imageRef/);
+  assert.match(experience, /node\?\.complete && node\.naturalWidth > 0/);
   assert.match(pdp, /MasterpieceStoryLauncher/);
   assert.match(pdp, /ArtworkGallery/);
   assert.match(pdp, /ArtworkRakingLight/);
@@ -204,6 +212,67 @@ test('admin visual editor and storefront experience are wired without replacing 
   assert.match(css, /@media \(max-width: 1000px\)|@media \(min-width: 1000px\)/);
   assert.match(api, /adminArtworkMasterpieceStory/);
   assert.match(api, /getArtworkMasterpieceStory/);
+});
+
+test('Lotus in Moonlight story has seven valid stops drawn from the listing, not the Tanjore prototype', () => {
+  const story = LOTUS_IN_MOONLIGHT_MASTERPIECE_STORY;
+  assert.equal(LOTUS_IN_MOONLIGHT_ARTWORK_ID, '8f3171f4-acbf-4024-a8d8-c7471b3644d5');
+  assert.equal(story.steps.length, 7);
+  assert.deepEqual(story.steps.map((step) => step.heading), [
+    'Lotus in Moonlight',
+    'The golden moon',
+    'The heart of the bloom',
+    'Creamy petals',
+    'Emerald foliage',
+    'Unopened buds',
+    'Step back',
+  ]);
+  assert.deepEqual(story.steps[0].region, MASTERPIECE_FULL_FRAME);
+  assert.deepEqual(story.steps[6].region, MASTERPIECE_FULL_FRAME);
+  for (const step of story.steps) {
+    assert.equal(isValidMasterpieceRegion(step.region), true, step.heading);
+  }
+  assert.deepEqual(masterpiecePublishErrors({
+    introHeading: story.introHeading,
+    introDescription: story.introDescription,
+    steps: story.steps,
+  }), []);
+  assert.equal(isMasterpieceStoryComplete({
+    introHeading: story.introHeading,
+    introDescription: story.introDescription,
+    steps: story.steps,
+  }), true);
+
+  const text = JSON.stringify(lotusInMoonlightStoryPutBody({ enabled: false }));
+  assert.match(text, /Rahul Subramaniam/);
+  assert.match(text, /impasto, palette knife and layered brushwork/i);
+  assert.match(text, /90 × 120 cm/);
+  assert.doesNotMatch(text, /Tanjore|Thanjavur|Maratha|peacock|chalk paste|gold foil|Emerald Arch/i);
+  assert.doesNotMatch(read('lib/lotus-in-moonlight-masterpiece-story.js'), /tanjore-1|#story/);
+});
+
+test('homepage Inside a Masterpiece href is artwork-specific and stays off without a published story', () => {
+  assert.equal(
+    masterpieceStoryHomepageHref({
+      id: LOTUS_IN_MOONLIGHT_ARTWORK_ID,
+      masterpieceStoryAvailable: false,
+    }),
+    null,
+  );
+  assert.equal(
+    masterpieceStoryHomepageHref({
+      id: LOTUS_IN_MOONLIGHT_ARTWORK_ID,
+      masterpieceStoryAvailable: true,
+    }),
+    `/artwork/${LOTUS_IN_MOONLIGHT_ARTWORK_ID}/inside`,
+  );
+  const hidden = liveBuyWithConfidenceFeatures().find((item) => item.id === INSIDE_A_MASTERPIECE_FEATURE_ID);
+  assert.equal(hidden, undefined);
+  const shown = liveBuyWithConfidenceFeatures({
+    masterpieceStoryArtworkHref: `/artwork/${LOTUS_IN_MOONLIGHT_ARTWORK_ID}/inside`,
+  }).find((item) => item.id === INSIDE_A_MASTERPIECE_FEATURE_ID);
+  assert.equal(shown.href, `/artwork/${LOTUS_IN_MOONLIGHT_ARTWORK_ID}/inside`);
+  assert.equal(shown.cta, 'Step inside');
 });
 
 test('design-reference prototype story helpers remain untouched', () => {

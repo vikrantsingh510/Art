@@ -43,6 +43,14 @@ export function MasterpieceStoryExperience({
   const image = primaryArtworkImage(artwork);
   const imageUrl = artworkStorefrontImageUrl(artwork, image);
   const aspect = artworkAspectRatio(artwork);
+  const imageRef = useRef(null);
+
+  useEffect(() => {
+    const node = imageRef.current;
+    if (node?.complete && node.naturalWidth > 0) {
+      setImageState('ready');
+    }
+  }, [imageUrl]);
 
   const updateFromScroll = useCallback(() => {
     const section = sectionRef.current;
@@ -133,6 +141,7 @@ export function MasterpieceStoryExperience({
               {imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
+                  ref={imageRef}
                   src={imageUrl}
                   alt={image?.altText || artwork?.title || ''}
                   className={`masterpiece-story-image ${reducedMotion ? 'is-reduced' : ''}`}

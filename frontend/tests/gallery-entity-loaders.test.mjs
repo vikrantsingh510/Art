@@ -24,8 +24,12 @@ test('gallery entity loaders are request-scoped React.cache wrappers', () => {
   assert.match(loaders, /loadHomepageHero/);
   assert.match(loaders, /loadHomepageFeaturedArtist/);
   assert.match(loaders, /loadHomepageFaq/);
+  assert.match(loaders, /loadLiveStudioViewingOffered/);
+  assert.match(loaders, /loadCommissionAvailable/);
+  assert.match(loaders, /loadArtDnaAvailable/);
   assert.match(loaders, /loadStorefrontNav/);
   assert.doesNotMatch(loaders, /unstable_cache|revalidate/);
+  assert.doesNotMatch(loaders, /adminViewingAvailability|\/admin\/viewings/);
 });
 
 test('artwork, artist, collection and journal routes reuse the cached entity loaders', () => {

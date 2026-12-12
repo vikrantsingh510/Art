@@ -24,10 +24,10 @@ import {
   loadHomepageFaq,
   loadHomepageFeaturedArtist,
   loadHomepageHero,
-  loadSiteSettings,
-  loadWhatsappEnquiry,
+  loadArtDnaAvailable,
+  loadCommissionAvailable,
+  loadLiveStudioViewingOffered,
 } from '@/lib/gallery-entity-loaders';
-import { hasLiveStudioViewingContactChannel } from '@/lib/live-studio-viewing';
 import {
   selectHomepageArtworks,
   selectSpotlightArtworks,
@@ -129,13 +129,14 @@ async function loadSpotlightArtworks(artist) {
 }
 
 export default async function HomePage() {
-  const [{ artworks, total, categories, collections, featuredArtist, knownArtists, artforms, rakingLightArtwork, masterpieceStoryArtwork, error }, hero, faq, journal, enquiry, settings] = await Promise.all([
+  const [{ artworks, total, categories, collections, featuredArtist, knownArtists, artforms, rakingLightArtwork, masterpieceStoryArtwork, error }, hero, faq, journal, viewingRequestAvailable, commissionAvailable, artDnaAvailable] = await Promise.all([
     loadHome(),
     loadHomepageHero(),
     loadHomepageFaq(),
     loadHomeJournal(),
-    loadWhatsappEnquiry(),
-    loadSiteSettings(),
+    loadLiveStudioViewingOffered(),
+    loadCommissionAvailable(),
+    loadArtDnaAvailable(),
   ]);
   const spotlightWorks = await loadSpotlightArtworks(featuredArtist);
   const curatorArtwork = takeHomepageCuratorArtwork(artworks);
@@ -170,12 +171,11 @@ export default async function HomePage() {
 
       <HomepageBuyWithConfidence
         illustrationArtwork={confidenceArtwork}
-        viewingRequestAvailable={hasLiveStudioViewingContactChannel({
-          enquiry,
-          contactEmail: settings.contactEmail,
-        })}
+        viewingRequestAvailable={viewingRequestAvailable === true}
         rakingLightArtworkHref={rakingLightHomepageHref(rakingLightArtwork)}
         masterpieceStoryArtworkHref={masterpieceStoryHomepageHref(masterpieceStoryArtwork)}
+        commissionAvailable={commissionAvailable === true}
+        artDnaAvailable={artDnaAvailable === true}
       />
 
       <HomepageGalleryTechnology deepZoomHref={deepZoomHref} />

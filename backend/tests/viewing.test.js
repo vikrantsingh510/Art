@@ -14,6 +14,7 @@ import {
   pendingAgeMs,
   publicSlotPayload,
   sessionEnd,
+  viewingHoursConfigured,
   SLOT_HOLDING_STATUSES,
   wallTimeToUtc,
   withinChangeCutoff,
@@ -51,7 +52,8 @@ test('0023 viewing customer identity is the latest viewing schema', () => {
   assert.match(journal, /0023_viewing_customer_user/);
   assert.equal(fs.existsSync(path.join(backendRoot, 'src/db/migrations/0023_viewing_mode_slot_unique.sql')), false);
   const parsed = JSON.parse(journal);
-  assert.equal(parsed.entries.at(-1).tag, '0023_viewing_customer_user');
+  assert.equal(parsed.entries[23]?.tag, '0023_viewing_customer_user');
+  assert.equal(parsed.entries.at(-1).tag, '0025_art_dna_votes');
 });
 
 test('session rules: 30 minutes, 24h advance, 12h change cutoff, pending age', () => {
@@ -112,6 +114,14 @@ test('wallTimeToUtc maps civil time without double-applying the offset', () => {
     wallTimeToUtc('2026-01-15', 12 * 60, 'Europe/London').toISOString(),
     '2026-01-15T12:00:00.000Z',
   );
+});
+
+test('viewingHoursConfigured is true only for an enabled weekly window', () => {
+  assert.equal(viewingHoursConfigured(null), false);
+  assert.equal(viewingHoursConfigured([]), false);
+  assert.equal(viewingHoursConfigured([{ weekday: 1, startMinute: 11 * 60, endMinute: 11 * 60, isEnabled: true }]), false);
+  assert.equal(viewingHoursConfigured([{ weekday: 1, startMinute: 11 * 60, endMinute: 13 * 60, isEnabled: false }]), false);
+  assert.equal(viewingHoursConfigured([{ weekday: 1, startMinute: 11 * 60, endMinute: 13 * 60, isEnabled: true }]), true);
 });
 
 test('availability respects hours, exceptions, pending holds and has no expiry helper', () => {
@@ -369,6 +379,11 @@ test('public booking lifecycle works without hosts; confirmed reschedule stays c
   const availability = await api(`/api/v1/viewings/availability?mode=curator_video&from=${from}&days=1&timezone=Asia/Kolkata`);
   assert.equal(availability.status, 200);
   assert.equal(availability.json.data.sessionMinutes, 30);
+  assert.equal(availability.json.data.hoursConfigured, true);
+  assert.equal('hours' in availability.json.data, false);
+  assert.equal('exceptions' in availability.json.data, false);
+  assert.equal('bookings' in availability.json.data, false);
+  assert.doesNotMatch(JSON.stringify(availability.json.data), /googleRefreshToken|googleAccessToken|hostEmail|weekday/);
   const publicSlots = availability.json.data.days.flatMap((day) => day.slots || []);
   assert.ok(publicSlots.length > 0);
   assert.equal('resourceId' in (publicSlots[0] || {}), false);
